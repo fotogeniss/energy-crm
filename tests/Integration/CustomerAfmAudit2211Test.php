@@ -78,6 +78,26 @@ final class CustomerAfmAudit2211Test extends IntegrationTestCase
     }
 
     /** @return array{0: int, 1: int} */
+    /**
+     * (462) Η καρτέλα αρνείται email που δεν είναι email, όπως η φόρμα.
+     *
+     * @kanonas K10
+     */
+    public function testTheCardRefusesAnEmailThatIsNotAnEmail(): void
+    {
+        [, $customerId] = $this->draft();
+
+        $bad = $this->send('PATCH', '/ecrm/v1/customers/' . $customerId, ['email' => 'anna@gmail,com']);
+        self::assertSame(422, $bad->get_status());
+        self::assertSame('email', $bad->get_data()['field'] ?? null);
+
+        $good = $this->send('PATCH', '/ecrm/v1/customers/' . $customerId, ['email' => 'anna@example.test']);
+        self::assertSame(200, $good->get_status(), (string) ($good->get_data()['error'] ?? ''));
+
+        $empty = $this->send('PATCH', '/ecrm/v1/customers/' . $customerId, ['email' => '']);
+        self::assertSame(200, $empty->get_status(), 'κενό επιτρέπεται');
+    }
+
     private function draft(): array
     {
         $response = $this->send('POST', '/ecrm/v1/contracts', [

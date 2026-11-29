@@ -424,6 +424,17 @@ final class CustomersController implements Controller
             ], 422);
         }
 
+        // (462) Ίδιος έλεγχος με τη φόρμα αίτησης (ContractSaveController): ένα
+        // email που δεν είναι email περνούσε από την καρτέλα, και μετά ο
+        // σύνδεσμος υπογραφής δεν έφευγε ποτέ, σιωπηλά. Κενό επιτρέπεται.
+        if (isset($data['email']) && $data['email'] !== '' && ! is_email($data['email'])) {
+            return new WP_REST_Response([
+                'ok'    => false,
+                'error' => 'Μη έγκυρη διεύθυνση email. Διόρθωσέ την ή άφησέ την κενή.',
+                'field' => 'email',
+            ], 422);
+        }
+
         // (415) Με υπογεγραμμένη αίτηση το ΑΦΜ δεν αλλάζει (εκτός διαχειριστή).
         if (
             SignedFieldsLock::afmChanged((string) ($before['afm'] ?? ''), $data['afm'] ?? null)
