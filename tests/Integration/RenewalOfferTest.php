@@ -61,6 +61,62 @@ final class RenewalOfferTest extends IntegrationTestCase
 
         $draft = (new ContractRepository())->find((int) $made['contract_id'], UserScope::forSelf($partner));
         self::assertSame($cheap, (int) $draft['program_id']);
+        // (461) Άλλο πρόγραμμα του ίδιου παρόχου.
+        self::assertSame('program_change', (string) $draft['activation_type']);
+    }
+
+    /**
+     * (461) Η φθηνότερη προσφορά σε ΑΛΛΟ πάροχο: «Αλλαγή παρόχου», χωρίς την
+     * εγγύηση του παλιού, με «Τελευταίος προμηθευτής» τον παλιό. Και χωρίς
+     * προσφορά, «Ανανέωση» με την εγγύηση όπως ήταν.
+     *
+     * @kanonas K7
+     */
+    public function testAnOfferAtAnotherProviderIsAChangeOfProvider(): void
+    {
+        global $wpdb;
+
+        $partner = $this->makeCrmUser();
+        $wpdb->insert(Tables::name(Tables::PROVIDERS), ['slug' => 'ecrm-renew-old', 'name' => 'Παλιός Πάροχος']);
+        $old = (int) $wpdb->insert_id;
+        $wpdb->insert(Tables::name(Tables::PROVIDERS), ['slug' => 'ecrm-renew-new', 'name' => 'Νέος Πάροχος']);
+        $new     = (int) $wpdb->insert_id;
+        $current = $this->program($old, 'Τωρινό', 0.20);
+        $offer   = $this->program($new, 'Προσφορά', 0.12);
+
+        (new ProviderGrantRepository())->set($partner, [$old, $new]);
+        wp_set_current_user($partner);
+
+        $make = function () use ($partner, $old, $current): int {
+            $customer = (new CustomerRepository())->create($this->customerData());
+
+            return (new ContractRepository())->create([
+                'status' => 'active', 'energy_type' => 'power', 'category' => 'home', 'customer_id' => $customer,
+                'provider_id' => $old, 'program_id' => $current,
+                'start_date' => gmdate('Y-m-d', strtotime('-11 months')),
+                'end_date'   => gmdate('Y-m-d', strtotime('+20 days')),
+                'term_months' => 12,
+                'extra_json' => (string) wp_json_encode(['guarantee' => '150', 'kad' => '47.11']),
+            ], UserScope::forSelf($partner));
+        };
+
+        $renew = new WP_REST_Request('POST', '/ecrm/v1/contracts/' . $make() . '/renew');
+        $renew->set_body_params(['program_id' => $offer]);
+        $made  = rest_do_request($renew)->get_data();
+        $draft = (new ContractRepository())->find((int) $made['contract_id'], UserScope::forSelf($partner));
+        $extra = json_decode((string) $draft['extra_json'], true);
+
+        self::assertSame('change_provider', (string) $draft['activation_type']);
+        self::assertSame($new, (int) $draft['provider_id']);
+        self::assertArrayNotHasKey('guarantee', $extra);
+        self::assertSame('Παλιός Πάροχος', $extra['previous_provider']);
+        self::assertSame('47.11', $extra['kad'], 'τα υπόλοιπα στοιχεία μένουν');
+
+        $plain = rest_do_request(new WP_REST_Request('POST', '/ecrm/v1/contracts/' . $make() . '/renew'))->get_data();
+        $same  = (new ContractRepository())->find((int) $plain['contract_id'], UserScope::forSelf($partner));
+
+        self::assertSame('renewal', (string) $same['activation_type']);
+        self::assertSame('150', json_decode((string) $same['extra_json'], true)['guarantee']);
     }
 
     private function program(int $provider, string $name, float $price): int

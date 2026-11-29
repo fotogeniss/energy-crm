@@ -42,6 +42,20 @@ final class ProviderRepository
         return $rows;
     }
 
+    /** (461) Το όνομα ενός παρόχου, ενεργού ή όχι· '' αν δεν υπάρχει. */
+    public function nameOf(int $providerId): string
+    {
+        global $wpdb;
+
+        if ($providerId <= 0) {
+            return '';
+        }
+
+        return (string) $wpdb->get_var(
+            $wpdb->prepare('SELECT name FROM %i WHERE id = %d', Tables::name(Tables::PROVIDERS), $providerId)
+        );
+    }
+
     /**
      * Τα id των ενεργών παρόχων, με τη σειρά του καταλόγου.
      *

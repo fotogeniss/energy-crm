@@ -22,6 +22,7 @@ use EnergyCRM\Access\UserScope;
 use EnergyCRM\Domain\Contract\ContractStatus;
 use EnergyCRM\Domain\Contract\ContractTerm;
 use EnergyCRM\Domain\Contract\ExtraFields;
+use EnergyCRM\Domain\Contract\RenewalKind;
 use EnergyCRM\Infrastructure\RenewalOffers;
 use EnergyCRM\Persistence\ContractQueries;
 use EnergyCRM\Persistence\ContractRepository;
@@ -197,12 +198,39 @@ final class RenewalsController implements Controller
         $months = (int) ($source['term_months'] ?? 0);
         $start  = $this->nextTermStart((string) ($source['end_date'] ?? ''));
 
-        $draft['activation_type'] = 'renewal';
+        // (461) Άλλος πάροχος = «Αλλαγή παρόχου», άλλο πρόγραμμα του ίδιου =
+        // «Αλλαγή προγράμματος» (απόφαση ιδιοκτήτη 29/11). Το έντυπο τυπώνει
+        // ό,τι γίνεται πραγματικά, και η εγγύηση του παλιού παρόχου δεν
+        // μεταφέρεται στον νέο: υπολογίζεται ξανά στη φόρμα.
+        $kind = RenewalKind::of(
+            (int) ($source['provider_id'] ?? 0),
+            (int) ($source['program_id'] ?? 0),
+            $offered !== null ? (int) $offered['provider_id'] : 0,
+            $offered !== null ? (int) $offered['id'] : 0
+        );
+
+        if (! RenewalKind::keepsGuarantee($kind)) {
+            $extra = (array) json_decode((string) ($draft['extra_json'] ?? ''), true);
+            unset($extra['guarantee']);
+            $previous = $this->providers?->nameOf((int) ($source['provider_id'] ?? 0)) ?? '';
+
+            if ($previous !== '') {
+                $extra['previous_provider'] = $previous;
+            }
+
+            $draft['extra_json'] = $extra === [] ? null : ExtraFields::toJson($extra);
+        }
+
+        $draft['activation_type'] = $kind;
         $draft['status']          = 'draft';
         $draft['start_date']      = $start;
         $draft['term_months']     = $months > 0 ? $months : null;
         $draft['end_date']        = ContractTerm::endDate($start, $months);
-        $draft['notes']           = 'Ανανέωση από ' . (string) ($source['code'] ?? '');
+        $draft['notes']           = match ($kind) {
+            RenewalKind::CHANGE_PROVIDER => 'Αλλαγή παρόχου, από ',
+            RenewalKind::PROGRAM_CHANGE  => 'Αλλαγή προγράμματος, από ',
+            default                      => 'Ανανέωση από ',
+        } . (string) ($source['code'] ?? '');
 
         // 2026-08-24: carriedForward() αντιγράφει το extra_json ατόφιο από τη
         // ληγμένη σύμβαση — άρα μια ανανέωση κληρονομούσε ό,τι request_type
