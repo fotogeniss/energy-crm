@@ -24,8 +24,10 @@ use ECRM_DB;
 use ECRM_Notifications;
 use EnergyCRM\Domain\Commission\CommissionAmount;
 use EnergyCRM\Domain\Contract\ContractStatus;
+use EnergyCRM\Domain\Profile\CompanyEditor;
 use EnergyCRM\Infrastructure\ProfilePhoto;
 use EnergyCRM\Infrastructure\TeamInvite;
+use EnergyCRM\Infrastructure\UserProfile;
 use EnergyCRM\Persistence\CommissionRepository;
 use EnergyCRM\Persistence\ContractRepository;
 use EnergyCRM\Persistence\LeadRepository;
@@ -94,6 +96,27 @@ final class TeamController implements Controller
                         'type'  => 'array',
                         'items' => ['type' => 'integer'],
                     ],
+                    // (458) Επωνυμία: τη γράφει μόνο ο διαχειριστής (CompanyEditor).
+                    'company' => [
+                        'type'              => 'string',
+                        'sanitize_callback' => 'sanitize_text_field',
+                    ],
+                ],
+            ],
+        ]);
+
+        // (458) Η επωνυμία ενός μέλους από την καρτέλα του: μόνο ο διαχειριστής.
+        // Ο ίδιος την αλλάζει από το προφίλ του (POST /me/profile).
+        register_rest_route(Router::NAMESPACE, '/team/(?P<id>\d+)/company', [
+            'methods'             => 'POST',
+            'callback'            => [$this, 'company'],
+            'permission_callback' => static fn (): bool => current_user_can('manage_options'),
+            'args'                => [
+                'id'      => ['type' => 'integer', 'required' => true],
+                'company' => [
+                    'type'              => 'string',
+                    'required'          => true,
+                    'sanitize_callback' => 'sanitize_text_field',
                 ],
             ],
         ]);
@@ -153,17 +176,18 @@ final class TeamController implements Controller
             static fn (WP_User $u): bool => ! in_array(Roles::PARTNER, (array) $u->roles, true)
         ));
 
-        $counts = $this->team->contractCounts(
-            array_map(static fn (WP_User $u): int => (int) $u->ID, $staff)
-        );
+        $staffIds  = array_map(static fn (WP_User $u): int => (int) $u->ID, $staff);
+        $counts    = $this->team->contractCounts($staffIds);
+        $companies = UserProfile::companies($staffIds);
 
         $out = array_map(
-            function (WP_User $user) use ($roles, $counts): array {
+            function (WP_User $user) use ($roles, $counts, $companies): array {
                 $role = $this->crmRoleOf($user);
 
                 return [
                     'id'         => (int) $user->ID,
                     'name'       => $user->display_name,
+                    'company'    => $companies[(int) $user->ID] ?? '',
                     'email'      => $user->user_email,
                     'role'       => $role,
                     'role_label' => $roles[$role]['label'] ?? '—',
@@ -180,6 +204,7 @@ final class TeamController implements Controller
             'ok'         => true,
             'members'    => $out,
             'can_manage' => current_user_can(Capability::MANAGE_TEAM),
+            'can_company' => current_user_can('manage_options'),
             'roles'      => array_map(static fn (array $r): string => $r['label'], $roles),
         ], 200);
     }
@@ -278,11 +303,14 @@ final class TeamController implements Controller
             'member' => [
                 'id'         => $member,
                 'name'       => $user->display_name,
+                'company'    => UserProfile::company($member),
                 'email'      => $user->user_email,
                 'role'       => $role,
                 'role_label' => $roles[$role]['label'] ?? '—',
                 'active'     => ! $this->team->isDisabled($member),
                 'is_self'    => $member === $scope->actorId(),
+                // (458) Από την καρτέλα, μόνο ο διαχειριστής· ο ίδιος από το προφίλ.
+                'can_company' => current_user_can('manage_options'),
                 'joined'     => $user->user_registered,
                 'photo_url'  => ProfilePhoto::url($member),
             ],
@@ -408,12 +436,14 @@ final class TeamController implements Controller
     {
         $children = $this->team->directReportsOf($member);
         $ids      = array_map(static fn (WP_User $u): int => (int) $u->ID, $children);
-        $counts   = $this->team->contractCounts($ids);
+        $counts    = $this->team->contractCounts($ids);
+        $companies = UserProfile::companies($ids);
 
         return array_map(
             static fn (WP_User $u): array => [
                 'id'        => (int) $u->ID,
                 'name'      => $u->display_name,
+                'company'   => $companies[(int) $u->ID] ?? '',
                 'contracts' => $counts[(int) $u->ID] ?? 0,
             ],
             $children
@@ -511,6 +541,14 @@ final class TeamController implements Controller
 
         $this->team->attach($userId, $scope->actorId());
         $this->grants->set($userId, $requested);
+
+        // (458) Επωνυμία μόνο από διαχειριστή· από άλλον αγνοείται σιωπηλά
+        // (η φόρμα του δεν έχει καν το πεδίο).
+        $company = trim((string) ($request['company'] ?? ''));
+
+        if ($company !== '' && CompanyEditor::may($scope->actorId(), $userId, current_user_can('manage_options'))) {
+            UserProfile::save($userId, ['company' => $company]);
+        }
 
         $invited = $this->invite->send($userId, (string) $request['name']);
 
@@ -632,6 +670,23 @@ final class TeamController implements Controller
         return new WP_REST_Response(['ok' => true, 'promoted' => true], 200);
     }
 
+    /**
+     * (458) Η επωνυμία ενός μέλους, από τον διαχειριστή. Κενό = σβήνεται.
+     */
+    public function company(WP_REST_Request $request): WP_REST_Response
+    {
+        $member = (int) $request['id'];
+        $actor  = get_current_user_id();
+
+        if (! get_userdata($member) || ! CompanyEditor::may($actor, $member, current_user_can('manage_options'))) {
+            return new WP_REST_Response(['ok' => false, 'error' => 'Δεν βρέθηκε.'], 404);
+        }
+
+        $profile = UserProfile::save($member, ['company' => (string) $request['company']]);
+
+        return new WP_REST_Response(['ok' => true, 'company' => (string) $profile['company']], 200);
+    }
+
     public function network(): WP_REST_Response
     {
         $actor    = $this->scopes->forCurrentUser()->actorId();
@@ -640,16 +695,18 @@ final class TeamController implements Controller
             static fn (WP_User $u): bool => in_array(Roles::PARTNER, (array) $u->roles, true)
         ));
 
-        $counts = $this->team->contractCounts(
-            array_map(static fn (WP_User $u): int => (int) $u->ID, $partners)
-        );
+        $partnerIds = array_map(static fn (WP_User $u): int => (int) $u->ID, $partners);
+        $counts     = $this->team->contractCounts($partnerIds);
+        $companies  = UserProfile::companies($partnerIds);
 
         return new WP_REST_Response([
-            'ok'       => true,
-            'partners' => array_map(
+            'ok'          => true,
+            'can_company' => current_user_can('manage_options'),
+            'partners'    => array_map(
                 fn (WP_User $user): array => [
                     'id'        => (int) $user->ID,
                     'name'      => $user->display_name,
+                    'company'   => $companies[(int) $user->ID] ?? '',
                     'email'     => $user->user_email,
                     'contracts' => $counts[(int) $user->ID] ?? 0,
                     'team_size' => $this->team->directReportCount((int) $user->ID),

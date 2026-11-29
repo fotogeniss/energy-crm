@@ -33,6 +33,7 @@ use EnergyCRM\GatewayIntake\Http\DoNotCallController;
 use EnergyCRM\GatewayIntake\Http\GatewayIntakeController;
 use EnergyCRM\GatewayIntake\Persistence\GatewayLeadRepository;
 use EnergyCRM\Infrastructure\CspReports;
+use EnergyCRM\Infrastructure\EmailChangeRequests;
 use EnergyCRM\Infrastructure\SignatureState;
 use EnergyCRM\Infrastructure\TeamInvite;
 use EnergyCRM\Infrastructure\TwoFactor;
@@ -242,7 +243,7 @@ final class ControllerFactory
             new ProfileController(),
             new ProfilePhotoController(Services::profilePhoto()),
             // (388) «Το προφίλ μου → Ασφάλεια».
-            new SecurityController(new UserSessions()),
+            new SecurityController(new UserSessions(), new EmailChangeRequests()),
             // (406) Σύνδεση σε δύο βήματα, προαιρετική.
             new TwoFactorController(TwoFactor::make()),
             // (394) Αναφορές CSP από τον browser (δημόσιο, με όριο).

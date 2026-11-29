@@ -20,6 +20,10 @@ export function loadTeam(flash) {
 function memberMark(m) {
 	return m.photo_url ? '<img class="ecrm-avimg" src="' + esc(m.photo_url) + '" alt="">' : esc(initials(m.name));
 }
+/* (458) Επωνυμία και email σε μία γραμμή, κάτω από το όνομα. */
+function whoLine(m) {
+	return [m.company, m.email].filter(Boolean).join(' · ');
+}
 function renderTeam(view, d, flash) {
 	// Ο Καταχωρητής συγχωνεύτηκε στον Πωλητή (Roles::matrix() v6, 25/08) --
 	// το /team επιστρέφει πλέον μόνο Πωλητές (οι Συνεργάτες φιλτράρονται ήδη
@@ -45,7 +49,7 @@ function renderTeam(view, d, flash) {
 
 		return '<tr class="ecrm-rowlink" data-member="' + m.id + '">' +
 			'<td><span class="ecrm-cell-cust"><span class="ecrm-cell-mark ecrm-cell-mark--cust" style="--h:' + tint(m.name) + '">' + memberMark(m) + '</span><span>' + esc(m.name) + '</span></span></td>' +
-			'<td class="ecrm-col-sec">' + esc(m.email) + '</td>' +
+			'<td class="ecrm-col-sec">' + esc(whoLine(m)) + '</td>' +
 			'<td class="ecrm-tlnum">' + (m.contracts || 0) + '</td>' +
 			'<td>' + (m.active ? '<span class="ecrm-badge ecrm-badge--active">Ενεργός</span>' : '<span class="ecrm-badge ecrm-badge--cancelled">Ανενεργός</span>') + '</td>' +
 			'<td>' + promoteBtn +
@@ -64,6 +68,8 @@ function renderTeam(view, d, flash) {
 		'<div class="ecrm-grid">' +
 		'<label class="ecrm-field"><span class="ecrm-field__label">Ονοματεπώνυμο</span><input class="ecrm-input" data-f="name"></label>' +
 		'<label class="ecrm-field"><span class="ecrm-field__label">Email</span><input class="ecrm-input" type="email" data-f="email"></label>' +
+		// (458) Επωνυμία: μόνο ο διαχειριστής τη γράφει (απόφαση 29/11).
+		(d.can_company ? '<label class="ecrm-field"><span class="ecrm-field__label">Επωνυμία <small>(προαιρετικό)</small></span><input class="ecrm-input" data-f="company" maxlength="120"></label>' : '') +
 		'</div>' +
 		// Παρόχοι που θα βλέπει (279): φορτώνονται με το πρώτο άνοιγμα της
 		// φόρμας, όχι εδώ -- δεν αξίζει δεύτερο αίτημα στην κάθε φόρτωση της
@@ -206,6 +212,7 @@ function addMember(view, btn) {
 	var chipsWrap = view.querySelector('[data-addwrap]');
 	var out = view.querySelector('[data-member-msg]');
 	var payload = { name: get('name'), email: get('email'), role: 'ecrm_seller' };
+	if (get('company')) payload.company = get('company');
 	// Αν οι παρόχοι δεν πρόλαβαν καν να φορτώσουν (η φόρμα ανοίχτηκε και
 	// πατήθηκε αμέσως), δεν στέλνουμε provider_ids καθόλου -- ο server βάζει
 	// τότε όλους όσους έχει ο δημιουργός, το ίδιο προεπιλεγμένο αποτέλεσμα.
@@ -402,7 +409,7 @@ function sigTeamHTML(members, canManage, flash) {
 		return '<div class="sig-member' + (m.active ? '' : ' is-off') + '" data-member="' + esc(String(m.id)) + '" role="button" tabindex="0">' +
 			'<div class="sig-member__top">' +
 				'<span class="sig-member__av" style="--h:' + tint(m.name) + '">' + memberMark(m) + '<i class="' + (m.active ? 'is-on' : '') + '" aria-hidden="true"></i></span>' +
-				'<span class="sig-member__who"><b>' + esc(m.name) + '</b><small>' + esc(m.email || '') + '</small></span>' +
+				'<span class="sig-member__who"><b>' + esc(m.name) + '</b><small>' + esc(whoLine(m)) + '</small></span>' +
 				menu +
 			'</div>' +
 			'<div class="sig-member__n"><b>' + esc(String(n)) + '</b><span>' + (n === 1 ? 'αίτηση' : 'αιτήσεις') + '</span>' +

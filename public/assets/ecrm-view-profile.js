@@ -317,8 +317,10 @@ function detailsHTML(main) {
 			field('Όνομα', 'first_name', p.first_name, 'maxlength="60" autocomplete="off"') +
 			field('Επώνυμο', 'last_name', p.last_name, 'maxlength="60" autocomplete="off"') +
 			field('Κινητό', 'phone', p.phone, 'maxlength="30" inputmode="tel" autocomplete="off"') +
-			field('Email', 'email', p.email, 'readonly', 'Το αλλάζει ο διαχειριστής (είναι και το όνομα σύνδεσης).') +
+			field('Email', 'email', p.email, 'readonly', 'Αλλάζει από την Ασφάλεια, με τον κωδικό σου.') +
 			field('Τίτλος', 'title', p.title, 'maxlength="60" placeholder="π.χ. Σύμβουλος ενέργειας" autocomplete="off"') +
+			// (458) Η επωνυμία του: από εδώ μόνο ο ίδιος, για τους άλλους ο διαχειριστής.
+			field('Επωνυμία', 'company', p.company, 'maxlength="120" placeholder="π.χ. ΑΦΟΙ ΠΑΠΑΔΟΠΟΥΛΟΥ ΟΕ" autocomplete="off"') +
 		'</div>' +
 		'<label class="sig-pf__f"><span>Υπογραφή στα email</span><textarea class="ecrm-input" data-pf="signature" rows="3" maxlength="500">' + esc(p.signature || '') + '</textarea></label>' +
 		'<div class="sig-pf__prev" data-pf-prev></div>' +
@@ -336,7 +338,7 @@ function detailsHTML(main) {
 
 	main.querySelector('[data-pf-save]').addEventListener('click', function () {
 		var body = {};
-		['first_name', 'last_name', 'phone', 'title', 'signature'].forEach(function (k) {
+		['first_name', 'last_name', 'phone', 'title', 'company', 'signature'].forEach(function (k) {
 			body[k] = main.querySelector('[data-pf="' + k + '"]').value;
 		});
 		if (!body.first_name.trim() || !body.last_name.trim()) { toast('Το όνομα και το επώνυμο δεν μένουν κενά.', false); return; }
@@ -413,7 +415,7 @@ function securityHTML(main) {
 function renderSecurity(main, d) {
 	var p = state.data.profile;
 	var changed = d.password_changed_at ? 'Τελευταία αλλαγή: ' + d.password_changed_at + '.' : 'Δεν έχει αλλάξει από εδώ.';
-	main.innerHTML = '<section class="sig-pf__card"><h3>Κωδικός</h3><p class="sig-pf__lead">' + esc(changed) + '</p>' +
+	main.innerHTML = '<div data-em-wrap>' + emailCardHTML(d) + '</div><section class="sig-pf__card"><h3>Κωδικός</h3><p class="sig-pf__lead">' + esc(changed) + '</p>' +
 		'<div class="sig-pf__grid">' +
 			'<label class="sig-pf__f"><span>Τωρινός κωδικός</span><input class="ecrm-input" type="password" data-pw="current" autocomplete="current-password"></label><span></span>' +
 			'<label class="sig-pf__f"><span>Νέος κωδικός</span><input class="ecrm-input" type="password" data-pw="new" autocomplete="new-password" maxlength="200">' +
@@ -486,7 +488,80 @@ function renderSecurity(main, d) {
 	});
 
 	wireSessions(main);
+	wireEmail(main, d);
 	load2fa(main.querySelector('[data-pf-2fa]'));
+}
+
+/* ---- (459) Αλλαγή email: νέο email + τωρινός κωδικός, σύνδεσμος στο νέο.
+ * Η αλλαγή γίνεται όταν πατηθεί ο σύνδεσμος (ισχύει 24 ώρες). */
+function emailCardHTML(d) {
+	var pending = d.email_pending || '';
+	return '<section class="sig-pf__card" data-em-card><h3>Email</h3>' +
+		'<p class="sig-pf__lead">Τωρινό: <b>' + esc(d.email || '') + '</b></p>' +
+		(pending
+			? '<div class="sig-pf__prev">Περιμένει επιβεβαίωση: <b>' + esc(pending) + '</b>. Πάτησε τον σύνδεσμο που στάλθηκε εκεί (ισχύει 24 ώρες).</div>' +
+				'<div class="sig-pf__foot"><button type="button" class="ecrm-btn ecrm-btn--ghost" data-em-cancel>Ακύρωση αλλαγής</button></div>'
+			: '<div class="sig-pf__grid">' +
+				'<label class="sig-pf__f"><span>Νέο email</span><input class="ecrm-input" type="email" data-em="email" autocomplete="email" maxlength="100"></label>' +
+				'<label class="sig-pf__f"><span>Τωρινός κωδικός</span><input class="ecrm-input" type="password" data-em="password" autocomplete="current-password"></label>' +
+			'</div>' +
+			'<div class="sig-pf__err" data-em-err hidden></div>' +
+			'<div class="sig-pf__foot sig-pf__foot--note"><small>Θα σταλεί σύνδεσμος στο νέο email· αλλάζει όταν τον πατήσεις.</small>' +
+				'<button type="button" class="ecrm-btn ecrm-btn--primary" data-em-save disabled>Αλλαγή email</button></div>') +
+	'</section>';
+}
+
+function wireEmail(main, d) {
+	var card = main.querySelector('[data-em-card]');
+	if (!card) return;
+	var redraw = function (pending) {
+		d.email_pending = pending;
+		main.querySelector('[data-em-wrap]').innerHTML = emailCardHTML(d);
+		wireEmail(main, d);
+	};
+	var cancel = card.querySelector('[data-em-cancel]');
+	if (cancel) {
+		cancel.addEventListener('click', function () {
+			cancel.disabled = true;
+			fetch(api('/me/email'), { method: 'DELETE', headers: H() })
+				.then(function (r) { return r.json(); })
+				.then(function () { toast('Η αλλαγή ακυρώθηκε.'); redraw(''); })
+				.catch(function () { cancel.disabled = false; toast('Σφάλμα δικτύου.', false); });
+		});
+		return;
+	}
+	var email = card.querySelector('[data-em="email"]');
+	var pw = card.querySelector('[data-em="password"]');
+	var btn = card.querySelector('[data-em-save]');
+	var err = card.querySelector('[data-em-err]');
+	var check = function () {
+		btn.disabled = !(email.value.trim() && email.checkValidity() && pw.value);
+		err.hidden = true;
+	};
+	[email, pw].forEach(function (el) { el.addEventListener('input', check); });
+	btn.addEventListener('click', function () {
+		btn.disabled = true;
+		var label = btn.textContent;
+		btn.textContent = 'Αποστολή…';
+		fetch(api('/me/email'), {
+			method: 'POST',
+			headers: Object.assign({ 'Content-Type': 'application/json' }, H()),
+			body: JSON.stringify({ email: email.value.trim(), password: pw.value })
+		})
+			.then(function (r) { return r.json(); })
+			.then(function (res) {
+				btn.textContent = label;
+				if (!res || !res.ok) {
+					err.hidden = false;
+					err.textContent = (res && (res.error || res.message)) || 'Το email δεν άλλαξε.';
+					btn.disabled = false;
+					return;
+				}
+				toast('Στάλθηκε σύνδεσμος στο ' + res.email_pending + '.');
+				redraw(res.email_pending || '');
+			})
+			.catch(function () { btn.textContent = label; btn.disabled = false; toast('Σφάλμα δικτύου.', false); });
+	});
 }
 
 /* ---- (406) Σύνδεση σε δύο βήματα — docs/UI-2FA.html ------------------

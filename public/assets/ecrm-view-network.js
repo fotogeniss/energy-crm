@@ -8,7 +8,7 @@ export function loadNetwork(flash) {
 	var view = viewEl('network');
 	fetch(api('/network'), { headers: H() })
 		.then(function (r) { return r.json(); })
-		.then(function (d) { renderNetwork(view, (d && d.partners) || [], flash); })
+		.then(function (d) { renderNetwork(view, (d && d.partners) || [], flash, !!(d && d.can_company)); })
 		.catch(function () { view.innerHTML = '<div class="ecrm-card"><div class="ecrm-empty">Σφάλμα φόρτωσης.</div></div>'; });
 }
 function networkIcon() {
@@ -25,6 +25,10 @@ function isSignature() {
 
 function sigPlural(n, one, many) { return n === 1 ? one : many; }
 
+/* (458) Επωνυμία και email σε μία γραμμή, κάτω από το όνομα. */
+function whoLine(p) {
+	return [p.company, p.email].filter(Boolean).join(' · ');
+}
 function sigNetworkHTML(partners, flash) {
 	var below = partners.reduce(function (n, p) { return n + (Number(p.team_size) || 0); }, 0);
 	var total = partners.reduce(function (n, p) { return n + (Number(p.contracts) || 0); }, 0);
@@ -39,14 +43,14 @@ function sigNetworkHTML(partners, flash) {
 		var t = Number(p.team_size) || 0;
 		return '<div class="sig-nnode' + (n ? '' : ' is-quiet') + '" data-member="' + esc(String(p.id)) + '" role="button" tabindex="0">' +
 			'<div class="sig-nnode__top"><span class="sig-member__av" style="--h:' + tint(p.name) + '">' + esc(initials(p.name)) + '</span>' +
-			'<span class="sig-nnode__who"><b>' + esc(p.name) + '</b><small>' + esc(p.email || '') + '</small></span></div>' +
+			'<span class="sig-nnode__who"><b>' + esc(p.name) + '</b><small>' + esc(whoLine(p)) + '</small></span></div>' +
 			'<div class="sig-nnode__stats"><div><b>' + esc(String(n)) + '</b><span>' + sigPlural(n, 'αίτηση', 'αιτήσεις') + '</span></div>' +
 			'<div><b>' + esc(String(t)) + '</b><span>από κάτω</span></div></div>' +
 			(n ? '' : '<p class="sig-nnode__note">Δεν έχει κάνει ακόμα αίτηση</p>') +
 			'</div>';
 	}).join('');
 
-	return '<header class="sig-cuhead"><div><h2>Το δίκτυό μου</h2><p>Πάτα σε έναν για να δεις τα στατιστικά του.</p></div></header>' +
+	return '<header class="sig-cuhead"><div><h2>Συνεργάτες</h2><p>Πάτα σε έναν για να δεις τα στατιστικά του.</p></div></header>' +
 		(flash ? '<div class="ecrm-import-banner is-ok">' + esc(flash) + '</div>' : '') +
 		'<div class="sig-nmap">' +
 			'<div class="sig-nme"><span class="sig-nme__ico">' + networkIcon() + '</span>' +
@@ -61,10 +65,10 @@ function sigNetworkHTML(partners, flash) {
 		'</div>';
 }
 
-function renderNetwork(view, partners, flash) {
+function renderNetwork(view, partners, flash, canCompany) {
 	var head =
 		'<header class="ecrm-head ecrm-head--row"><div class="ecrm-titlewrap"><span class="ecrm-pageicon">' + networkIcon() + '</span>' +
-		'<div><h2 class="ecrm-title">Το δίκτυό μου</h2><p class="ecrm-sub">Οι υποσυνεργάτες σου. Πάτα σε έναν για να δεις τα στατιστικά του.</p></div></div>' +
+		'<div><h2 class="ecrm-title">Συνεργάτες</h2><p class="ecrm-sub">Οι υποσυνεργάτες σου. Πάτα σε έναν για να δεις τα στατιστικά του.</p></div></div>' +
 		'<span><button type="button" class="ecrm-btn ecrm-btn--ghost ecrm-btn--sm" data-show-bulk>Πάροχοι ομάδας</button> ' +
 		'<button type="button" class="ecrm-btn ecrm-btn--amber ecrm-btn--sm" data-show-invite>+ Νέος υποσυνεργάτης</button></span></header>';
 
@@ -77,7 +81,7 @@ function renderNetwork(view, partners, flash) {
 		// συμπεριφορά που έλειπε από εδώ, όχι νέα σχεδιαστική απόφαση.
 		var rows = partners.map(function (p) {
 			return '<tr class="ecrm-rowlink" data-member="' + p.id + '"><td><span class="ecrm-cell-cust"><span class="ecrm-cell-mark ecrm-cell-mark--cust" style="--h:' + tint(p.name) + '">' + esc(initials(p.name)) + '</span><span>' + esc(p.name) + '</span></span></td>' +
-				'<td class="ecrm-col-sec">' + esc(p.email) + '</td><td>' + (p.team_size || 0) + '</td><td>' + (p.contracts || 0) + '</td></tr>';
+				'<td class="ecrm-col-sec">' + esc(whoLine(p)) + '</td><td>' + (p.team_size || 0) + '</td><td>' + (p.contracts || 0) + '</td></tr>';
 		}).join('');
 		bodyCard = '<div class="ecrm-card"><div class="ecrm-tablewrap"><table class="ecrm-table"><thead><tr><th>Συνεργάτης</th><th class="ecrm-col-sec">Email</th><th>Ομάδα</th><th>Αιτήσεις</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
 	} else {
@@ -92,6 +96,8 @@ function renderNetwork(view, partners, flash) {
 		'<div class="ecrm-grid">' +
 		'<label class="ecrm-field"><span class="ecrm-field__label">Ονοματεπώνυμο</span><input class="ecrm-input" data-nf="name"></label>' +
 		'<label class="ecrm-field"><span class="ecrm-field__label">Email</span><input class="ecrm-input" type="email" data-nf="email"></label>' +
+		// (458) Επωνυμία: μόνο ο διαχειριστής τη γράφει (απόφαση 29/11).
+		(canCompany ? '<label class="ecrm-field"><span class="ecrm-field__label">Επωνυμία <small>(προαιρετικό)</small></span><input class="ecrm-input" data-nf="company" maxlength="120"></label>' : '') +
 		'</div>' +
 		// Ίδιο σημείο με το ecrm-view-team.js «Νέο μέλος»: παρόχοι που θα
 		// βλέπει, φορτώνεται με το πρώτο άνοιγμα (279).
@@ -170,6 +176,7 @@ function renderNetwork(view, partners, flash) {
 		var get = function (f) { var el = view.querySelector('[data-nf="' + f + '"]'); return el ? el.value.trim() : ''; };
 		var out = view.querySelector('[data-invite-msg]');
 		var payload = { name: get('name'), email: get('email'), role: 'ecrm_partner' };
+		if (get('company')) payload.company = get('company');
 		if (!payload.name || !payload.email) { banner(out, 'Συμπλήρωσε όνομα και email.', false); return; }
 		var chipsWrap = view.querySelector('[data-invitewrap]');
 		if (chipsWrap && chipsWrap.querySelector('[data-newprov-chips] [data-pchip]')) {

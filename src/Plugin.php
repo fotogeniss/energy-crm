@@ -37,6 +37,7 @@ use EnergyCRM\Infrastructure\CspReports;
 use EnergyCRM\Infrastructure\DocumentExposureCheck;
 use EnergyCRM\Infrastructure\DocumentProtection;
 use EnergyCRM\Infrastructure\DocumentsSweep;
+use EnergyCRM\Infrastructure\EmailChangeRequests;
 use EnergyCRM\Infrastructure\ErrorLog;
 use EnergyCRM\Infrastructure\HealthChecks;
 use EnergyCRM\Infrastructure\KeyFingerprint;
@@ -133,6 +134,9 @@ final class Plugin
 
         // (412) Η σελίδα σύνδεσης με το σύμβολο και τα χρώματα του 410.
         (new LoginLook())->register();
+
+        // (459) Ο σύνδεσμος επιβεβαίωσης νέου email ανοίγει στη σελίδα σύνδεσης.
+        (new EmailChangeRequests())->register();
 
         // Πριν από οτιδήποτε αγγίζει δικαιώματα: όσο ο λογαριασμός είναι
         // απενεργοποιημένος, κανένα ecrm_* δικαίωμα δεν ισχύει πουθενά.

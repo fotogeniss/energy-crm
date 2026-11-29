@@ -25,7 +25,7 @@
  * «Πάροχοι» είναι η ίδια (providersCard), με την ίδια καλωδίωση.
  */
 
-import { api, checkedProviderIds, esc, fetch, H, markSubViewOpen, providerChipsHtml, providerMark, toast, viewEl, wireProviderChips } from '@energy-crm/util';
+import { api, checkedProviderIds, esc, fetch, H, markSubViewOpen, postJson, providerChipsHtml, providerMark, toast, viewEl, wireProviderChips } from '@energy-crm/util';
 import { fmtDate, initials, tint } from '@energy-crm/format';
 import { go, openDetail } from '@energy-crm/navigate';
 
@@ -375,6 +375,7 @@ function renderPartner(view, d, memberId, prov) {
 		'<div class="ecrm-pgrid__side">' +
 		'<div class="ecrm-card"><div class="ecrm-step">Στοιχεία</div>' +
 		'<div class="ecrm-kv"><b>' + esc(m.email || '—') + '</b><span>email</span></div>' +
+		(m.can_company ? companyEditHTML(m) : (m.company ? '<div class="ecrm-kv"><b>' + esc(m.company) + '</b><span>επωνυμία</span></div>' : '')) +
 		'<div class="ecrm-kv"><b>' + esc(m.role_label || '—') + '</b><span>ρόλος</span></div>' +
 		'<div class="ecrm-kv"><b>' + esc(fmtDate(m.joined)) + '</b><span>ένταξη στην ομάδα</span></div>' +
 		'</div>' +
@@ -383,6 +384,34 @@ function renderPartner(view, d, memberId, prov) {
 		'</div>';
 
 	wirePartner(view, memberId, m.name || '', prov);
+}
+
+/* (458) Η επωνυμία του μέλους: τη γράφει μόνο ο διαχειριστής από εδώ
+ * (ο ίδιος από το προφίλ του). Κενό + Αποθήκευση = σβήνεται. */
+function companyEditHTML(m) {
+	return '<div class="sig-company" data-company-wrap>' +
+		'<label class="ecrm-field"><span class="ecrm-field__label">Επωνυμία</span>' +
+		'<input class="ecrm-input" data-company-input maxlength="120" value="' + esc(m.company || '') + '" placeholder="π.χ. ΑΦΟΙ ΠΑΠΑΔΟΠΟΥΛΟΥ ΟΕ"></label>' +
+		'<button type="button" class="ecrm-btn ecrm-btn--ghost ecrm-btn--sm" data-company-save>Αποθήκευση</button>' +
+	'</div>';
+}
+
+function wireCompany(view, memberId) {
+	var btn = view.querySelector('[data-company-save]');
+	var input = view.querySelector('[data-company-input]');
+	if (!btn || !input) return;
+	btn.addEventListener('click', function () {
+		btn.disabled = true;
+		postJson(api('/team/' + memberId + '/company'), { company: input.value.trim() })
+			.then(function (res) {
+				var d = res.d;
+				if (!d || !d.ok) { toast((d && d.error) || 'Δεν αποθηκεύτηκε.', false); return; }
+				input.value = d.company || '';
+				toast(d.company ? 'Η επωνυμία αποθηκεύτηκε.' : 'Η επωνυμία σβήστηκε.');
+			})
+			.catch(function () { toast('Σφάλμα δικτύου.', false); })
+			.finally(function () { btn.disabled = false; });
+	});
 }
 
 function wirePartner(view, memberId, name, prov) {
@@ -394,6 +423,7 @@ function wirePartner(view, memberId, name, prov) {
 	});
 
 	wireProvidersCard(view, memberId, name, prov);
+	wireCompany(view, memberId);
 }
 
 // ---------------------------------------------------------------------
@@ -459,7 +489,7 @@ function sigPartnerHTML(d, prov) {
 		}).join('') + '</ul>'
 		: '<div class="sig-tempty"><b>Κανένα μέλος από κάτω του.</b></div>';
 
-	var sub = [m.role_label, m.joined ? 'μέλος από ' + fmtDate(m.joined) : ''].filter(Boolean).join(' · ');
+	var sub = [m.company, m.role_label, m.joined ? 'μέλος από ' + fmtDate(m.joined) : ''].filter(Boolean).join(' · ');
 
 	return '<div class="sig-detail sig-cust sig-partner">' +
 		'<button type="button" class="sig-detail__back" data-back><svg class="ecrm-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg> Η ομάδα μου</button>' +
@@ -479,7 +509,8 @@ function sigPartnerHTML(d, prov) {
 			'<section class="ecrm-card sig-dcard"><h3 class="sig-ch">Στοιχεία</h3><div class="sig-facts sig-facts--2">' +
 				sigFact('Ρόλος', m.role_label) + sigFact('Στην ομάδα από', m.joined ? fmtDate(m.joined) : '') +
 				'<div class="sig-fact is-wide' + (m.email ? '' : ' is-empty') + '"><small>Email</small><b>' + esc(m.email || '—') + '</b></div>' +
-			'</div></section>' +
+				(m.can_company ? '' : (m.company ? '<div class="sig-fact is-wide"><small>Επωνυμία</small><b>' + esc(m.company) + '</b></div>' : '')) +
+			'</div>' + (m.can_company ? companyEditHTML(m) : '') + '</section>' +
 			providersCard(prov) +
 			'<section class="ecrm-card sig-dcard"><h3 class="sig-ch">Κάτω δίκτυο <b>' + esc(String(down.length)) + '</b></h3>' + downList + '</section>' +
 		'</aside></div>' +

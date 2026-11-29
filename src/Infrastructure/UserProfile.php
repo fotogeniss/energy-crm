@@ -29,7 +29,7 @@ final class UserProfile
      * Οι προτιμήσεις, καθαρισμένες.
      *
      * @return array{
-     *   phone: string, title: string, signature: string, start_view: string, scope: string,
+     *   phone: string, title: string, company: string, signature: string, start_view: string, scope: string,
      *   font: string, notify_status_email: bool, notify_digest_email: bool, quiet: bool,
      *   fav_providers: list<int>, photo_in_pdf: bool
      * }
@@ -91,6 +91,40 @@ final class UserProfile
         }
 
         return self::forUser($userId);
+    }
+
+    /** (458) Η επωνυμία του μέλους, ή ''. */
+    public static function company(int $userId): string
+    {
+        return (string) (self::prefs($userId)['company'] ?? '');
+    }
+
+    /**
+     * (458) Οι επωνυμίες πολλών μαζί, για λίστες.
+     *
+     * @param list<int> $userIds
+     * @return array<int, string> id => επωνυμία (μόνο όσοι έχουν)
+     */
+    public static function companies(array $userIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $userIds))));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        update_meta_cache('user', $ids);
+        $out = [];
+
+        foreach ($ids as $id) {
+            $company = self::company($id);
+
+            if ($company !== '') {
+                $out[$id] = $company;
+            }
+        }
+
+        return $out;
     }
 
     /**

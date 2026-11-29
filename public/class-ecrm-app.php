@@ -125,7 +125,7 @@ class ECRM_App {
 			[ 'view' => 'pending', 'label' => 'Εκκρεμότητες', 'icon' => 'pending', 'badge' => $pending_ct ],
 			[ 'view' => 'documents', 'label' => 'Έγγραφα', 'icon' => 'documents' ],
 			[ 'view' => 'renewals',     'label' => 'Λήξεις',         'icon' => 'renew' ],
-			[ 'view' => 'network',      'label' => 'Το δίκτυό μου',  'icon' => 'network' ],
+			[ 'view' => 'network',      'label' => 'Συνεργάτες',     'icon' => 'network' ],
 			[ 'view' => 'team',         'label' => 'Η ομάδα μου',    'icon' => 'team' ],
 			[ 'view' => 'calc',         'label' => 'Προσφορά',       'icon' => 'calc' ],
 			[ 'view' => 'kb',           'label' => 'Βάση Γνώσης',     'icon' => 'book' ],

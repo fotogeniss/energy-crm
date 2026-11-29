@@ -2855,3 +2855,12 @@ html.ecrm-noscroll, html.ecrm-noscroll body { overflow: hidden; overscroll-behav
 	.sig-pf__foot--note { flex-direction: column; align-items: stretch; }
 }
 .sig-pf__foot--note .ecrm-btn { flex: 0 0 auto; white-space: nowrap; }
+
+/* (458) Επωνυμία μέλους στην καρτέλα του (μόνο διαχειριστής): πεδίο και κουμπί
+ * στην ίδια γραμμή· στο κινητό το κουμπί πέφτει από κάτω σε όλο το πλάτος. */
+.sig-company { display: flex; align-items: flex-end; gap: 8px; margin-top: 12px; }
+.sig-company .ecrm-field { flex: 1 1 auto; min-width: 0; margin: 0; }
+.sig-company .ecrm-btn { flex: 0 0 auto; white-space: nowrap; }
+@media (max-width: 767px) {
+	.sig-company { flex-direction: column; align-items: stretch; }
+}

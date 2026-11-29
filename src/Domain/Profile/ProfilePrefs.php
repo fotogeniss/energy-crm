@@ -38,7 +38,7 @@ final class ProfilePrefs
 
     /**
      * @return array{
-     *   phone: string, title: string, signature: string, start_view: string, scope: string,
+     *   phone: string, title: string, company: string, signature: string, start_view: string, scope: string,
      *   font: string, notify_status_email: bool, notify_digest_email: bool, quiet: bool,
      *   fav_providers: list<int>, photo_in_pdf: bool
      * }
@@ -48,6 +48,8 @@ final class ProfilePrefs
         return [
             'phone'               => '',
             'title'               => '',
+            // (458) Η επωνυμία του μέλους (π.χ. «ΑΦΟΙ ΜΕΡΚΟΥΡΗ & ΣΙΑ ΟΕ»).
+            'company'             => '',
             'signature'           => '',
             'start_view'          => 'dashboard',
             'scope'               => '',
@@ -68,7 +70,7 @@ final class ProfilePrefs
      *
      * @param array<string, mixed> $input
      * @return array{
-     *   phone: string, title: string, signature: string, start_view: string, scope: string,
+     *   phone: string, title: string, company: string, signature: string, start_view: string, scope: string,
      *   font: string, notify_status_email: bool, notify_digest_email: bool, quiet: bool,
      *   fav_providers: list<int>, photo_in_pdf: bool
      * }
@@ -79,6 +81,7 @@ final class ProfilePrefs
 
         $out['phone']     = self::text($input['phone'] ?? '', 30);
         $out['title']     = self::text($input['title'] ?? '', 60);
+        $out['company']   = self::text($input['company'] ?? '', 120);
         $out['signature'] = self::text($input['signature'] ?? '', 500, true);
 
         $start = (string) ($input['start_view'] ?? '');

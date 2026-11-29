@@ -31,6 +31,7 @@ use EnergyCRM\Domain\Contract\SignatureRoles;
 use EnergyCRM\Domain\Contract\StuckRule;
 use EnergyCRM\Domain\Document\SystemKind;
 use EnergyCRM\Infrastructure\SignatureState;
+use EnergyCRM\Infrastructure\UserProfile;
 use EnergyCRM\Persistence\ContractDetails;
 use EnergyCRM\Persistence\ContractQueries;
 use EnergyCRM\Persistence\EventRepository;
@@ -422,8 +423,14 @@ final class ContractsReadController implements Controller
             $names[(int) $user->ID] = $user->display_name;
         }
 
+        // (458) Και η επωνυμία του, όπου έχει.
+        $companies = UserProfile::companies($ids);
+
         foreach ($rows as $index => $row) {
-            $rows[$index]['partner_name'] = $names[(int) ($row['partner_user_id'] ?? 0)] ?? '—';
+            $owner = (int) ($row['partner_user_id'] ?? 0);
+
+            $rows[$index]['partner_name']    = $names[$owner] ?? '—';
+            $rows[$index]['partner_company'] = $companies[$owner] ?? '';
         }
 
         return $rows;

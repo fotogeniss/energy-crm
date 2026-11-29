@@ -30,6 +30,11 @@ var contractsState = { status: '', q: '', page: 1, pageSize: 12, reason: '', rea
  * κατάσταση δείχνει. Δεν φορτώνει μόνο του επίτηδες: το go('contracts') που
  * ακολουθεί είναι που φορτώνει, και δύο fetch για ένα κλικ είναι σπατάλη σε
  * σύστημα με 20-40 ταυτόχρονες αιτήσεις. */
+/* (458) Ο συνεργάτης της αίτησης, με την επωνυμία του όπου έχει. */
+function ownerLine(r) {
+	return [r.partner_name || '—', r.partner_company].filter(Boolean).join(' · ');
+}
+
 export function setContractsFilter(status, q) {
 	contractsState.status = typeof status === 'string' ? status : '';
 	// q προαιρετικό — προστέθηκε 25/08 (build queue 08) για το
@@ -364,7 +369,7 @@ function sigCardsHTML(rows, statuses, showOwner) {
 			'<span class="sig-crow__who"><b>' + esc(name) + '</b><small>' + subLine(r) + '</small></span>' +
 			'<span class="sig-crow__prov">' + providerMark(r.provider_name, r.provider_logo) + '<span><b>' + esc(r.provider_name || '—') + '</b>' +
 			'<small>' + esc(r.program_name || '') + '</small></span></span>' +
-			(showOwner ? '<span class="sig-crow__owner">' + esc(r.partner_name || '—') + '</span>' : '') +
+			(showOwner ? '<span class="sig-crow__owner">' + esc(ownerLine(r)) + '</span>' : '') +
 			'<span class="sig-crow__st">' + statusBadgeHTML(r, statuses[r.status] || r.status) + sig + '</span>' +
 			'<span class="sig-crow__when">' + esc(sigWhen(r.updated_at, group)) + '</span>' +
 			'<span class="sig-crow__act' + (act.quiet ? ' is-quiet' : '') + '">' + esc(act.txt) + '</span>' +
@@ -461,7 +466,7 @@ function renderContracts(view, d) {
 			'<td class="ecrm-expandcol"><button type="button" class="ecrm-expand" data-expand="' + r.id + '" aria-label="Λεπτομέρειες">+</button></td>' +
 			'<td class="ecrm-c-cust"><span class="ecrm-cell-cust">' + cust + personHtml(name, subLine(r)) + '</span></td>' +
 			'<td class="ecrm-c-prov"><span class="ecrm-cell-prov">' + prov + person(r.provider_name, r.program_name) + '</span></td>' +
-			(showOwner ? '<td class="ecrm-col-sec"><span class="ecrm-cell-owner">' + esc(r.partner_name || '—') + '</span></td>' : '') +
+			(showOwner ? '<td class="ecrm-col-sec"><span class="ecrm-cell-owner">' + esc(ownerLine(r)) + '</span></td>' : '') +
 			'<td class="ecrm-col-sec">' + person(r.supply_number, r.invoice_code, 'ecrm-mono') + '</td>' +
 			// 3β-Γ, 04/09: πλήθος «1/2» δίπλα στο status badge, ΜΟΝΟ όταν η
 			// αίτηση χρειάζεται δύο υπογραφές και ΔΕΝ έχουν ολοκληρωθεί --
