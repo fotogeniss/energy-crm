@@ -220,6 +220,14 @@ final class LeadsController implements Controller
         // ContractSaveController (findIdByAfm, στο scope του χρήστη).
         if (isset($prefill['afm'])) {
             $prefill['afm'] = ECRM_Validate::digits((string) $prefill['afm']);
+
+            // (463) Το site ελέγχει μόνο ότι είναι 9 ψηφία. ΑΦΜ με λάθος
+            // ψηφίο ελέγχου δεν γράφεται στον πελάτη ούτε ψάχνει υπάρχοντα:
+            // ο πωλητής το συμπληρώνει σωστό στη φόρμα (K11, ίδιος έλεγχος
+            // με το ContractSaveController).
+            if (! ECRM_Validate::afm($prefill['afm'])) {
+                unset($prefill['afm']);
+            }
         }
 
         $customerId = ($prefill['afm'] ?? '') !== ''

@@ -8,6 +8,8 @@
  * τα στοιχεία του «δίδυμου» άλλαζαν ελεύθερα ακόμη κι όταν ο υπάρχων είχε
  * υπογεγραμμένη αίτηση (K3, 428).
  *
+ * (463) Ένα ΑΦΜ με λάθος ψηφίο ελέγχου από το site δεν γράφεται στον πελάτη.
+ *
  * @kanonas K11
  * @package EnergyCRM
  */
@@ -70,5 +72,30 @@ final class LeadConversionReusesCustomerTest extends IntegrationTestCase
         self::assertSame($customerId, (int) $contract['customer_id'], 'Φτιάχτηκε δεύτερος πελάτης με το ίδιο ΑΦΜ.');
         $customer = (new CustomerRepository())->find($customerId, UserScope::forAdministrator(1));
         self::assertSame('Ερμού', (string) ($customer['street'] ?? ''), 'Τα στοιχεία του υπάρχοντος δεν πατιούνται.');
+    }
+
+    public function testASiteAfmWithAWrongCheckDigitIsNotStored(): void
+    {
+        global $wpdb;
+
+        $seller = $this->makeCrmUser(Roles::SELLER);
+        wp_set_current_user($seller);
+
+        $leadId = (new LeadRepository())->create(
+            ['name' => 'Λάθος ΑΦΜ', 'phone' => '6912345670'],
+            UserScope::forSelf($seller)
+        );
+        $wpdb->update(
+            Tables::name(Tables::LEADS),
+            ['site_data' => (string) wp_json_encode(['afm' => '123456789'])],
+            ['id' => $leadId]
+        );
+
+        $response = rest_do_request(new WP_REST_Request('POST', '/ecrm/v1/leads/' . $leadId . '/convert'));
+        self::assertSame(200, $response->get_status(), (string) ($response->get_data()['error'] ?? ''));
+
+        $contract = $this->storedRow('contracts', (int) $response->get_data()['contract_id']);
+        $customer = (new CustomerRepository())->find((int) $contract['customer_id'], UserScope::forAdministrator(1));
+        self::assertSame('', (string) ($customer['afm'] ?? ''), 'Γράφτηκε ΑΦΜ που δεν περνά τον έλεγχο.');
     }
 }
