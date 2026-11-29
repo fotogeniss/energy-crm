@@ -350,6 +350,44 @@ final class ExtractionApplyOnlyTest extends IntegrationTestCase
     /**
      * @param array<string, mixed> $params
      */
+    /**
+     * (460) Email που δεν είναι email δεν γράφεται (όπως και στην κανονική
+     * αποθήκευση), και τιμή-πίνακας δεν γράφεται πουθενά. Τα υπόλοιπα
+     * πεδία της ίδιας ανάγνωσης γράφονται κανονικά.
+     *
+     * @kanonas K10
+     */
+    public function testABadEmailAndNonScalarValuesAreSkipped(): void
+    {
+        $contractId = $this->makeContract(['status' => 'draft', 'mobile' => '6900000000']);
+
+        $response = $this->extract([
+            'contract_id' => $contractId,
+            'apply'       => '1',
+            'data'        => wp_json_encode([
+                'email'      => 'nikos@gmail,com',
+                'first_name' => ['Μαρία'],
+                'sim_number' => ['89300'],
+                'last_name'  => 'Παπαδοπούλου',
+            ]),
+        ]);
+
+        self::assertSame(200, $response->get_status(), (string) ($response->get_data()['error'] ?? ''));
+
+        $applied = $response->get_data()['applied'];
+        self::assertNotContains('email', $applied);
+        self::assertNotContains('first_name', $applied);
+        self::assertNotContains('sim_number', $applied);
+        self::assertContains('last_name', $applied);
+
+        $ok = $this->extract([
+            'contract_id' => $contractId,
+            'apply'       => '1',
+            'data'        => wp_json_encode(['email' => 'nikos@example.test']),
+        ]);
+        self::assertContains('email', $ok->get_data()['applied']);
+    }
+
     private function makeContract(array $params): int
     {
         $request = new WP_REST_Request('POST', '/ecrm/v1/contracts');

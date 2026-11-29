@@ -460,9 +460,23 @@ final class ExtractionController implements Controller
         }
 
         foreach ($data as $field => $value) {
+            // (460) Μόνο απλές τιμές. Το `data` της applyOnlyFromData() έρχεται
+            // από τον browser· ένας πίνακας εδώ γραφόταν ως «Array» στο
+            // extra_json ή χαλούσε το UPDATE του πελάτη.
+            if (! is_scalar($value) && $value !== null) {
+                continue;
+            }
+
             $value = is_string($value) ? trim($value) : $value;
 
             if ($value === null || $value === '' || $field === 'customer_type') {
+                continue;
+            }
+
+            // (460) Ίδιος έλεγχος με την κανονική αποθήκευση (ContractSaveController):
+            // ένα email που διάβασε λάθος το AI («nikos@gmail,com») έμπαινε στον
+            // πελάτη, και μετά ο σύνδεσμος υπογραφής δεν έφευγε ποτέ, σιωπηλά.
+            if ('email' === $field && ! is_email((string) $value)) {
                 continue;
             }
 
