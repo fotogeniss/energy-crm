@@ -40,6 +40,11 @@
  * 0,145 οικιακό, 0,165 Γ21)· στο dropdown γράφεται η τιμή όλης της υπόλοιπης
  * διάρκειας. Τα παλιά μπλε μένουν ενεργά (απόφαση ιδιοκτήτη 26/11).
  *
+ * (464) Η Volton έστειλε 30/11/2026 ποια οικιακά μπλε περνάνε: Blue Flat 24M,
+ * Fixed Plus 18M, Flat 12M, Blue Smart 18M και Smart M / Large / XLarge. Τα
+ * Blue Flat 18M, Blue Flat και Blue Student απενεργοποιούνται (0070), μένουν
+ * όμως εδώ: οι αιτήσεις που τα έχουν τα κρατούν.
+ *
  * (456) Τα Yellow Simple Γ22/Γ23 μετρήθηκαν από τους Ειδικούς Όρους (6,90 €).
  * Τρία πάγια έμειναν `null` επειδή **δεν μετρήθηκαν**, όχι επειδή είναι μηδέν:
  * `yellow simple` Γ22/Γ23 και `green ειδικό` Γ22/Γ23 δεν διαβάστηκαν από τις
@@ -107,6 +112,16 @@ final class VoltonPlans
             'fixedCharge' => 14.90,
             'priceKwh'    => 0.175,
         ],
+        // (464) Οικιακό Blue Flat 24M, στη λίστα της Volton 30/11/2026. Χωρίς
+        // τιμές μέχρι να έρθουν οι Ειδικοί Όροι του: κενό, όχι μαντεψιά.
+        'volton_blue_flat_24m' => [
+            'label'       => 'Volton Blue Flat 24M',
+            'energyType'  => 'power',
+            'category'    => 'home',
+            'priceType'   => 'fixed',
+            'fixedCharge' => null,
+            'priceKwh'    => null,
+        ],
         'volton_blue_student' => [
             'label'       => 'Volton Blue Student',
             'energyType'  => 'power',
@@ -120,12 +135,39 @@ final class VoltonPlans
         // πρόγραμμα κατόπιν ρητής απόφασης του ιδιοκτήτη (04/09/2026) αντί για
         // τέσσερα. Το 29,00 είναι το «από» — η κλίμακα δεν χωρά στο σχήμα, και
         // δεν επινοείται στήλη για να χωρέσει.
+        // (464) Η Volton (30/11/2026) τα δίνει ως τέσσερα: Blue Smart 18M και
+        // Smart M / Large / XLarge. Ένα πρόγραμμα ανά πακέτο, απόφαση
+        // ιδιοκτήτη 30/11· το «πάγιο» είναι το μηνιαίο ποσό του πακέτου.
         'volton_blue_smart' => [
-            'label'       => 'Volton Blue Smart (πακέτο από 29 €)',
+            'label'       => 'Volton Blue Smart 18M (29 € / 150 kWh)',
             'energyType'  => 'power',
             'category'    => 'home',
             'priceType'   => 'fixed',
             'fixedCharge' => 29.00,
+            'priceKwh'    => null,
+        ],
+        'volton_blue_smart_m' => [
+            'label'       => 'Volton Blue Smart M 18M (58 € / 300 kWh)',
+            'energyType'  => 'power',
+            'category'    => 'home',
+            'priceType'   => 'fixed',
+            'fixedCharge' => 58.00,
+            'priceKwh'    => null,
+        ],
+        'volton_blue_smart_l' => [
+            'label'       => 'Volton Blue Smart Large 18M (87 € / 450 kWh)',
+            'energyType'  => 'power',
+            'category'    => 'home',
+            'priceType'   => 'fixed',
+            'fixedCharge' => 87.00,
+            'priceKwh'    => null,
+        ],
+        'volton_blue_smart_xl' => [
+            'label'       => 'Volton Blue Smart XLarge 18M (116 € / 600 kWh)',
+            'energyType'  => 'power',
+            'category'    => 'home',
+            'priceType'   => 'fixed',
+            'fixedCharge' => 116.00,
             'priceKwh'    => null,
         ],
         'volton_stay_win' => [

@@ -147,4 +147,25 @@ final class VoltonPlansTest extends TestCase
             self::assertEqualsWithDelta($rate, $all[$code]['priceKwh'], 0.0001, $code);
         }
     }
+
+    /**
+     * (464) Τα οικιακά μπλε όπως τα έδωσε η Volton 30/11/2026. Το Smart είναι
+     * τέσσερα πακέτα· το Flat 24M οικιακό μένει χωρίς τιμές μέχρι τους ΕΟ.
+     */
+    public function testTheHomeBlueListOfNovember30(): void
+    {
+        $plans = VoltonPlans::all();
+
+        self::assertSame(29.00, $plans['volton_blue_smart']['fixedCharge']);
+        self::assertSame(58.00, $plans['volton_blue_smart_m']['fixedCharge']);
+        self::assertSame(87.00, $plans['volton_blue_smart_l']['fixedCharge']);
+        self::assertSame(116.00, $plans['volton_blue_smart_xl']['fixedCharge']);
+        self::assertSame(
+            \EnergyCRM\Persistence\Schema\Migrations\UpdateVoltonBlueHomeNovember2026::SMART_NAME,
+            $plans['volton_blue_smart']['label']
+        );
+        self::assertSame('home', $plans['volton_blue_flat_24m']['category']);
+        self::assertNull($plans['volton_blue_flat_24m']['fixedCharge']);
+        self::assertNull($plans['volton_blue_flat_24m']['priceKwh']);
+    }
 }

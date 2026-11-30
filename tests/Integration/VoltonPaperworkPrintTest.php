@@ -4,6 +4,7 @@
  * (456) Volton: η αίτηση τυπώνει και τους Ειδικούς Όρους του προγράμματος,
  * και η μετάβαση 0067 φέρνει τα νέα κίτρινα προγράμματα στη βάση.
  * (457) Και τα νέα μπλε (0068), μία φορά το καθένα.
+ * (464) Τα οικιακά μπλε της 30/11 (0069): νέα μία φορά, τα παλιά ανενεργά.
  *
  * @kanonas K7
  * @package EnergyCRM
@@ -16,6 +17,7 @@ namespace EnergyCRM\Tests\Integration;
 use ECRM_FormFill;
 use EnergyCRM\Persistence\Schema\Migrations\AddVoltonBlueNovember2026;
 use EnergyCRM\Persistence\Schema\Migrations\AddVoltonYellowNovember2026;
+use EnergyCRM\Persistence\Schema\Migrations\UpdateVoltonBlueHomeNovember2026;
 use EnergyCRM\Persistence\Schema\SchemaInspector;
 use EnergyCRM\Persistence\Tables;
 
@@ -135,5 +137,59 @@ final class VoltonPaperworkPrintTest extends IntegrationTestCase
             $provider,
             'volton_blue_fixed_plus_18m'
         )), 0.0001);
+    }
+
+    public function testTheHomeBlueUpdateAddsRetiresAndRenames(): void
+    {
+        global $wpdb;
+
+        $providers = Tables::name(Tables::PROVIDERS);
+        $programs  = Tables::name(Tables::PROGRAMS);
+
+        $provider = (int) $wpdb->get_var($wpdb->prepare('SELECT id FROM %i WHERE slug = %s', $providers, 'volton'));
+
+        if ($provider <= 0) {
+            $wpdb->insert($providers, ['slug' => 'volton', 'name' => 'Volton']);
+            $provider = (int) $wpdb->insert_id;
+        }
+
+        foreach ([...UpdateVoltonBlueHomeNovember2026::RETIRED, UpdateVoltonBlueHomeNovember2026::SMART] as $code) {
+            $wpdb->delete($programs, ['provider_id' => $provider, 'code' => $code]);
+            $wpdb->insert($programs, [
+                'provider_id' => $provider,
+                'name'        => 'Παλιό ' . $code,
+                'code'        => $code,
+                'energy_type' => 'power',
+                'category'    => 'home',
+                'price_type'  => 'fixed',
+                'active'      => 1,
+            ]);
+        }
+
+        (new UpdateVoltonBlueHomeNovember2026())->apply(new SchemaInspector());
+        (new UpdateVoltonBlueHomeNovember2026())->apply(new SchemaInspector());
+
+        $row = static fn (string $code): ?array => $wpdb->get_row($wpdb->prepare(
+            'SELECT COUNT(*) AS n, MAX(active) AS active, MAX(name) AS name, MAX(fixed_charge) AS charge,'
+            . ' MAX(price_kwh) AS kwh FROM %i WHERE provider_id = %d AND code = %s',
+            $programs,
+            $provider,
+            $code
+        ), ARRAY_A);
+
+        foreach (UpdateVoltonBlueHomeNovember2026::NEW as $code) {
+            self::assertSame('1', (string) $row($code)['n'], $code);
+            self::assertSame('1', (string) $row($code)['active'], $code);
+        }
+
+        foreach (UpdateVoltonBlueHomeNovember2026::RETIRED as $code) {
+            self::assertSame('0', (string) $row($code)['active'], $code . ' έμεινε ενεργό.');
+        }
+
+        self::assertSame(UpdateVoltonBlueHomeNovember2026::SMART_NAME, $row('volton_blue_smart')['name']);
+        self::assertSame('1', (string) $row('volton_blue_smart')['active']);
+        self::assertEqualsWithDelta(116.00, (float) $row('volton_blue_smart_xl')['charge'], 0.001);
+        self::assertNull($row('volton_blue_flat_24m')['charge'], 'Τιμή που δεν μετρήθηκε δεν γράφεται.');
+        self::assertNull($row('volton_blue_flat_24m')['kwh']);
     }
 }

@@ -81,6 +81,7 @@ use EnergyCRM\Persistence\Schema\Migrations\SeedProtergiaPrices2026;
 use EnergyCRM\Persistence\Schema\Migrations\SeedProviderGrants;
 use EnergyCRM\Persistence\Schema\Migrations\SeedVoltonPlans;
 use EnergyCRM\Persistence\Schema\Migrations\SetProtergiaColoursFromForms;
+use EnergyCRM\Persistence\Schema\Migrations\UpdateVoltonBlueHomeNovember2026;
 use EnergyCRM\Persistence\Schema\Migrations\WidenCustomerPhoneColumn;
 use EnergyCRM\Persistence\Schema\Migrations\WidenEncryptedColumns;
 
@@ -163,6 +164,7 @@ final class MigrationList
             new AddFileUploadedViaColumn(),
             new AddVoltonYellowNovember2026(),
             new AddVoltonBlueNovember2026(),
+            new UpdateVoltonBlueHomeNovember2026(),
         ];
     }
 }
