@@ -118,7 +118,7 @@ final class GuaranteeSuggestRouteTest extends IntegrationTestCase
         ]);
         $data = rest_do_request($request)->get_data();
 
-        self::assertSame(300.0, $data['amount']);
+        self::assertSame(320.0, $data['amount']);
         self::assertStringContainsString('G6', $data['reason']);
 
         // Χωρίς μετρητή: αποφασίζουν πάλι οι κανόνες.
@@ -126,7 +126,7 @@ final class GuaranteeSuggestRouteTest extends IntegrationTestCase
         self::assertSame(999.0, rest_do_request($request)->get_data()['amount']);
     }
 
-    /** (431) Ρεύμα Protergia: ο πίνακας ΗΕ v16 νικά τους κανόνες, όταν υπάρχει ισχύς. */
+    /** (431) Ρεύμα Protergia: ο πίνακας ΗΕ (v17, 465) νικά τους κανόνες, όταν υπάρχει ισχύς. */
     public function testProtergiaPowerTakesTheAmountFromThePowerTable(): void
     {
         global $wpdb;
@@ -150,7 +150,7 @@ final class GuaranteeSuggestRouteTest extends IntegrationTestCase
         ]);
         $data = rest_do_request($request)->get_data();
 
-        self::assertSame(340.0, $data['amount']);
+        self::assertSame(370.0, $data['amount']);
         self::assertStringContainsString('νέος χρήστης', $data['reason']);
 
         // Ανανέωση: ο πίνακας δεν απαντά, αποφασίζουν οι κανόνες.

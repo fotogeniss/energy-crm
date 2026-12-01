@@ -76,7 +76,7 @@ final class GuaranteeSuggestController implements Controller
                     'default'           => '',
                     'sanitize_callback' => 'sanitize_text_field',
                 ],
-                // (329) Αέριο Protergia: ο πίνακας εγγυήσεων ΦΑ v16 θέλει τύπο
+                // (329) Αέριο Protergia: ο πίνακας εγγυήσεων ΦΑ (v17) θέλει τύπο
                 // μετρητή, τρόπο πληρωμής και είδος αίτησης.
                 'meter_type' => [
                     'type'              => 'string',

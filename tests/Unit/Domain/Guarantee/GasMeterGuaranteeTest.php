@@ -1,7 +1,10 @@
 <?php
 
 /**
- * (329) Ο πίνακας εγγυήσεων ΦΑ της Protergia (Version 16).
+ * (329) Ο πίνακας εγγυήσεων ΦΑ της Protergia.
+ * (465) Ποσά της Version 17.
+ *
+ * @kanonas K7
  *
  * @package EnergyCRM
  */
@@ -18,10 +21,22 @@ final class GasMeterGuaranteeTest extends TestCase
 {
     public function testTheAmountComesFromMeterAndCategory(): void
     {
-        self::assertSame(60.0, GasMeterGuarantee::suggest('G4', 'home', 'manual', 'new_connection')['amount']);
-        self::assertSame(250.0, GasMeterGuarantee::suggest('G10', 'communal', '', '')['amount']);
-        self::assertSame(1000.0, GasMeterGuarantee::suggest('G25', 'business', 'manual', '')['amount']);
-        self::assertSame(4500.0, GasMeterGuarantee::suggest('G160', 'business', '', '')['amount']);
+        $amount = static fn (string $meter, string $category): ?float
+            => GasMeterGuarantee::suggest($meter, $category, 'manual', 'change_provider')['amount'] ?? null;
+
+        // [Οικιακά, Κοινόχρηστα, Εμπορικά], γραμμή-γραμμή από τη v17.
+        $table = [
+            'G2,5' => [60, 60, 125], 'G4' => [60, 60, 125], 'G6' => [150, 150, 320],
+            'G10' => [250, 250, 550], 'G16' => [450, 450, 700], 'G25' => [600, 600, 1000],
+            'G40' => [1000, 1000, 1500], 'G65' => [1000, 1000, 2500],
+            'G100' => [1000, 1000, 5200], 'G160' => [1000, 1000, 5200],
+        ];
+
+        foreach ($table as $meter => [$home, $communal, $business]) {
+            self::assertSame((float) $home, $amount($meter, 'home'), $meter . ' οικιακό');
+            self::assertSame((float) $communal, $amount($meter, 'communal'), $meter . ' κοινόχρηστο');
+            self::assertSame((float) $business, $amount($meter, 'business'), $meter . ' εμπορικό');
+        }
     }
 
     public function testStandingOrderMeansZero(): void
@@ -32,20 +47,15 @@ final class GasMeterGuaranteeTest extends TestCase
         self::assertStringContainsString('πάγια εντολή', $out['reason']);
     }
 
-    public function testCommunalFromG40HasNoGuaranteeButSaysSo(): void
+    /** (465) Η v17 δεν λέει πια «εγγύηση προηγούμενου προμηθευτή». */
+    public function testTheActivationDoesNotChangeTheAmount(): void
     {
-        $out = GasMeterGuarantee::suggest('G40', 'communal', 'manual', '');
+        $change = GasMeterGuarantee::suggest('G4', 'home', 'manual', 'change_provider');
+        $new    = GasMeterGuarantee::suggest('G4', 'home', 'manual', 'new_connection');
 
-        self::assertNull($out['amount']);
-        self::assertStringContainsString('δεν προβλέπει', $out['reason']);
-    }
-
-    public function testASameUserChangeIsToldThePreviousGuaranteeMayApply(): void
-    {
-        $out = GasMeterGuarantee::suggest('G4', 'home', 'manual', 'change_provider');
-
-        self::assertSame(60.0, $out['amount']);
-        self::assertStringContainsString('ίδιος χρήστης', $out['reason']);
+        self::assertSame(60.0, $change['amount'] ?? null);
+        self::assertSame($new, $change);
+        self::assertStringNotContainsString('ίδιος χρήστης', $change['reason'] ?? '');
     }
 
     public function testUnknownMeterOrCategoryLeavesItToTheRules(): void

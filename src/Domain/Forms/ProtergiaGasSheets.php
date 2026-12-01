@@ -69,7 +69,7 @@ final class ProtergiaGasSheets
     ];
 
     /**
-     * Οι τύποι μετρητή του πίνακα εγγυήσεων ΦΑ της Protergia (Version 16).
+     * Οι τύποι μετρητή του πίνακα εγγυήσεων ΦΑ της Protergia (Version 16 και 17).
      * Η φόρμα τους δείχνει με αυτή τη σειρά.
      */
     public const METER_TYPES = ['G2,5', 'G4', 'G6', 'G10', 'G16', 'G25', 'G40', 'G65', 'G100', 'G160'];
