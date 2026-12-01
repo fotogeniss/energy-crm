@@ -238,13 +238,18 @@ final class DeiCatalogueTest extends TestCase
      */
     public function testSignaturesOnlyWhereTheDeiAsksForThem(): void
     {
-        $unsigned = ['dei_myhome_4all', 'dei_myhome_4all_onerate', 'dei_g1', 'dei_mybusiness_4all'];
+        // (466) Το myHome 4All υπογράφεται πια· το παλιό φύλλο του (v1) όχι.
+        $unsigned = ['dei_myhome_4all_onerate', 'dei_g1', 'dei_mybusiness_4all'];
 
         foreach (array_keys(DeiCatalogue::all()) as $code) {
             $map = self::map(DeiCatalogue::termsSheet($code));
             self::assertSame(in_array($code, $unsigned, true), ! empty($map['print_only']), $code);
             self::assertSame(in_array($code, $unsigned, true), empty($map['sigs']), $code);
         }
+
+        $v1 = self::map(DeiCatalogue::TERMS_4ALL_V1);
+        self::assertTrue($v1['print_only']);
+        self::assertArrayNotHasKey('sigs', $v1);
 
         foreach (
             [DeiCatalogue::TERMS_SMALL, DeiCatalogue::TERMS_LARGE, DeiCatalogue::TERMS_DYN_LARGE,
@@ -379,5 +384,35 @@ final class DeiCatalogueTest extends TestCase
             self::assertArrayHasKey($field, $map['fields'], $field);
         }
         self::assertCount(1, $map['sigs']);
+    }
+
+    /**
+     * (466) Ειδικοί Όροι myHome 4All με θέση υπογραφής στην 3η σελίδα. Ό,τι
+     * υπογράφηκε πριν τυπώνει το παλιό φύλλο, χωρίς υπογραφή.
+     *
+     * @kanonas K1
+     */
+    public function testTheFourAllTermsAreSignedFromTheNewSheetOn(): void
+    {
+        $new = self::map('dei_eo_myhome_4all');
+        self::assertSame([3], array_column($new['sigs'], 'page'));
+        self::assertArrayHasKey('onomateponymo_pelati', $new['fields']);
+        self::assertArrayHasKey('onomateponymo_ekprosopou', $new['fields']);
+        self::assertCount(3, FormTemplates::pages(self::formsDir(), 'dei_eo_myhome_4all', $new));
+        self::assertCount(
+            3,
+            FormTemplates::pages(self::formsDir(), DeiCatalogue::TERMS_4ALL_V1, self::map(DeiCatalogue::TERMS_4ALL_V1))
+        );
+
+        self::assertSame(
+            ['dei_symvasi_mikrou', 'dei_greenpass', DeiCatalogue::TERMS_4ALL_V1],
+            DeiCatalogue::paperwork('dei_myhome_4all', 8.0, '2026-12-01 18:00:00')
+        );
+        self::assertSame(
+            ['dei_symvasi_mikrou', 'dei_greenpass', 'dei_eo_myhome_4all'],
+            DeiCatalogue::paperwork('dei_myhome_4all', 8.0, '2026-12-02 09:00:00')
+        );
+        self::assertSame('dei_eo_myhome_4all', DeiCatalogue::termsSheet('dei_myhome_4all'));
+        self::assertSame('dei_eo_myhome_enter', DeiCatalogue::termsSheet('dei_myhome_enter', '2026-11-20 10:00:00'));
     }
 }

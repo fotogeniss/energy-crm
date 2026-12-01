@@ -1,6 +1,32 @@
 {
  "page_w": 210.0,
  "page_h": 297.0,
- "print_only": true,
- "fields": {}
+ "fields": {
+  "onomateponymo_pelati": {
+   "page": 3,
+   "x": 144.3,
+   "y": 188.0,
+   "maxw": 47,
+   "size": 7.5,
+   "when": "not_company"
+  },
+  "onomateponymo_ekprosopou": {
+   "page": 3,
+   "x": 144.3,
+   "y": 188.0,
+   "maxw": 47,
+   "size": 7.5,
+   "when": "company"
+  }
+ },
+ "sigs": [
+  {
+   "page": 3,
+   "x": 147.0,
+   "y": 171.3,
+   "w": 42,
+   "h": 0,
+   "fit_h": 10.8
+  }
+ ]
 }

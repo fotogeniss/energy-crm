@@ -91,6 +91,17 @@ final class DeiCatalogue
      */
     public const PACKAGES_FROM = '2026-11-19 00:00:00';
 
+    /**
+     * (466) Οι Ειδικοί Όροι myHome 4All 07.25 που έστειλε ο ιδιοκτήτης
+     * 01/12/2026: ίδιο κείμενο και έκδοση (2024_06_01-ΠΕ-V8), με θέση
+     * υπογραφής «Πελάτης/Εξουσιοδοτούμενος» στην 3η σελίδα. Ό,τι υπογράφηκε
+     * πριν από το `FOUR_ALL_SIGNED_FROM` υπογράφηκε χωρίς αυτή τη θέση και
+     * ξανατυπώνεται στο παλιό φύλλο, χωρίς υπογραφή (K1).
+     */
+    public const TERMS_4ALL_V1 = 'dei_eo_myhome_4all_v1';
+
+    public const FOUR_ALL_SIGNED_FROM = '2026-12-02 00:00:00';
+
     public const PRECONTRACT_HOME = 'dei_prosymv_oikiakou';
 
     public const PRECONTRACT_BUSINESS = 'dei_prosymv_epaggelmatikou';
@@ -318,8 +329,12 @@ final class DeiCatalogue
     }
 
     /** Οι Ειδικοί Όροι του προγράμματος, ή '' για ό,τι δεν είναι του καταλόγου. */
-    public static function termsSheet(string $code): string
+    public static function termsSheet(string $code, string $signedAt = ''): string
     {
+        if ($code === 'dei_myhome_4all' && trim($signedAt) !== '' && $signedAt < self::FOUR_ALL_SIGNED_FROM) {
+            return self::TERMS_4ALL_V1;
+        }
+
         return self::exists($code) ? 'dei_eo_' . substr($code, 4) : '';
     }
 
@@ -371,7 +386,7 @@ final class DeiCatalogue
                 $keys[] = self::GREEN_PASS;
             }
 
-            $keys[] = self::termsSheet($code);
+            $keys[] = self::termsSheet($code, $signedAt);
 
             return $keys;
         }
@@ -379,8 +394,8 @@ final class DeiCatalogue
         $large = $kva >= self::LARGE_KVA;
         $keys  = [self::application($code, $kva, $signedAt)];
 
-        if (self::termsSheet($code) !== '') {
-            $keys[] = self::termsSheet($code);
+        if (self::termsSheet($code, $signedAt) !== '') {
+            $keys[] = self::termsSheet($code, $signedAt);
         }
 
         if (! $large) {
@@ -423,7 +438,7 @@ final class DeiCatalogue
             self::APP_SMALL, self::APP_LARGE, self::APP_DYN_SMALL, self::APP_DYN_LARGE, self::APP_GAS,
             self::TERMS_SMALL, self::TERMS_LARGE, self::TERMS_DYN_LARGE,
             self::PRECONTRACT_HOME, self::PRECONTRACT_BUSINESS,
-            self::CONTRACT_SMALL, self::CONTRACT_LARGE, self::GREEN_PASS,
+            self::CONTRACT_SMALL, self::CONTRACT_LARGE, self::GREEN_PASS, self::TERMS_4ALL_V1,
         ];
 
         foreach (array_keys(self::PLANS) as $code) {
