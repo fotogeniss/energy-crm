@@ -30,10 +30,21 @@ final class ProviderGrantRepository
 {
     public const META = 'ecrm_providers';
 
+    /**
+     * (468) Οι πάροχοι που ΒΛΕΠΕΙ ένας Back office / Supervisor. Χωριστό κλειδί
+     * από τις λίστες πώλησης: ένας πρώην πωλητής που έγινε Back office έχει
+     * ακόμη την παλιά του λίστα, που δεν πρέπει να του κρύψει ξαφνικά αιτήσεις.
+     */
+    public const VIEW_META = 'ecrm_view_providers';
+
+    public function __construct(private readonly string $meta = self::META)
+    {
+    }
+
     /** Εχει γραφτεί ποτέ λίστα γι' αυτόν (έστω και άδεια); */
     public function has(int $userId): bool
     {
-        return $userId > 0 && metadata_exists('user', $userId, self::META);
+        return $userId > 0 && metadata_exists('user', $userId, $this->meta);
     }
 
     /**
@@ -49,7 +60,7 @@ final class ProviderGrantRepository
             return [];
         }
 
-        return self::parse((string) get_user_meta($userId, self::META, true));
+        return self::parse((string) get_user_meta($userId, $this->meta, true));
     }
 
     /**
@@ -61,7 +72,15 @@ final class ProviderGrantRepository
             return;
         }
 
-        update_user_meta($userId, self::META, self::format($providerIds));
+        update_user_meta($userId, $this->meta, self::format($providerIds));
+    }
+
+    /** (468) Χωρίς λίστα = χωρίς περιορισμό («Όλοι»). */
+    public function clear(int $userId): void
+    {
+        if ($userId > 0) {
+            delete_user_meta($userId, $this->meta);
+        }
     }
 
     /**

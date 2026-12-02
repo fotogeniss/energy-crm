@@ -37,6 +37,7 @@ final class ProviderVisibility
         private readonly NetworkRepository $network,
         private readonly ProviderGrantRepository $grants,
         private readonly ProviderRepository $providers,
+        private readonly ?ProviderGrantRepository $viewProviders = null,
     ) {
     }
 
@@ -55,8 +56,16 @@ final class ProviderVisibility
             return ProviderAccess::only([]);
         }
 
-        if ($this->isAdministrator($userId)) {
+        // (468) Back office / Supervisor: η δική του λίστα «Πάροχοι που
+        // βλέπει», αν ο διαχειριστής όρισε· αλλιώς όλοι, όπως πριν (318).
+        if (user_can($userId, 'manage_options')) {
             return ProviderAccess::unrestricted();
+        }
+
+        if (user_can($userId, Capability::VIEW_ALL)) {
+            return $this->viewProviders !== null && $this->viewProviders->has($userId)
+                ? ProviderAccess::only($this->viewProviders->grantsOf($userId))
+                : ProviderAccess::unrestricted();
         }
 
         $lineage = NetworkPath::ids($this->network->pathFor($userId));

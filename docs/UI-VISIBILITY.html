@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>(468) Τι βλέπει ο Back office / Supervisor</title>
+<style>
+:root{--bg:#eef0ed;--card:#fff;--ink:#1b1d1a;--ink2:#5f635d;--ink3:#9a9e97;--hair:#141e1417;--hair2:#141e140d;--fill:#141e140f;--green:#16c217;--gink:#0a6b1d;--gt:#16c2171f;--btop:#22cf23;--bbot:#0e9a12;--rose:#d70f3c;--rt:#ff3c5a1f;--amber:#c46a00;--at:#ffa01424;--blue:#2f7cf6;--bt:#2f7cf61f;--violet:#7a4de0;--vt:#7a4de01c;--lift:0 1px 1px rgba(16,24,16,.04),0 10px 30px -14px rgba(16,24,16,.22)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif;padding:24px 16px 60px;position:relative;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:-20% -10% auto auto;width:640px;height:640px;background:radial-gradient(closest-side,#b6f59a8c,transparent),radial-gradient(closest-side at 30% 70%,#a8efe68c,transparent);filter:blur(30px);opacity:.55;z-index:-1}
+.wrap{max-width:1040px;margin:0 auto}
+p.note{color:var(--ink3);margin:0 0 18px;max-width:860px}
+.crumb{font-size:12px;color:var(--ink3);margin-bottom:10px}.crumb b{color:var(--ink2)}
+.hero{background:#ffffffd9;backdrop-filter:blur(14px);border-radius:26px;box-shadow:0 0 0 1px var(--hair),var(--lift);padding:22px;display:flex;gap:18px;align-items:center;margin-bottom:18px}
+.av{width:68px;height:68px;border-radius:50%;background:#111;color:var(--green);display:grid;place-items:center;font-weight:800;font-size:22px;flex:0 0 68px;box-shadow:0 0 0 4px #fff,0 0 0 5px var(--hair)}
+.hero h1{margin:0;font-size:22px;letter-spacing:-.01em}
+.hero .sub{color:var(--ink2);font-size:13px;margin-top:3px}
+.role{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--vt);color:var(--violet);font-weight:700;font-size:12px}
+.role:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--violet)}
+.facts{margin-left:auto;display:flex;gap:10px}
+.fact{background:var(--fill);border-radius:16px;padding:10px 14px;min-width:120px}
+.fact b{display:block;font-size:20px;letter-spacing:-.02em}.fact small{color:var(--ink3);font-size:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:#fff;border-radius:22px;box-shadow:0 0 0 1px var(--hair),var(--lift);padding:22px}
+.ch{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:0 0 38px;font-size:17px}
+.ic.g{background:var(--gt);color:var(--gink)}.ic.r{background:var(--rt);color:var(--rose)}
+.ch h3{margin:0;font-size:16px}.ch p{margin:2px 0 0;color:var(--ink2);font-size:13px}
+.ch .acts{margin-left:auto;display:flex;gap:4px;white-space:nowrap}
+.lnk{font-size:12px;font-weight:700;color:var(--gink);padding:5px 9px;border-radius:99px;cursor:pointer}
+.lnk:hover{background:var(--gt)}
+.prov{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.pv{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;box-shadow:0 0 0 1px var(--hair);cursor:pointer;transition:.15s}
+.pv .lg{width:30px;height:30px;border-radius:9px;background:#fff;box-shadow:0 0 0 1px var(--hair2);display:grid;place-items:center;font-weight:800;font-size:11px}
+.pv span{flex:1;font-weight:600}.pv span.lg{flex:0 0 30px}
+.pv .tk{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #c8ccc5;display:grid;place-items:center;font-size:12px;color:#fff}
+.pv.on{box-shadow:0 0 0 1.5px var(--green);background:linear-gradient(180deg,#fff,#f5fff4)}
+.pv.on .tk{background:linear-gradient(180deg,var(--btop),var(--bbot));box-shadow:none}
+.pv.off{opacity:.55}.pv.off span{text-decoration:line-through;text-decoration-color:var(--ink3)}
+.meta{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--hair2);font-size:12px;color:var(--ink3)}
+.people{display:flex;flex-direction:column;gap:8px}
+.pp{display:flex;align-items:center;gap:10px;padding:9px 10px 9px 9px;border-radius:14px;background:var(--rt)}
+.pp .mi{width:32px;height:32px;border-radius:50%;background:#fff;color:var(--rose);display:grid;place-items:center;font-weight:800;font-size:12px;box-shadow:0 0 0 1px #d70f3c33}
+.pp div{flex:1;min-width:0}.pp b{display:block;font-size:13.5px}.pp small{color:var(--ink2);font-size:12px}
+.pp .un{border:0;background:#fff;color:var(--ink);border-radius:99px;padding:6px 11px;font:inherit;font-size:12px;font-weight:700;box-shadow:0 0 0 1px var(--hair);cursor:pointer}
+.add{display:flex;gap:8px;margin-top:12px}
+.sel{flex:1;border:0;box-shadow:0 0 0 1px var(--hair);border-radius:12px;padding:10px 12px;font:inherit;background:#fff;color:var(--ink2);appearance:none;background-image:linear-gradient(45deg,transparent 50%,#9a9e97 50%),linear-gradient(135deg,#9a9e97 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+.btn{border:0;border-radius:99px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn.pri{color:#fff;background:linear-gradient(180deg,var(--btop),var(--bbot));box-shadow:0 6px 16px -8px #0e9a12}
+.btn.gho{background:#fff;box-shadow:0 0 0 1px var(--hair);color:var(--ink)}
+.btn.red{color:#fff;background:linear-gradient(180deg,#ef2b55,#c40d36)}
+.btn.sm{padding:7px 13px;font-size:12.5px}
+.ask{margin-top:12px;border-radius:16px;padding:12px 14px;background:#1b1d1a;color:#fff;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ask p{margin:0;flex:1 1 220px;font-size:13px}.ask p b{color:#ff9fb0}
+.ask .btn.gho{background:transparent;color:#fff;box-shadow:0 0 0 1px #ffffff40}
+.wide{grid-column:1/-1}
+.sees{display:flex;flex-wrap:wrap;gap:8px}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:99px;background:var(--fill);font-size:12.5px;font-weight:600;color:var(--ink2)}
+.tag.ok:before{content:"✓";color:var(--gink);font-weight:800}
+.tag.no:before{content:"–";color:var(--rose);font-weight:800}
+.toast{display:inline-flex;align-items:center;gap:10px;background:#1b1d1a;color:#fff;border-radius:14px;padding:11px 16px;font-size:13px;box-shadow:var(--lift)}
+.toast b{color:var(--green)}
+h2{font-size:15px;margin:30px 0 10px}
+.legend{font-size:13px;line-height:1.7;max-width:880px;color:var(--ink2)}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.hero{flex-wrap:wrap}.facts{margin-left:0;width:100%}.fact{flex:1;min-width:0}}
+@media(max-width:480px){.prov{grid-template-columns:1fr}.add{flex-direction:column}.ch{flex-wrap:wrap}.ch .acts{margin-left:50px}}
+</style>
+</head>
+<body><div class="wrap">
+<p class="note"><b>(468) Μακέτα.</b> Καρτέλα μέλους στους «Συνεργάτες», όπως τη βλέπει ο <b>διαχειριστής</b>, για μέλος με ρόλο <b>Back office</b> ή <b>Supervisor</b>. Οι δύο κάρτες «Τι βλέπει» εμφανίζονται μόνο σε αυτούς τους δύο ρόλους, και μόνο ο διαχειριστής τις αλλάζει.</p>
+
+<div class="crumb">Συνεργάτες › <b>Σταμέλου Στέλλα</b></div>
+<section class="hero">
+  <span class="av">ΣΣ</span>
+  <div>
+    <h1>Σταμέλου Στέλλα</h1>
+    <div class="sub"><span class="role">Supervisor</span> · Call center · μέλος από 02/12/2026</div>
+  </div>
+  <div class="facts">
+    <div class="fact"><b>4 / 6</b><small>πάροχοι</small></div>
+    <div class="fact"><b>2</b><small>κρυφοί συνεργάτες</small></div>
+  </div>
+</section>
+
+<div class="grid">
+  <section class="card">
+    <div class="ch"><span class="ic g">◎</span><div><h3>Πάροχοι που βλέπει</h3><p>Αιτήσεις, πελάτες και στατιστικά μόνο αυτών. Νέες αιτήσεις μόνο σε αυτούς.</p></div>
+      <div class="acts"><span class="lnk">Όλοι</span><span class="lnk">Κανένας</span></div></div>
+    <div class="prov">
+      <div class="pv on"><span class="lg" style="color:#0a5aa8">ΔΕΗ</span><span>ΔΕΗ</span><i class="tk">✓</i></div>
+      <div class="pv on"><span class="lg" style="color:#e2231a">P</span><span>Protergia</span><i class="tk">✓</i></div>
+      <div class="pv on"><span class="lg" style="color:#1d4ed8">V</span><span>Volton</span><i class="tk">✓</i></div>
+      <div class="pv on"><span class="lg" style="color:#0f766e">Z</span><span>Ζενίθ</span><i class="tk">✓</i></div>
+      <div class="pv off"><span class="lg" style="color:#b45309">H</span><span>Ήρων</span><i class="tk"></i></div>
+      <div class="pv off"><span class="lg" style="color:#7c3aed">E</span><span>Elpedison</span><i class="tk"></i></div>
+    </div>
+    <div class="meta"><span>Αλλαγή 02/12 από Κ. Νίκα</span><button class="btn pri sm">Αποθήκευση</button></div>
+  </section>
+
+  <section class="card">
+    <div class="ch"><span class="ic r">⊘</span><div><h3>Συνεργάτες που δεν βλέπει</h3><p>Οι αιτήσεις τους κρύβονται παντού. Η ομάδα τους από κάτω συνεχίζει να φαίνεται.</p></div></div>
+    <div class="people">
+      <div class="pp"><span class="mi">ΑΜ</span><div><b>ΑΦΟΙ Μερκούρη &amp; ΣΙΑ ΟΕ</b><small>Συνεργάτης · 38 αιτήσεις</small></div><button class="un">Να φαίνεται</button></div>
+      <div class="pp"><span class="mi">ΝΠ</span><div><b>Παπαδόπουλος Νίκος</b><small>Πωλητής · 12 αιτήσεις</small></div><button class="un">Να φαίνεται</button></div>
+    </div>
+    <div class="add"><select class="sel"><option>Διάλεξε συνεργάτη ή πωλητή…</option><option>Ντάλας Χρήστος</option></select><button class="btn gho">Απόκρυψη</button></div>
+    <div class="ask"><p>Να κρυφτούν οι αιτήσεις του <b>Ντάλα Χρήστου</b> από τη Σταμέλου Στέλλα;</p><button class="btn red sm">Απόκρυψη</button><button class="btn gho sm">Άκυρο</button></div>
+  </section>
+
+  <section class="card wide">
+    <div class="ch"><span class="ic g">◉</span><div><h3>Με αυτές τις ρυθμίσεις βλέπει</h3><p>Ό,τι φαίνεται στη Σταμέλου, φιλτραρισμένο παντού με τους δύο κανόνες.</p></div></div>
+    <div class="sees">
+      <span class="tag ok">Λίστα αιτήσεων</span><span class="tag ok">Πελάτες</span><span class="tag ok">Υποψήφιοι</span><span class="tag ok">Αναζήτηση</span><span class="tag ok">Αρχική</span><span class="tag ok">Στατιστικά</span><span class="tag ok">Εξαγωγή Excel</span>
+      <span class="tag no">Αμοιβές</span><span class="tag no">Εκκαθαρίσεις</span><span class="tag no">Στόχοι</span>
+    </div>
+  </section>
+</div>
+
+<h2>Μετά την αποθήκευση</h2>
+<span class="toast"><b>✓</b> Η Σταμέλου Στέλλα δεν βλέπει πια τις αιτήσεις του Ντάλα Χρήστου.</span>
+
+<div class="legend">
+  <h2>Από πίσω</h2>
+  <p>• Οι κάρτες ακολουθούν τα χρώματα, τις γωνίες και τα κουμπιά της νέας εμφάνισης, και σε σκοτεινό θέμα.</p>
+  <p>• Επιβεβαίωση μέσα στην κάρτα, ποτέ παράθυρο του browser.</p>
+  <p>• Αν ανοίξει σύνδεσμο αίτησης που δεν επιτρέπεται να βλέπει: «Δεν βρέθηκε».</p>
+  <p>• Κινητό: οι κάρτες μπαίνουν η μία κάτω από την άλλη, οι πάροχοι σε μία στήλη.</p>
+</div>
+</div></body>
+</html>

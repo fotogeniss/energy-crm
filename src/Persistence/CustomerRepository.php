@@ -84,15 +84,17 @@ final class CustomerRepository
             return $row ? $this->fields->fromStorage($row) : null;
         }
 
+        [$clause, $clauseParams] = ScopeClause::forScope($scope, 'c');
+
         // phpcs:disable WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders
         /** @var array<string, mixed>|null $row */
         $row = $wpdb->get_row(
             $wpdb->prepare(
                 'SELECT cu.* FROM %i cu
                  INNER JOIN %i c ON c.customer_id = cu.id
-                 WHERE cu.id = %d AND c.partner_user_id IN (' . $scope->placeholders() . ')
+                 WHERE cu.id = %d' . $clause . '
                  LIMIT 1',
-                [$this->table, $this->contractsTable, $customerId, ...$scope->userIds()]
+                [$this->table, $this->contractsTable, $customerId, ...$clauseParams]
             ),
             ARRAY_A
         );
@@ -168,8 +170,9 @@ final class CustomerRepository
         $params     = [$this->table, $this->contractsTable];
 
         if (! $scope->isAdministrator()) {
-            $conditions[] = 'c.partner_user_id IN (' . $scope->placeholders() . ')';
-            $params       = [...$params, ...$scope->userIds()];
+            [$clause, $clauseParams] = ScopeClause::forScope($scope, 'c');
+            $conditions[]            = substr($clause, 5);
+            $params                  = [...$params, ...$clauseParams];
         }
 
         if ($term !== '') {
@@ -255,8 +258,9 @@ final class CustomerRepository
         $params     = [];
 
         if (! $scope->isAdministrator()) {
-            $conditions[] = 'c.partner_user_id IN (' . $scope->placeholders() . ')';
-            $params       = [...$params, ...$scope->userIds()];
+            [$clause, $clauseParams] = ScopeClause::forScope($scope, 'c');
+            $conditions[]            = substr($clause, 5);
+            $params                  = [...$params, ...$clauseParams];
         }
 
         if ($term !== '') {
@@ -360,9 +364,8 @@ final class CustomerRepository
         $match  = [];
         $params = [$this->table, $this->contractsTable];
 
-        if (! $scope->isAdministrator()) {
-            $params = [...$params, ...$scope->userIds()];
-        }
+        [$clause, $clauseParams] = ScopeClause::forScope($scope, 'c');
+        $params                  = [...$params, ...$clauseParams];
 
         if ($afm !== '') {
             // The hash, not the column: encryption is randomised, so the same
@@ -382,9 +385,7 @@ final class CustomerRepository
             return [];
         }
 
-        $scopeClause = $scope->isAdministrator()
-            ? ''
-            : ' c.partner_user_id IN (' . $scope->placeholders() . ') AND';
+        $scopeClause = $clause === '' ? '' : ' ' . substr($clause, 5) . ' AND';
 
         $where = $scopeClause . ' (' . implode(' OR ', $match) . ')';
 
@@ -458,15 +459,16 @@ final class CustomerRepository
             return (int) $id;
         }
 
+        [$clause, $clauseParams] = ScopeClause::forScope($scope, 'c');
+
         // phpcs:disable WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders
         $id = $wpdb->get_var(
             $wpdb->prepare(
                 'SELECT cu.id FROM %i cu
                  INNER JOIN %i c ON c.customer_id = cu.id
-                 WHERE cu.' . CustomerFields::INDEX_COLUMN . ' = %s
-                   AND c.partner_user_id IN (' . $scope->placeholders() . ')
+                 WHERE cu.' . CustomerFields::INDEX_COLUMN . ' = %s' . $clause . '
                  LIMIT 1',
-                [$this->table, $this->contractsTable, $index, ...$scope->userIds()]
+                [$this->table, $this->contractsTable, $index, ...$clauseParams]
             )
         );
         // phpcs:enable WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders
@@ -526,9 +528,9 @@ final class CustomerRepository
             $clause      = '';
             $scopeParams = [];
         } else {
-            $clause      = ' AND id IN (SELECT customer_id FROM %i WHERE partner_user_id IN ('
-                . $scope->placeholders() . '))';
-            $scopeParams = [$this->contractsTable, ...$scope->userIds()];
+            [$inner, $innerParams] = ScopeClause::forScope($scope);
+            $clause                = ' AND id IN (SELECT customer_id FROM %i WHERE 1 = 1' . $inner . ')';
+            $scopeParams           = [$this->contractsTable, ...$innerParams];
         }
 
         $sql = 'UPDATE %i SET ' . implode(', ', $assignments) . " WHERE id = %d{$clause}";

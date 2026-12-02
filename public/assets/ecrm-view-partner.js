@@ -52,8 +52,13 @@ function loadPartner(id) {
 	Promise.all([
 		fetch(api('/team/' + id), { headers: H() }).then(function (r) { return r.json(); }),
 		fetch(api('/team/' + id + '/providers'), { headers: H() }).then(function (r) { return r.json(); }).catch(function () { return null; }),
+		// (468) «Τι βλέπει» ενός Back office / Supervisor: μόνο ο διαχειριστής.
+		isAdminViewer()
+			? fetch(api('/team/' + id + '/hidden'), { headers: H() }).then(function (r) { return r.json(); }).catch(function () { return null; })
+			: Promise.resolve(null),
 	]).then(function (res) {
 		var d = res[0], p = res[1];
+		if (p && res[2]) { p.hidden = res[2]; }
 		if (!d || !d.ok) {
 			view.innerHTML = '<div class="ecrm-card"><div class="ecrm-empty">' +
 				esc((d && d.error) || 'Δεν βρέθηκε.') + '</div></div>';
@@ -210,6 +215,8 @@ function commissionRows(rows) {
  */
 function providersCard(prov) {
 	if (!prov || !prov.ok) { return ''; }
+	// (468) Back office / Supervisor: η κάρτα ζει στο «Τι βλέπει».
+	if (prov.company) { return ''; }
 
 	if (prov.unrestricted) {
 		return '<div class="ecrm-card"><div class="ecrm-step">Πάροχοι</div>' +
@@ -342,6 +349,7 @@ function renderPartner(view, d, memberId, prov) {
 		kpiCards(d.kpi || {}) +
 
 		providersCard(prov) +
+		visibilityHTML(prov, (d.member || {}).name || '') +
 
 		'<div class="ecrm-pgrid">' +
 		// .ecrm-pgrid__main: η βασική στήλη (1.6fr) έχει πλέον ΔΥΟ κάρτες
@@ -423,6 +431,7 @@ function wirePartner(view, memberId, name, prov) {
 	});
 
 	wireProvidersCard(view, memberId, name, prov);
+	wireVisibility(view, memberId, name, prov);
 	wireCompany(view, memberId);
 }
 
@@ -502,6 +511,7 @@ function sigPartnerHTML(d, prov) {
 			'</div>' +
 		'</header>' +
 		kpis +
+		visibilityHTML(prov, name) +
 		'<div class="sig-dgrid"><div class="sig-dmain">' +
 			'<section class="ecrm-card sig-dcard"><h3 class="sig-ch">Τελευταίες συμβάσεις</h3>' + recentList + '</section>' +
 			(showComm ? '<section class="ecrm-card sig-dcard"><h3 class="sig-ch">Προμήθεια ανά σύμβαση</h3>' + commList + '</section>' : '') +
@@ -515,4 +525,184 @@ function sigPartnerHTML(d, prov) {
 			'<section class="ecrm-card sig-dcard"><h3 class="sig-ch">Κάτω δίκτυο <b>' + esc(String(down.length)) + '</b></h3>' + downList + '</section>' +
 		'</aside></div>' +
 	'</div>';
+}
+
+// ---------------------------------------------------------------------
+// (468) «Τι βλέπει» ένας Back office / Supervisor (docs/UI-VISIBILITY.html)
+// ---------------------------------------------------------------------
+
+function isAdminViewer() {
+	return !!(window.ECRM && window.ECRM.isAdmin);
+}
+
+/**
+ * Οι κάρτες «Πάροχοι που βλέπει» και «Συνεργάτες που δεν βλέπει», μόνο για
+ * μέλος Back office / Supervisor (`prov.company`). Τις αλλάζει μόνο ο
+ * διαχειριστής· ο server το ξανακρίνει (manage_options).
+ */
+function visibilityHTML(prov, name) {
+	if (!prov || !prov.ok || !prov.company) { return ''; }
+
+	var providers = prov.providers || [];
+	var granted = (prov.granted || []).map(function (id) { return parseInt(id, 10); });
+	var hid = prov.hidden && prov.hidden.ok && prov.hidden.company ? prov.hidden : null;
+	var hidden = hid ? (hid.hidden || []) : [];
+
+	var tiles = providers.map(function (pr) {
+		var on = granted.indexOf(parseInt(pr.id, 10)) !== -1;
+		return '<button type="button" class="sig-vprov' + (on ? ' is-on' : '') + '" data-vprov="' + esc(String(pr.id)) + '"' +
+			' aria-pressed="' + (on ? 'true' : 'false') + '"' + (prov.editable ? '' : ' disabled') + '>' +
+			providerMark(pr.name, pr.logo) + '<span>' + esc(pr.name) + '</span><i aria-hidden="true"></i></button>';
+	}).join('');
+
+	var provCard = '<section class="ecrm-card sig-vcard" data-vprov-card>' +
+		'<div class="sig-vhead"><span class="sig-vic is-ok" aria-hidden="true">' + ICON_EYE + '</span>' +
+			'<div><h3>Πάροχοι που βλέπει</h3><p>Αιτήσεις, πελάτες και στατιστικά μόνο αυτών. Νέες αιτήσεις μόνο σε αυτούς.</p></div>' +
+			(prov.editable ? '<span class="sig-vlinks"><a href="#" data-vall>Όλοι</a><a href="#" data-vnone>Κανένας</a></span>' : '') +
+		'</div>' +
+		(providers.length ? '<div class="sig-vprovs">' + tiles + '</div>' : '<div class="sig-tempty"><b>Κανένας ενεργός πάροχος.</b></div>') +
+		(prov.editable
+			? '<div class="sig-vfoot"><span>' + (prov.unrestricted ? 'Βλέπει όλους, και όσους προστεθούν.' : 'Βλέπει μόνο τους επιλεγμένους.') + '</span>' +
+				'<button type="button" class="ecrm-btn ecrm-btn--primary ecrm-btn--sm" data-vprov-save>Αποθήκευση</button></div>'
+			: '') +
+		'</section>';
+
+	var hidCard = '';
+	if (hid) {
+		var rows = hidden.length
+			? '<ul class="sig-vhids">' + hidden.map(function (h) {
+				var sub = [h.company, h.role_label, h.contracts + (h.contracts === 1 ? ' αίτηση' : ' αιτήσεις')].filter(Boolean).join(' · ');
+				return '<li><span class="sig-vhids__av">' + esc(initials(h.name || '')) + '</span>' +
+					'<div><b>' + esc(h.name) + '</b><small>' + esc(sub) + '</small></div>' +
+					'<button type="button" class="sig-vshow" data-vshow="' + esc(String(h.id)) + '">Να φαίνεται</button></li>';
+			}).join('') + '</ul>'
+			: '<div class="sig-tempty"><b>Βλέπει τις αιτήσεις όλων.</b></div>';
+		var options = (hid.candidates || []).map(function (c) {
+			var label = c.name + (c.role_label ? ' · ' + c.role_label : '');
+			return '<option value="' + esc(String(c.id)) + '">' + esc(label) + '</option>';
+		}).join('');
+
+		hidCard = '<section class="ecrm-card sig-vcard" data-vhid-card>' +
+			'<div class="sig-vhead"><span class="sig-vic is-bad" aria-hidden="true">' + ICON_BAN + '</span>' +
+				'<div><h3>Συνεργάτες που δεν βλέπει</h3><p>Οι αιτήσεις τους κρύβονται παντού. Η ομάδα τους από κάτω συνεχίζει να φαίνεται.</p></div></div>' +
+			rows +
+			(options
+				? '<div class="sig-vadd"><select class="ecrm-input" data-vpick aria-label="Συνεργάτης ή πωλητής">' +
+					'<option value="">Διάλεξε συνεργάτη ή πωλητή…</option>' + options + '</select>' +
+					'<button type="button" class="ecrm-btn ecrm-btn--ghost" data-vhide>Απόκρυψη</button></div>'
+				: '') +
+			'<div class="sig-vask" data-vask hidden></div>' +
+			'</section>';
+	}
+
+	var sees = ['Λίστα αιτήσεων', 'Πελάτες', 'Υποψήφιοι', 'Αναζήτηση', 'Αρχική', 'Στατιστικά', 'Εξαγωγή Excel'];
+	var never = ['Αμοιβές', 'Εκκαθαρίσεις', 'Στόχοι'];
+	var summary = '<section class="ecrm-card sig-vcard sig-vcard--wide">' +
+		'<div class="sig-vhead"><span class="sig-vic is-ok" aria-hidden="true">' + ICON_EYE + '</span>' +
+			'<div><h3>Με αυτές τις ρυθμίσεις βλέπει</h3><p>Ό,τι φαίνεται στο μέλος, φιλτραρισμένο παντού με τους δύο κανόνες.</p></div></div>' +
+		'<div class="sig-vtags">' +
+			sees.map(function (t) { return '<span class="sig-vtag is-ok">' + esc(t) + '</span>'; }).join('') +
+			never.map(function (t) { return '<span class="sig-vtag is-no">' + esc(t) + '</span>'; }).join('') +
+		'</div></section>';
+
+	var facts = '<div class="sig-vfacts">' +
+		'<div><b>' + esc(granted.length + ' / ' + providers.length) + '</b><small>πάροχοι</small></div>' +
+		(hid ? '<div><b>' + esc(String(hidden.length)) + '</b><small>' + (hidden.length === 1 ? 'κρυφός συνεργάτης' : 'κρυφοί συνεργάτες') + '</small></div>' : '') +
+		'</div>';
+
+	return '<div class="sig-vis" data-vis data-vname="' + esc(name) + '">' +
+		'<div class="sig-vis__top"><h3 class="sig-ch">Τι βλέπει</h3>' + facts + '</div>' +
+		'<div class="sig-vgrid">' + provCard + hidCard + summary + '</div>' +
+		'</div>';
+}
+
+var ICON_EYE = '<svg class="ecrm-i" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+var ICON_BAN = '<svg class="ecrm-i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>';
+
+function wireVisibility(view, memberId, name, prov) {
+	var box = view.querySelector('[data-vis]');
+	if (!box || !prov || !prov.company) { return; }
+
+	var provCard = box.querySelector('[data-vprov-card]');
+	if (provCard && prov.editable) {
+		var tiles = provCard.querySelectorAll('[data-vprov]');
+		var setAll = function (on) {
+			tiles.forEach(function (t) { t.classList.toggle('is-on', on); t.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+		};
+		tiles.forEach(function (t) {
+			t.addEventListener('click', function () {
+				var on = !t.classList.contains('is-on');
+				t.classList.toggle('is-on', on);
+				t.setAttribute('aria-pressed', on ? 'true' : 'false');
+			});
+		});
+		var all = provCard.querySelector('[data-vall]');
+		var none = provCard.querySelector('[data-vnone]');
+		if (all) { all.addEventListener('click', function (e) { e.preventDefault(); setAll(true); }); }
+		if (none) { none.addEventListener('click', function (e) { e.preventDefault(); setAll(false); }); }
+
+		var save = provCard.querySelector('[data-vprov-save]');
+		if (save) {
+			save.addEventListener('click', function () {
+				var ids = Array.prototype.filter.call(tiles, function (t) { return t.classList.contains('is-on'); })
+					.map(function (t) { return parseInt(t.getAttribute('data-vprov'), 10); });
+				save.disabled = true;
+				postJson(api('/team/' + memberId + '/providers'), { provider_ids: ids })
+					.then(function (x) {
+						var res = x && x.d;
+						if (!res || !res.ok) { toast((res && res.error) || 'Αποτυχία.', false); return; }
+						toast('Οι πάροχοι αποθηκεύτηκαν.');
+						loadPartner(memberId);
+					})
+					.catch(function () { toast('Σφάλμα δικτύου.', false); })
+					.finally(function () { save.disabled = false; });
+			});
+		}
+	}
+
+	var hidCard = box.querySelector('[data-vhid-card]');
+	if (!hidCard) { return; }
+
+	var send = function (ownerId, op, done) {
+		postJson(api('/team/' + memberId + '/hidden'), { user_id: ownerId, op: op })
+			.then(function (x) {
+				var res = x && x.d;
+				if (!res || !res.ok) { toast((res && res.error) || 'Αποτυχία.', false); return; }
+				if (done) { done(); }
+				loadPartner(memberId);
+			})
+			.catch(function () { toast('Σφάλμα δικτύου.', false); });
+	};
+
+	hidCard.querySelectorAll('[data-vshow]').forEach(function (b) {
+		b.addEventListener('click', function () {
+			b.disabled = true;
+			send(parseInt(b.getAttribute('data-vshow'), 10), 'show', function () { toast('Οι αιτήσεις του φαίνονται ξανά.'); });
+		});
+	});
+
+	var pick = hidCard.querySelector('[data-vpick]');
+	var hide = hidCard.querySelector('[data-vhide]');
+	var ask = hidCard.querySelector('[data-vask]');
+	if (!pick || !hide || !ask) { return; }
+
+	var closeAsk = function () { ask.hidden = true; ask.innerHTML = ''; };
+	pick.addEventListener('change', closeAsk);
+
+	hide.addEventListener('click', function () {
+		var ownerId = parseInt(pick.value, 10);
+		if (!ownerId) { toast('Διάλεξε πρώτα συνεργάτη ή πωλητή.', false); return; }
+		var ownerName = (pick.options[pick.selectedIndex].text || '').split(' · ')[0];
+
+		// Επιβεβαίωση μέσα στην κάρτα, ποτέ confirm() του browser.
+		ask.hidden = false;
+		ask.innerHTML = '<p>Να κρυφτούν οι αιτήσεις του/της <b>' + esc(ownerName) + '</b> από ' + esc(name) + ';</p>' +
+			'<button type="button" class="ecrm-btn ecrm-btn--danger ecrm-btn--sm" data-vask-yes>Απόκρυψη</button>' +
+			'<button type="button" class="ecrm-btn ecrm-btn--ghost ecrm-btn--sm" data-vask-no>Άκυρο</button>';
+		ask.querySelector('[data-vask-no]').addEventListener('click', closeAsk);
+		ask.querySelector('[data-vask-yes]').addEventListener('click', function () {
+			this.disabled = true;
+			send(ownerId, 'hide', function () { toast(name + ' δεν βλέπει πια τις αιτήσεις του/της ' + ownerName + '.'); });
+		});
+	});
 }

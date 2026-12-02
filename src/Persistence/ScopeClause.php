@@ -41,7 +41,8 @@ final class ScopeClause
      * Administrators get an empty fragment — the hierarchy decides commission,
      * not the right to look. Everyone else gets an IN list that UserScope
      * guarantees is non-empty, so the clause can never degrade into one that
-     * matches every row.
+     * matches every row. `$contracts = false` for tables without `provider_id`
+     * (leads, payouts).
      *
      * The fragment opens with ' AND ', which means every caller has to have
      * said something first. `WHERE 1 = 1` is what most of them say, and that is
@@ -50,17 +51,31 @@ final class ScopeClause
      *
      * @return array{0: string, 1: list<int>}
      */
-    public static function forScope(UserScope $scope, string $alias = ''): array
+    public static function forScope(UserScope $scope, string $alias = '', bool $contracts = true): array
     {
         if ($scope->isAdministrator()) {
             return ['', []];
         }
 
-        $column = ($alias === '' ? '' : $alias . '.') . 'partner_user_id';
+        $prefix = $alias === '' ? '' : $alias . '.';
+        $sql    = ' AND ' . $prefix . 'partner_user_id IN (' . $scope->placeholders() . ')';
+        $params = $scope->userIds();
 
-        return [
-            ' AND ' . $column . ' IN (' . $scope->placeholders() . ')',
-            $scope->userIds(),
-        ];
+        // (468) Back office / Supervisor με επιτρεπόμενους παρόχους. Μόνο σε
+        // πίνακα αιτήσεων (`$contracts`): οι υποψήφιοι και οι πληρωμές δεν
+        // έχουν πάροχο. Κενή λίστα = κανένας πάροχος = καμία γραμμή.
+        $providers = $scope->providerIds();
+
+        if ($contracts && $providers !== null) {
+            if ($providers === []) {
+                $sql .= ' AND 1 = 0';
+            } else {
+                $sql   .= ' AND ' . $prefix . 'provider_id IN ('
+                    . implode(',', array_fill(0, count($providers), '%d')) . ')';
+                $params = [...$params, ...$providers];
+            }
+        }
+
+        return [$sql, $params];
     }
 }

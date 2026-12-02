@@ -210,7 +210,7 @@ final class PayoutRepository
     {
         global $wpdb;
 
-        [$clause, $scopeParams] = ScopeClause::forScope($scope);
+        [$clause, $scopeParams] = ScopeClause::forScope($scope, '', false);
 
         // phpcs:disable WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders
         $rows = $wpdb->get_results(

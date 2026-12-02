@@ -73,6 +73,7 @@ use EnergyCRM\Persistence\StatusDwellRepository;
 use EnergyCRM\Persistence\DocumentStorage;
 use EnergyCRM\Persistence\FileRepository;
 use EnergyCRM\Persistence\LeadRepository;
+use EnergyCRM\Persistence\HiddenOwnerRepository;
 use EnergyCRM\Persistence\NetworkRepository;
 use EnergyCRM\Persistence\NotificationRepository;
 use EnergyCRM\Persistence\PartnerCardRepository;
@@ -135,6 +136,10 @@ final class Services
     private static ?\EnergyCRM\SiteIntake\Infrastructure\SiteStatusOutbox $siteStatusOutbox = null;
 
     private static ?ProviderGrantRepository $providerGrants = null;
+
+    private static ?ProviderGrantRepository $viewProviders = null;
+
+    private static ?HiddenOwnerRepository $hiddenOwners = null;
 
     private static ?ProviderVisibility $providerVisibility = null;
 
@@ -201,7 +206,11 @@ final class Services
 
     public static function scopeResolver(): ScopeResolver
     {
-        return self::$scopeResolver ??= new WordPressScopeResolver(self::network());
+        return self::$scopeResolver ??= new WordPressScopeResolver(
+            self::network(),
+            self::hiddenOwners(),
+            self::viewProviders(),
+        );
     }
 
     public static function network(): NetworkRepository
@@ -364,6 +373,18 @@ final class Services
     }
 
     /** Η γραμμένη λίστα παρόχων κάθε χρήστη (278). */
+    /** (468) Ποιων τις αιτήσεις δεν βλέπει ένας Back office / Supervisor. */
+    public static function hiddenOwners(): HiddenOwnerRepository
+    {
+        return self::$hiddenOwners ??= new HiddenOwnerRepository();
+    }
+
+    /** (468) Οι πάροχοι που βλέπει ένας Back office / Supervisor. */
+    public static function viewProviders(): ProviderGrantRepository
+    {
+        return self::$viewProviders ??= new ProviderGrantRepository(ProviderGrantRepository::VIEW_META);
+    }
+
     public static function providerGrants(): ProviderGrantRepository
     {
         return self::$providerGrants ??= new ProviderGrantRepository();
@@ -376,6 +397,7 @@ final class Services
             self::network(),
             self::providerGrants(),
             self::providers(),
+            self::viewProviders(),
         );
     }
 
@@ -631,6 +653,8 @@ final class Services
         self::$partnerCard   = null;
         self::$providers     = null;
         self::$providerGrants     = null;
+        self::$viewProviders      = null;
+        self::$hiddenOwners       = null;
         self::$providerVisibility = null;
         self::$requestKeys   = null;
         self::$dashboard     = null;

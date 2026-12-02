@@ -49,6 +49,7 @@ final class ProviderAccessController implements Controller
         private readonly ProviderGrantRepository $grants,
         private readonly ProviderRepository $providers,
         private readonly TeamRepository $team,
+        private readonly ?ProviderGrantRepository $viewProviders = null,
     ) {
     }
 
@@ -109,6 +110,10 @@ final class ProviderAccessController implements Controller
             return new WP_REST_Response(['ok' => false, 'error' => 'Δεν βρέθηκε.'], 404);
         }
 
+        if ($this->isCompanyWide($member)) {
+            return $this->showCompanyWide($scope, $member);
+        }
+
         if ($this->isAdministrator($member)) {
             return new WP_REST_Response([
                 'ok'           => true,
@@ -141,6 +146,10 @@ final class ProviderAccessController implements Controller
     {
         $scope  = $this->scopes->forCurrentUser();
         $member = (int) $request['id'];
+
+        if ($this->isCompanyWide($member)) {
+            return $this->updateCompanyWide($scope, $member, array_map('intval', (array) $request['provider_ids']));
+        }
 
         if (! $this->canEdit($scope, $member)) {
             return new WP_REST_Response(['ok' => false, 'error' => 'Δεν ανήκει στην ομάδα σου.'], 403);
@@ -331,6 +340,64 @@ final class ProviderAccessController implements Controller
         }
 
         return $out;
+    }
+
+    /**
+     * (468) Back office / Supervisor: «Πάροχοι που βλέπει». Όλοι οι ενεργοί
+     * πάροχοι στη λίστα· τη λίστα την αλλάζει μόνο ο διαχειριστής. Χωρίς
+     * αποθηκευμένη λίστα = όλοι.
+     */
+    private function showCompanyWide(UserScope $scope, int $member): WP_REST_Response
+    {
+        $active = $this->providers->activeIds();
+
+        return new WP_REST_Response([
+            'ok'           => true,
+            'company'      => true,
+            'editable'     => $this->isAdministrator($scope->actorId()) && $this->viewProviders !== null,
+            'unrestricted' => $this->visibility->forUser($member)->isUnrestricted(),
+            'providers'    => $this->named($active),
+            'granted'      => $this->visibility->forUser($member)->filter($active),
+        ], 200);
+    }
+
+    /** @param list<int> $requested */
+    private function updateCompanyWide(UserScope $scope, int $member, array $requested): WP_REST_Response
+    {
+        if (! $this->isAdministrator($scope->actorId()) || $this->viewProviders === null) {
+            return new WP_REST_Response(
+                ['ok' => false, 'error' => 'Τους παρόχους του Back office τους ορίζει μόνο ο διαχειριστής.'],
+                403
+            );
+        }
+
+        $active = $this->providers->activeIds();
+
+        if (! ProviderAccess::only($active)->covers($requested)) {
+            return new WP_REST_Response(['ok' => false, 'error' => 'Άγνωστος ή ανενεργός πάροχος.'], 422);
+        }
+
+        // Όλοι οι ενεργοί = χωρίς περιορισμό: και όσοι πάροχοι προστεθούν μετά.
+        if (ProviderAccess::only($requested)->covers($active)) {
+            $this->viewProviders->clear($member);
+        } else {
+            $this->viewProviders->set($member, $requested);
+        }
+
+        return new WP_REST_Response([
+            'ok'           => true,
+            'unrestricted' => $this->visibility->forUser($member)->isUnrestricted(),
+            'granted'      => $this->visibility->forUser($member)->filter($active),
+            'removed'      => [],
+            'below'        => 0,
+        ], 200);
+    }
+
+    private function isCompanyWide(int $userId): bool
+    {
+        return $userId > 0
+            && user_can($userId, Capability::VIEW_ALL)
+            && ! user_can($userId, 'manage_options');
     }
 
     private function isAdministrator(int $userId): bool

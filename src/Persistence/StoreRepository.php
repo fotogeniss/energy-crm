@@ -359,7 +359,7 @@ final class StoreRepository
     {
         global $wpdb;
 
-        [$clause, $params] = ScopeClause::forScope($scope, 'l');
+        [$clause, $params] = ScopeClause::forScope($scope, 'l', false);
 
         // phpcs:disable WordPress.DB.PreparedSQL, WordPress.DB.PreparedSQLPlaceholders
         $row = $wpdb->get_row(

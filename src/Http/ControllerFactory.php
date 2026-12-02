@@ -201,6 +201,8 @@ final class ControllerFactory
                 Services::leads(),
                 Services::gatewayEventOutbox(),
             ),
+            // (468) Τι δεν βλέπει ένας Back office / Supervisor.
+            new HiddenOwnersController(Services::hiddenOwners()),
             new TeamController(
                 $scope,
                 Services::team(),
@@ -222,6 +224,7 @@ final class ControllerFactory
                 Services::providerGrants(),
                 Services::providers(),
                 Services::team(),
+                Services::viewProviders(),
             ),
             new TeamActivityController($scope, Services::teamActivity()),
 

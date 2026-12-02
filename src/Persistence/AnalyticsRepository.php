@@ -390,15 +390,8 @@ final class AnalyticsRepository
      */
     private function scopeClause(UserScope $scope, string $alias = ''): array
     {
-        if ($scope->isAdministrator()) {
-            return ['', []];
-        }
-
-        $column = ($alias === '' ? '' : $alias . '.') . 'partner_user_id';
-
-        return [
-            ' AND ' . $column . ' IN (' . $scope->placeholders() . ')',
-            $scope->userIds(),
-        ];
+        // (468) Ένα αντίγραφο του κανόνα, στο ScopeClause: εδώ έλειπε ο
+        // περιορισμός παρόχων. Όλα τα ερωτήματα εδώ είναι σε αιτήσεις.
+        return ScopeClause::forScope($scope, $alias);
     }
 }

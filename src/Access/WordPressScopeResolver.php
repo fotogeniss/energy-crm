@@ -14,15 +14,20 @@ declare(strict_types=1);
 
 namespace EnergyCRM\Access;
 
+use EnergyCRM\Persistence\HiddenOwnerRepository;
 use EnergyCRM\Persistence\NetworkRepository;
+use EnergyCRM\Providers\Persistence\ProviderGrantRepository;
 
 final class WordPressScopeResolver implements ScopeResolver
 {
     /** @var array<int, UserScope> */
     private array $memo = [];
 
-    public function __construct(private readonly NetworkRepository $network)
-    {
+    public function __construct(
+        private readonly NetworkRepository $network,
+        private readonly ?HiddenOwnerRepository $hidden = null,
+        private readonly ?ProviderGrantRepository $grants = null,
+    ) {
     }
 
     public function forCurrentUser(): UserScope
@@ -62,8 +67,12 @@ final class WordPressScopeResolver implements ScopeResolver
         // (318) Το Back office βλέπει ό,τι ο διαχειριστής: όλες τις αιτήσεις,
         // όχι ένα «δίκτυο». Μόνο η ορατότητα· τα χρήματα κρίνονται χωριστά από
         // το VIEW_COMMISSIONS, που το Back office δεν έχει.
-        if (user_can($userId, 'manage_options') || user_can($userId, Capability::VIEW_ALL)) {
+        if (user_can($userId, 'manage_options')) {
             return UserScope::forAdministrator($userId);
+        }
+
+        if (user_can($userId, Capability::VIEW_ALL)) {
+            return $this->companyWide($userId);
         }
 
         if (! user_can($userId, 'ecrm_manage_team')) {
@@ -71,5 +80,25 @@ final class WordPressScopeResolver implements ScopeResolver
         }
 
         return UserScope::forTeam($userId, $this->network->subtreeIds($userId));
+    }
+
+    /**
+     * (468) Back office / Supervisor. Χωρίς περιορισμούς: όπως ο διαχειριστής
+     * (318). Με κρυφούς συνεργάτες ή επιλεγμένους παρόχους: όλοι οι χρήστες
+     * εκτός των κρυφών, και μόνο οι πάροχοί του. Χωρίς αποθηκευμένη λίστα
+     * παρόχων = όλοι οι πάροχοι.
+     */
+    private function companyWide(int $userId): UserScope
+    {
+        $hidden    = $this->hidden?->of($userId) ?? [];
+        $providers = $this->grants !== null && $this->grants->has($userId) ? $this->grants->grantsOf($userId) : null;
+
+        if ($hidden === [] && $providers === null) {
+            return UserScope::forAdministrator($userId);
+        }
+
+        $visible = array_values(array_diff($this->network->allUserIds(), $hidden));
+
+        return UserScope::forCompanyWithLimits($userId, $visible, $providers);
     }
 }

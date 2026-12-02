@@ -23,6 +23,13 @@ final class UserScope
     private array $userIds;
 
     /**
+     * (468) Οι πάροχοι των αιτήσεων που βλέπει· null = όλοι.
+     *
+     * @var list<int>|null
+     */
+    private ?array $providerIds = null;
+
+    /**
      * @param non-empty-list<int> $userIds Partner user ids reachable by the actor.
      */
     private function __construct(
@@ -74,6 +81,42 @@ final class UserScope
         return new self($actorId, [$actorId], true);
     }
 
+    /**
+     * (468) Back office / Supervisor με περιορισμούς: όλη η εταιρεία εκτός από
+     * όσους του έχουν κρυφτεί, και (αν έχει οριστεί) μόνο κάποιοι πάροχοι.
+     * Δεν είναι scope διαχειριστή: κάθε ερώτημα περνά από τη λίστα, οπότε ο
+     * κρυφός συνεργάτης λείπει παντού χωρίς να αλλάξει κανένα αποθετήριο.
+     *
+     * @param list<int>      $visibleIds  όλοι οι χρήστες, χωρίς τους κρυφούς
+     * @param list<int>|null $providerIds null = όλοι οι πάροχοι
+     */
+    public static function forCompanyWithLimits(int $actorId, array $visibleIds, ?array $providerIds): self
+    {
+        $scope = new self($actorId, $visibleIds, false);
+
+        if ($providerIds !== null) {
+            $ids = array_values(array_unique(array_filter(
+                array_map('intval', $providerIds),
+                static fn (int $id): bool => $id > 0
+            )));
+            sort($ids);
+            $scope->providerIds = $ids;
+        }
+
+        return $scope;
+    }
+
+    /**
+     * (468) Οι πάροχοι που επιτρέπονται· null = χωρίς περιορισμό. Κενή λίστα =
+     * κανένας (το `ScopeClause` το κάνει συνθήκη που δεν ταιριάζει πουθενά).
+     *
+     * @return list<int>|null
+     */
+    public function providerIds(): ?array
+    {
+        return $this->providerIds;
+    }
+
     public function actorId(): int
     {
         return $this->actorId;
@@ -113,6 +156,9 @@ final class UserScope
     /** Narrow an existing scope down to the actor alone. */
     public function toSelfOnly(): self
     {
-        return self::forSelf($this->actorId);
+        $self              = self::forSelf($this->actorId);
+        $self->providerIds = $this->providerIds;
+
+        return $self;
     }
 }
