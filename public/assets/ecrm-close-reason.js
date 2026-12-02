@@ -59,3 +59,33 @@ export function pickReason(status, statusLabel, count) {
 		});
 	});
 }
+
+/**
+ * (469) Διαχειριστής, Back office, Supervisor: ο server είπε τι λείπει για
+ * την αλλαγή (`override: true`, `warnings`). Δεύτερο βήμα: επιβεβαίωση με τη
+ * λίστα των ελλείψεων. Ποτέ confirm() του browser.
+ *
+ * @param {string[]} warnings
+ * @param {string}   statusLabel
+ * @return {Promise<boolean>} true = «Αλλαγή παρ' όλα αυτά».
+ */
+export function confirmMissing(warnings, statusLabel) {
+	return new Promise(function (resolve) {
+		var done = false;
+		var body = '<ul class="ecrm-cr-miss">' + (warnings || []).map(function (w) {
+			return '<li>' + esc(w) + '</li>';
+		}).join('') + '</ul>' +
+			'<p class="ecrm-cr-miss__note">Οι ελλείψεις γράφονται στο ιστορικό της αίτησης.</p>';
+
+		openDialog({
+			eyebrow: 'Λείπουν στοιχεία',
+			title: 'Αλλαγή σε «' + statusLabel + '» με ελλείψεις;',
+			lead: 'Η αλλαγή μπορεί να γίνει, αλλά για αυτή την κατάσταση λείπουν:',
+			body: body,
+			danger: true,
+			confirm: 'Αλλαγή παρ\' όλα αυτά',
+			onClose: function () { if (!done) resolve(false); },
+			onConfirm: function (ov, close) { done = true; close(); resolve(true); },
+		});
+	});
+}

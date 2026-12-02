@@ -282,6 +282,25 @@ enum ContractStatus: string
         );
     }
 
+    /**
+     * (469) Διαχειριστής, Back office, Supervisor: κάθε κατάσταση του είδους
+     * της αίτησης εκτός από την τωρινή, όχι μόνο οι επόμενες της σειράς
+     * (απόφαση ιδιοκτήτη 02/12/2026). Η αλλαγή εκτός σειράς ζητά επιβεβαίωση.
+     *
+     * @param array<string, mixed> $contract
+     *
+     * @return list<string>
+     */
+    public static function anyNextSlugsFor(array $contract): array
+    {
+        $current = (string) ($contract['status'] ?? '');
+
+        return array_values(array_filter(
+            array_map(static fn (self $s): string => $s->value, self::forTrack(StatusTrack::of($contract))),
+            static fn (string $slug): bool => $slug !== $current
+        ));
+    }
+
     public function canMoveTo(self $target): bool
     {
         return in_array($target, $this->allowedNext(), true);

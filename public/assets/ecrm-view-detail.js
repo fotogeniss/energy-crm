@@ -14,7 +14,7 @@ import { go, openEdit } from '@energy-crm/navigate';
 import { confirmTyped, confirmTypedWithReason, openDialog } from '@energy-crm/dialog';
 import { storedForAi } from '@energy-crm/ai-docs';
 import { checkPhoto } from '@energy-crm/photo-check';
-import { pickReason } from '@energy-crm/close-reason';
+import { confirmMissing, pickReason } from '@energy-crm/close-reason';
 import { wireStatusMenus } from '@energy-crm/status-menu';
 
 function copyText(text) {
@@ -686,9 +686,20 @@ function renderDetail(view, d) {
 			// Πρόχειρο που πετιέται: χωρίς λόγο (CloseReason::required()).
 			(c.status === 'draft' ? Promise.resolve({ reason: '', note: '' }) : pickReason(to, statuses[to] || to, 1)).then(function (picked) {
 				if (!picked) return;
-				fetch(api('/contracts/' + c.id + '/status'), { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, H()), body: JSON.stringify({ status: to, reason: picked.reason, message: picked.note }) })
-					.then(function (r) { return r.json(); })
-					.then(function (res) { if (res && res.ok) { toast('Κατάσταση: ' + (statuses[to] || to)); openDetail(c.id); } else { toast((res && res.error) || 'Αποτυχία αλλαγής.', false); } })
+				var send = function (override) {
+					return fetch(api('/contracts/' + c.id + '/status'), { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, H()), body: JSON.stringify({ status: to, reason: picked.reason, message: picked.note, override: !!override }) })
+						.then(function (r) { return r.json(); });
+				};
+				send(false)
+					// (469) Λείπει κάτι και ο χρήστης μπορεί να προχωρήσει: δεύτερο βήμα.
+					.then(function (res) {
+						if (!res || res.ok || !res.override) { return res; }
+						return confirmMissing(res.warnings, statuses[to] || to).then(function (yes) { return yes ? send(true) : { ok: false, cancelled: true }; });
+					})
+					.then(function (res) {
+						if (res && res.cancelled) { return; }
+						if (res && res.ok) { toast('Κατάσταση: ' + (statuses[to] || to)); openDetail(c.id); } else { toast((res && res.error) || 'Αποτυχία αλλαγής.', false); }
+					})
 					.catch(function () { toast('Σφάλμα δικτύου.', false); });
 			});
 		});

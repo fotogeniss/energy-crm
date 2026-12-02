@@ -2538,6 +2538,10 @@ button.ecrm-avatar:focus-visible { outline: 2px solid var(--amber); outline-offs
 .ecrm-cr__opt:has(input:checked) { border-color: var(--st-cancel); background: var(--st-cancel-bg); }
 .ecrm-cr__note { margin-top: 10px; }
 .ecrm-cr__err { margin-top: 8px; color: var(--st-cancel); font-weight: 700; font-size: var(--fs-13); }
+/* (469) Αλλαγή κατάστασης με ελλείψεις (διαχειριστής, Back office, Supervisor). */
+.ecrm-cr-miss { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+.ecrm-cr-miss li { padding: 8px 10px; border-radius: 9px; background: var(--st-cancel-bg); color: var(--st-cancel); font-size: var(--fs-13-5); font-weight: 600; }
+.ecrm-cr-miss__note { margin: 10px 0 0; color: var(--muted); font-size: var(--fs-12-5); }
 .ecrm-lost__go { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--line); cursor: pointer; }
 .ecrm-lost__go:hover { color: var(--accent-ink); }
 .ecrm-barrow__fill.is-lost { background: var(--st-cancel); }

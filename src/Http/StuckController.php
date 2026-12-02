@@ -78,7 +78,7 @@ final class StuckController implements Controller
                 'typical'      => $r['stuck']['typical'],
                 'compared'     => $r['stuck']['compared'],
                 'limit'        => $r['stuck']['limit'],
-                'allowed_next' => $may ? ContractStatus::nextSlugsFor($r) : [],
+                'allowed_next' => $may ? StatusOverride::nextSlugsFor($r) : [],
             ];
         }
 

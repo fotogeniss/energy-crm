@@ -9,7 +9,7 @@
  */
 
 import { api, esc, fetch, H, toast } from '@energy-crm/util';
-import { pickReason, reasonsFor } from '@energy-crm/close-reason';
+import { confirmMissing, pickReason, reasonsFor } from '@energy-crm/close-reason';
 
 var CANCEL = 'cancelled';
 var open = null;
@@ -231,13 +231,28 @@ function change(id, to, opts, undoOf) {
 		if (!picked) return;
 		badgesOf(id).forEach(function (b) { b.classList.add('is-busy'); b.disabled = true; });
 
-		fetch(api('/contracts/' + id + '/status'), {
-			method: 'POST',
-			headers: Object.assign({ 'Content-Type': 'application/json' }, H()),
-			body: JSON.stringify({ status: to, reason: picked.reason, message: picked.note }),
-		})
-			.then(function (r) { return r.json(); })
+		var free = function () { badgesOf(id).forEach(function (b) { b.classList.remove('is-busy'); b.disabled = false; }); };
+		var send = function (override) {
+			return fetch(api('/contracts/' + id + '/status'), {
+				method: 'POST',
+				headers: Object.assign({ 'Content-Type': 'application/json' }, H()),
+				body: JSON.stringify({ status: to, reason: picked.reason, message: picked.note, override: !!override }),
+			}).then(function (r) { return r.json(); });
+		};
+
+		send(false)
+			// (469) Λείπει κάτι και ο χρήστης μπορεί να προχωρήσει: δεύτερο βήμα.
 			.then(function (res) {
+				if (!res || res.ok || !res.override) { return res; }
+				free();
+				return confirmMissing(res.warnings, label).then(function (yes) {
+					if (!yes) { return { ok: false, cancelled: true }; }
+					badgesOf(id).forEach(function (b) { b.classList.add('is-busy'); b.disabled = true; });
+					return send(true);
+				});
+			})
+			.then(function (res) {
+				if (res && res.cancelled) { return; }
 				if (!res || !res.ok) {
 					badgesOf(id).forEach(function (b) { b.classList.remove('is-busy'); b.disabled = false; });
 					toast((res && res.error) || 'Αποτυχία αλλαγής.', false);

@@ -28,7 +28,6 @@ use ECRM_RateLimit;
 use EnergyCRM\Access\Capability;
 use EnergyCRM\Access\ScopeResolver;
 use EnergyCRM\Access\UserScope;
-use EnergyCRM\Domain\Contract\ContractStatus;
 use EnergyCRM\Infrastructure\DocumentKindReview;
 use EnergyCRM\Persistence\ContractQueries;
 use EnergyCRM\Persistence\FileRepository;
@@ -134,7 +133,7 @@ final class DocumentsOverviewController implements Controller
                 'complete'     => $checklist['complete'],
                 'docs'         => $docs,
                 'pending'      => $hasPending,
-                'allowed_next' => $may ? ContractStatus::nextSlugsFor($row) : [],
+                'allowed_next' => $may ? StatusOverride::nextSlugsFor($row) : [],
             ];
         }
 

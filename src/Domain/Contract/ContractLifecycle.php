@@ -100,6 +100,28 @@ final class ContractLifecycle
     }
 
     /**
+     * (469) Μόνο το «άλλο είδος αίτησης» (π.χ. «Παράδοση SIM» σε αίτηση
+     * ρεύματος). Αυτό δεν παρακάμπτεται ποτέ: δεν είναι κάτι που λείπει.
+     */
+    public function trackRefusal(int $contractId, ContractStatus $target): ?string
+    {
+        $track = $this->transitions->trackOf($contractId);
+
+        return $track === null ? null : StatusTrack::refusal($target, $track);
+    }
+
+    /**
+     * (469) Μόνο τα χαρτιά και η υπογραφή (`StatusEntryGate`): ό,τι μπορεί να
+     * γίνει προειδοποίηση για διαχειριστή, Back office και Supervisor.
+     *
+     * @param array<string, mixed> $pendingExtra
+     */
+    public function entryRefusal(int $contractId, ContractStatus $target, array $pendingExtra = []): ?string
+    {
+        return $this->entry->refusalOnEntry($target, $contractId, $pendingExtra);
+    }
+
+    /**
      * Move a contract to a new status.
      *
      * @param array{
@@ -109,8 +131,14 @@ final class ContractLifecycle
      *     extra?: array<string, mixed>,
      *     inapp?: bool,
      *     sms?: bool,
-     *     force?: bool
+     *     force?: bool,
+     *     override?: bool
      * } $options
+     *
+     * (469) `override`: διαχειριστής / Back office / Supervisor που είδε τις
+     * ελλείψεις και επιβεβαίωσε. Παρακάμπτει τη σειρά των καταστάσεων και τα
+     * χαρτιά/υπογραφή, ΟΧΙ το είδος αίτησης. Το αποφασίζει ο controller
+     * (`StatusOverride::allowed()`), όχι ο καλών με ένα flag.
      *
      * @return bool True when applied, or already there. False when the status
      *              does not exist or the pipeline forbids the move.
@@ -160,7 +188,9 @@ final class ContractLifecycle
         // αλλαγή», δες το δικό του docblock). Δεν είναι μετάβαση σε άλλο
         // κόμβο του γράφου -- είναι ανανέωση επιτόπου, και ο γράφος δεν έχει
         // λόγο να κρίνει κάτι που δεν αφορά καμία ακμή του.
-        if ($current !== null && $from !== $to && ! $current->canMoveTo($target)) {
+        $override = ! empty($options['override']);
+
+        if (! $override && $current !== null && $from !== $to && ! $current->canMoveTo($target)) {
             return false;
         }
 
@@ -188,7 +218,9 @@ final class ContractLifecycle
         // ΚΛΗΣΗ -- η πύλη το χρειάζεται για να δει π.χ. το `signed_at` που η
         // ίδια η υπογραφή κουβαλάει, πριν αυτό υπάρχει στη βάση (βλ. docblock
         // του StatusEntryGate).
-        if ($this->entry->refusalOnEntry($target, $contractId, (array) ($options['extra'] ?? [])) !== null) {
+        $pendingExtra = (array) ($options['extra'] ?? []);
+
+        if (! $override && $this->entry->refusalOnEntry($target, $contractId, $pendingExtra) !== null) {
             return false;
         }
 

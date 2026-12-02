@@ -238,7 +238,7 @@ final class ContractsReadController implements Controller
             'activation_types' => ECRM_DB::activation_types(),
             // 05/10/2026: μόνο οι καταστάσεις της λίστας της αίτησης (ρεύμα,
             // αέριο ή κινητή), ίδιο φίλτρο με τον ContractLifecycle.
-            'allowed_next'     => ContractStatus::nextSlugsFor($row),
+            'allowed_next'     => StatusOverride::nextSlugsFor($row),
         ], 200);
     }
 
@@ -451,7 +451,7 @@ final class ContractsReadController implements Controller
         $may = current_user_can(Capability::CHANGE_STATUS);
 
         foreach ($rows as $index => $row) {
-            $rows[$index]['allowed_next'] = $may ? ContractStatus::nextSlugsFor($row) : [];
+            $rows[$index]['allowed_next'] = $may ? StatusOverride::nextSlugsFor($row) : [];
         }
 
         return $rows;

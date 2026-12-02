@@ -118,30 +118,45 @@ final class ContractStatusController implements Controller
 
         $source = ContractStatus::tryFromSlug($from);
 
+        // (469) Διαχειριστής, Back office, Supervisor: ό,τι λείπει (και η
+        // σειρά των καταστάσεων) γίνεται προειδοποίηση αντί για άρνηση. Πρώτη
+        // κλήση: ο server λέει τι λείπει (`override: true`)· δεύτερη, με
+        // `override`, γίνεται η αλλαγή και οι ελλείψεις γράφονται στο ιστορικό.
+        $canOverride = StatusOverride::allowed();
+        $override    = $canOverride && filter_var($request['override'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $warnings    = [];
+
         if ($source !== null && ! $source->canMoveTo($target)) {
-            return new WP_REST_Response([
-                'ok'      => false,
-                'error'   => sprintf(
-                    'Δεν επιτρέπεται μετάβαση από «%s» σε «%s».',
-                    $source->label(),
-                    $target->label()
-                ),
-                'allowed' => array_map(
-                    static fn (ContractStatus $s): array => ['status' => $s->value, 'label' => $s->label()],
-                    $source->allowedNext()
-                ),
-            ], 409);
+            if (! $canOverride) {
+                return new WP_REST_Response([
+                    'ok'      => false,
+                    'error'   => sprintf(
+                        'Δεν επιτρέπεται μετάβαση από «%s» σε «%s».',
+                        $source->label(),
+                        $target->label()
+                    ),
+                    'allowed' => array_map(
+                        static fn (ContractStatus $s): array => ['status' => $s->value, 'label' => $s->label()],
+                        $source->allowedNext()
+                    ),
+                ], 409);
+            }
+
+            $warnings[] = sprintf('Εκτός σειράς: από «%s» σε «%s».', $source->label(), $target->label());
+        }
+
+        // Το είδος αίτησης δεν είναι έλλειψη: δεν παρακάμπτεται ποτέ.
+        $wrongTrack = $this->lifecycle->trackRefusal($id, $target);
+
+        if ($wrongTrack !== null) {
+            return new WP_REST_Response(['ok' => false, 'error' => $wrongTrack], 422);
         }
 
         // Ο ειδικός φύλακας για ψεύτικο «Υπογράφηκε» που ζούσε εδώ από τις
         // 2026-08-24 αφαιρέθηκε στις 07/09: η κατάσταση `signed` δεν υπάρχει
-        // πια. Η ανησυχία δεν εξαφανίστηκε μαζί της -- τη φυλάει τώρα η
-        // `PaperworkGate`, που απαιτεί `signed_at` για ΚΑΘΕ φυλασσόμενη
-        // κατάσταση αντί για μία, και από κάθε πόρτα αντί από τρεις.
-        // The second door out of draft, and it has to ask what the save route
-        // asks. A draft may not be sent for signature — or anywhere else except
-        // the bin — without an ΑΦΜ, or the provider's form prints with the box
-        // empty and goes to the customer that way.
+        // πια. Τη φυλάει τώρα η `PaperworkGate` (`entryRefusal()` παρακάτω).
+        // Η δεύτερη πόρτα έξω από το πρόχειρο ρωτά ό,τι και η αποθήκευση:
+        // χωρίς ΑΦΜ το έντυπο του παρόχου τυπώνεται με άδειο κουτί.
         $missingAfm = $source === null ? null : $this->draftExit->refusalOnMove(
             $source,
             $target,
@@ -150,14 +165,22 @@ final class ContractStatusController implements Controller
         );
 
         if ($missingAfm !== null) {
-            return new WP_REST_Response(['ok' => false, 'error' => $missingAfm, 'field' => 'afm'], 422);
+            if (! $canOverride) {
+                return new WP_REST_Response(['ok' => false, 'error' => $missingAfm, 'field' => 'afm'], 422);
+            }
+
+            $warnings[] = $missingAfm;
         }
 
         // (426) Η εγγύηση της ΔΕΗ, στην ίδια πόρτα και με τον ίδιο κανόνα.
         $missingGuarantee = $this->draftExit->guaranteeOnMove($source, $target, $current);
 
         if ($missingGuarantee !== null) {
-            return new WP_REST_Response(['ok' => false, 'error' => $missingGuarantee, 'field' => 'guarantee'], 422);
+            if (! $canOverride) {
+                return new WP_REST_Response(['ok' => false, 'error' => $missingGuarantee, 'field' => 'guarantee'], 422);
+            }
+
+            $warnings[] = $missingGuarantee;
         }
 
         // Documents gate: some statuses may not be entered with paperwork missing.
@@ -169,11 +192,15 @@ final class ContractStatusController implements Controller
             );
 
             if ($missing) {
-                return new WP_REST_Response([
-                    'ok'      => false,
-                    'error'   => 'Λείπουν δικαιολογητικά: ' . implode(', ', $missing),
-                    'missing' => $missing,
-                ], 422);
+                if (! $canOverride) {
+                    return new WP_REST_Response([
+                        'ok'      => false,
+                        'error'   => 'Λείπουν δικαιολογητικά: ' . implode(', ', $missing),
+                        'missing' => $missing,
+                    ], 422);
+                }
+
+                $warnings[] = 'Λείπουν δικαιολογητικά: ' . implode(', ', $missing);
             }
 
             // Παρόν δεν σημαίνει έγκυρο -- μια ληγμένη ταυτότητα περνούσε το
@@ -184,15 +211,20 @@ final class ContractStatusController implements Controller
             if ($expired) {
                 $labels = array_map(static fn (array $e): string => $e['label'], $expired);
 
-                return new WP_REST_Response([
-                    'ok'      => false,
-                    'error'   => 'Έχει λήξει: ' . implode(', ', $labels),
-                    'expired' => $expired,
-                ], 422);
+                if (! $canOverride) {
+                    return new WP_REST_Response([
+                        'ok'      => false,
+                        'error'   => 'Έχει λήξει: ' . implode(', ', $labels),
+                        'expired' => $expired,
+                    ], 422);
+                }
+
+                $warnings[] = 'Έχει λήξει: ' . implode(', ', $labels);
             }
         }
 
         // (342) Απόρριψη/ακύρωση: λόγος από τη λίστα, «Άλλο» με σημείωση.
+        // Δεν είναι έλλειψη της αίτησης, είναι κάτι που δίνει ο χρήστης τώρα.
         $reason  = (string) $request['reason'];
         $problem = CloseReason::problem($target->value, $reason, (string) $request['message'], $from);
 
@@ -204,19 +236,40 @@ final class ContractStatusController implements Controller
             ], 422);
         }
 
-        // (403) Είδος αίτησης και υπογραφή: ό,τι θα αρνιόταν σιωπηλά το
-        // moveTo(), το λέμε εδώ με το μήνυμά του.
-        $refusal = $this->lifecycle->refusalFor($id, $target);
+        // (403) Χαρτιά και υπογραφή: ό,τι θα αρνιόταν σιωπηλά το moveTo().
+        $refusal = $this->lifecycle->entryRefusal($id, $target);
 
         if ($refusal !== null) {
-            return new WP_REST_Response(['ok' => false, 'error' => $refusal], 422);
+            if (! $canOverride) {
+                return new WP_REST_Response(['ok' => false, 'error' => $refusal], 422);
+            }
+
+            $warnings[] = $refusal;
+        }
+
+        $warnings = array_values(array_unique($warnings));
+
+        if ($warnings !== [] && ! $override) {
+            return new WP_REST_Response([
+                'ok'       => false,
+                'override' => true,
+                'error'    => 'Λείπουν στοιχεία για αυτή την αλλαγή: ' . implode(' · ', $warnings),
+                'warnings' => $warnings,
+            ], 422);
+        }
+
+        $message = (string) $request['message'];
+
+        if ($warnings !== []) {
+            $message = trim('Αλλαγή με ελλείψεις: ' . implode(' · ', $warnings) . "\n" . $message);
         }
 
         $moved = $this->lifecycle->moveTo($id, $target->value, [
-            'user_id' => $scope->actorId(),
-            'from'    => $from,
-            'message' => (string) $request['message'] ?: null,
-            'reason'  => CloseReason::required($target->value, $from) ? $reason : null,
+            'user_id'  => $scope->actorId(),
+            'from'     => $from,
+            'message'  => $message ?: null,
+            'override' => $warnings !== [],
+            'reason'   => CloseReason::required($target->value, $from) ? $reason : null,
         ]);
 
         // (403) Πριν απαντούσαμε «ΟΚ» με τη νέα κατάσταση χωρίς να κοιτάξουμε
@@ -229,7 +282,7 @@ final class ContractStatusController implements Controller
         return new WP_REST_Response([
             'ok'           => true,
             'status'       => $target->value,
-            'allowed_next' => ContractStatus::nextSlugsFor(['status' => $target->value] + $current),
+            'allowed_next' => StatusOverride::nextSlugsFor(['status' => $target->value] + $current),
         ], 200);
     }
 

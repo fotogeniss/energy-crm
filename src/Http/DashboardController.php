@@ -19,7 +19,6 @@ use ECRM_Notifications;
 use EnergyCRM\Access\Capability;
 use EnergyCRM\Access\ScopeResolver;
 use EnergyCRM\Access\UserScope;
-use EnergyCRM\Domain\Contract\ContractStatus;
 use EnergyCRM\Domain\Partner\PerformanceTier;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -161,7 +160,7 @@ final class DashboardController implements Controller
         $may = current_user_can(Capability::CHANGE_STATUS);
 
         foreach ($rows as $index => $row) {
-            $rows[$index]['allowed_next'] = $may ? ContractStatus::nextSlugsFor($row) : [];
+            $rows[$index]['allowed_next'] = $may ? StatusOverride::nextSlugsFor($row) : [];
             unset($rows[$index]['extra_json']);
         }
 
