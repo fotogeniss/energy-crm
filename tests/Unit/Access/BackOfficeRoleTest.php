@@ -8,6 +8,9 @@
  * δώσει αργότερα στο Back office VIEW_COMMISSIONS ή MANAGE_TEAM, ή δώσει το
  * VIEW_ALL σε συνεργάτη, να σπάσει εδώ με τον λόγο γραμμένο.
  *
+ * (467) Και ο Supervisor, που έχει τον ίδιο πίνακα.
+ *
+ * @kanonas K10
  * @package EnergyCRM
  */
 
@@ -38,7 +41,7 @@ final class BackOfficeRoleTest extends TestCase
     public function testNoOtherCrmRoleSeesTheWholeCompany(): void
     {
         foreach (Roles::matrix() as $slug => $definition) {
-            if ($slug === Roles::BACKOFFICE) {
+            if ($slug === Roles::BACKOFFICE || $slug === Roles::SUPERVISOR) {
                 continue;
             }
 
@@ -54,5 +57,17 @@ final class BackOfficeRoleTest extends TestCase
     {
         self::assertContains(Capability::VIEW_ALL, Capability::all());
         self::assertSame('Back office', Roles::matrix()[Roles::BACKOFFICE]['label']);
+    }
+
+    /** (467) Ο Supervisor έχει ακριβώς ό,τι και το Back office: όλες τις αιτήσεις, κανένα ποσό. */
+    public function testTheSupervisorIsTheBackOfficeUnderAnotherName(): void
+    {
+        self::assertSame(
+            Roles::capabilitiesFor(Roles::BACKOFFICE),
+            Roles::capabilitiesFor(Roles::SUPERVISOR)
+        );
+        self::assertSame('Supervisor', Roles::matrix()[Roles::SUPERVISOR]['label']);
+        self::assertNotContains(Capability::VIEW_COMMISSIONS, Roles::capabilitiesFor(Roles::SUPERVISOR));
+        self::assertNotContains(Capability::MANAGE_TEAM, Roles::capabilitiesFor(Roles::SUPERVISOR));
     }
 }

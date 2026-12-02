@@ -663,6 +663,7 @@ class ECRM_DB {
 			'ecrm_partner'   => 'Συνεργάτης',
 			'ecrm_seller'    => 'Πωλητής',
 			'ecrm_backoffice' => 'Back office',
+			'ecrm_supervisor' => 'Supervisor',
 			'ecrm_registrar' => 'Καταχωρητής',
 		];
 	}

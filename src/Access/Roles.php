@@ -52,10 +52,13 @@ final class Roles
     public const PARTNER    = 'ecrm_partner';
     public const SELLER     = 'ecrm_seller';
     public const BACKOFFICE = 'ecrm_backoffice';
+
+    /** (467) Supervisor: ίδια δικαιώματα με το Back office (απόφαση ιδιοκτήτη 02/12). */
+    public const SUPERVISOR = 'ecrm_supervisor';
     public const REGISTRAR  = 'ecrm_registrar';
 
     /** Bump whenever matrix() changes, so live sites pick the change up. */
-    private const VERSION = '7';
+    private const VERSION = '8';
 
     private const VERSION_OPTION = 'ecrm_roles_version';
 
@@ -112,19 +115,15 @@ final class Roles
             // ΧΩΡΙΣ MANAGE_TEAM -- βλ. σχόλιο στην κορυφή.
             self::BACKOFFICE => [
                 'label'        => 'Back office',
-                'capabilities' => [
-                    Capability::USE_CRM,
-                    Capability::VIEW_ALL,
-                    Capability::CREATE_CONTRACT,
-                    Capability::EDIT_CONTRACT,
-                    Capability::DELETE_CONTRACT,
-                    Capability::CHANGE_STATUS,
-                    Capability::ASSIGN_CONTRACT,
-                    Capability::MANAGE_LEADS,
-                    Capability::IMPORT_DATA,
-                    Capability::EXPORT_DATA,
-                    Capability::VIEW_ANALYTICS,
-                ],
+                'capabilities' => self::companyWide(),
+            ],
+            // (467) Supervisor του call center: ό,τι και το Back office --
+            // όλες οι αιτήσεις, κανένα ποσό, χωρίς δική του ομάδα. Χωριστός
+            // ρόλος για να φαίνεται ποιος είναι ποιος και να μπορεί να
+            // αποκλίνει αργότερα χωρίς να αγγίξει το Back office.
+            self::SUPERVISOR => [
+                'label'        => 'Supervisor',
+                'capabilities' => self::companyWide(),
             ],
             self::SELLER => [
                 'label'        => 'Πωλητής',
@@ -139,6 +138,31 @@ final class Roles
                     Capability::EXPORT_DATA,
                 ],
             ],
+        ];
+    }
+
+    /**
+     * (318/467) Back office και Supervisor: όλες οι αιτήσεις (VIEW_ALL),
+     * κανένα ποσό. ΧΩΡΙΣ VIEW_COMMISSIONS -- αυτό κρύβει Προμήθειες,
+     * Εκκαθαρίσεις, στόχους και κάθε ποσό σε Αρχική/Στατιστικά/καρτέλα/εξαγωγή.
+     * ΧΩΡΙΣ MANAGE_TEAM -- βλ. σχόλιο στην κορυφή.
+     *
+     * @return list<string>
+     */
+    private static function companyWide(): array
+    {
+        return [
+            Capability::USE_CRM,
+            Capability::VIEW_ALL,
+            Capability::CREATE_CONTRACT,
+            Capability::EDIT_CONTRACT,
+            Capability::DELETE_CONTRACT,
+            Capability::CHANGE_STATUS,
+            Capability::ASSIGN_CONTRACT,
+            Capability::MANAGE_LEADS,
+            Capability::IMPORT_DATA,
+            Capability::EXPORT_DATA,
+            Capability::VIEW_ANALYTICS,
         ];
     }
 
