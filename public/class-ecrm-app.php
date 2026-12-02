@@ -83,7 +83,7 @@ class ECRM_App {
 		// κάθε πλοήγηση. Το κλειδί του user meta το ξέρει ΜΟΝΟ το ThemePreference.
 		$theme = \EnergyCRM\Infrastructure\ThemePreference::forUser( (int) $user->ID );
 
-		// (353) Νέα εμφάνιση «Signature»: μόνο διαχειριστής, όσο είναι σε δοκιμή.
+		// (353) Νέα εμφάνιση «Signature». (470) Για όλους· την παλιά τη διαλέγει μόνο ο διαχειριστής.
 		// Το φύλλο της φορτώνεται μόνο όταν είναι ανοιχτή, ώστε οι άλλοι να μην
 		// κατεβάζουν τίποτα παραπάνω. docs/UI-REDESIGN-WOW.html.
 		$ui     = \EnergyCRM\Infrastructure\UiPreference::forUser( (int) $user->ID );
@@ -308,7 +308,7 @@ class ECRM_App {
 					<?php if ( $ui_try ) : ?>
 					<button type="button" class="ecrm-nav__item ecrm-nav__ui" data-ui-toggle data-next="<?php echo esc_attr( 'signature' === $ui ? 'classic' : 'signature' ); ?>">
 						<span class="ecrm-nav__icon"><?php echo self::icon( 'spark' ); // phpcs:ignore ?></span>
-						<span class="ecrm-nav__txt"><?php echo esc_html( 'signature' === $ui ? 'Παλιά εμφάνιση' : 'Νέα εμφάνιση (δοκιμή)' ); ?></span>
+						<span class="ecrm-nav__txt"><?php echo esc_html( 'signature' === $ui ? 'Παλιά εμφάνιση' : 'Νέα εμφάνιση' ); ?></span>
 					</button>
 					<?php endif; ?>
 					<?php if ( current_user_can( 'manage_options' ) ) : ?>

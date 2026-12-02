@@ -3,10 +3,11 @@
 /**
  * (353) Ποια εμφάνιση βλέπει ένας χρήστης: η κλασική ή η νέα «Signature».
  *
- * Η νέα εμφάνιση στήνεται οθόνη-οθόνη πίσω από διακόπτη. Όσο είναι σε δοκιμή
- * τη βλέπει ΜΟΝΟ διαχειριστής: για όλους τους άλλους η απάντηση είναι πάντα
- * «classic», ακόμα κι αν έμεινε τιμή στη βάση. Όταν τελειώσουν όλες οι
- * οθόνες, αλλάζει μόνο το `mayTry()`. docs/UI-REDESIGN-WOW.html.
+ * (470) Η νέα εμφάνιση είναι πλέον για όλους (απόφαση ιδιοκτήτη 02/12/2026).
+ * Την παλιά μπορεί να διαλέξει ΜΟΝΟ ο διαχειριστής (`mayTry()`), για τον
+ * εαυτό του· για όλους τους άλλους η απάντηση είναι πάντα «signature», ακόμα
+ * κι αν έμεινε «classic» στη βάση. Προεπιλογή και για τον διαχειριστή η νέα.
+ * docs/UI-REDESIGN-WOW.html.
  *
  * Ίδιο σχήμα με το `ThemePreference`: ένα κλειδί user meta, γνωστό μόνο εδώ,
  * διαβασμένο από την PHP πριν τυπωθεί το HTML (κανένα τρεμόπαιγμα).
@@ -37,7 +38,7 @@ final class UiPreference
         return [self::CLASSIC, self::SIGNATURE];
     }
 
-    /** Όσο η νέα εμφάνιση είναι σε δοκιμή: μόνο ο διαχειριστής. */
+    /** Ποιος διαλέγει εμφάνιση (και άρα μπορεί να γυρίσει στην παλιά): μόνο ο διαχειριστής. */
     public static function mayTry(int $userId): bool
     {
         return $userId > 0 && user_can($userId, 'manage_options');
@@ -46,12 +47,12 @@ final class UiPreference
     public static function forUser(int $userId): string
     {
         if (! self::mayTry($userId)) {
-            return self::CLASSIC;
+            return self::SIGNATURE;
         }
 
         $stored = get_user_meta($userId, self::META_KEY, true);
 
-        return $stored === self::SIGNATURE ? self::SIGNATURE : self::CLASSIC;
+        return $stored === self::CLASSIC ? self::CLASSIC : self::SIGNATURE;
     }
 
     /** Αποθηκεύει και επιστρέφει ό,τι ισχύει μετά. */

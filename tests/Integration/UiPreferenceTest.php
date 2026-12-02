@@ -3,6 +3,8 @@
 /**
  * (353) Νέα εμφάνιση «Signature»: όσο είναι σε δοκιμή, μόνο ο διαχειριστής.
  *
+ * (470) Νέα εμφάνιση για όλους· την παλιά μόνο ο διαχειριστής.
+ *
  * @package EnergyCRM
  */
 
@@ -22,20 +24,23 @@ final class UiPreferenceTest extends IntegrationTestCase
         $admin = $this->administrator();
         wp_set_current_user($admin);
 
-        self::assertSame(UiPreference::CLASSIC, UiPreference::forUser($admin), 'Προεπιλογή η κλασική.');
-        self::assertSame(UiPreference::SIGNATURE, $this->post('signature')->get_data()['ui']);
-        self::assertSame(UiPreference::SIGNATURE, UiPreference::forUser($admin));
+        self::assertSame(UiPreference::SIGNATURE, UiPreference::forUser($admin), '(470) Προεπιλογή η νέα.');
         self::assertSame(UiPreference::CLASSIC, $this->post('classic')->get_data()['ui']);
+        self::assertSame(UiPreference::CLASSIC, UiPreference::forUser($admin));
+        self::assertSame(UiPreference::SIGNATURE, $this->post('signature')->get_data()['ui']);
     }
 
-    public function testNobodyElseSeesItEvenWithAStoredValue(): void
+    /** (470) Όλοι οι άλλοι βλέπουν τη νέα, ακόμα κι αν έμεινε «classic» στη βάση, και δεν αλλάζουν. */
+    public function testEveryoneElseGetsTheNewOneAndCannotSwitch(): void
     {
-        $seller = $this->makeCrmUser(Roles::SELLER);
-        update_user_meta($seller, 'ecrm_ui', UiPreference::SIGNATURE);
-        wp_set_current_user($seller);
+        foreach ([Roles::SELLER, Roles::PARTNER, Roles::BACKOFFICE, Roles::SUPERVISOR] as $role) {
+            $user = $this->makeCrmUser($role);
+            update_user_meta($user, 'ecrm_ui', UiPreference::CLASSIC);
+            wp_set_current_user($user);
 
-        self::assertSame(UiPreference::CLASSIC, UiPreference::forUser($seller));
-        self::assertSame(403, $this->post('signature')->get_status());
+            self::assertSame(UiPreference::SIGNATURE, UiPreference::forUser($user), $role);
+            self::assertSame(403, $this->post('classic')->get_status(), $role);
+        }
     }
 
     private function post(string $ui): \WP_REST_Response
