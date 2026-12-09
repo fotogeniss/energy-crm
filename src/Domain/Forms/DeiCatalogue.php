@@ -80,6 +80,19 @@ final class DeiCatalogue
 
     public const CONTRACT_LARGE = 'dei_symvasi_megalou';
 
+    /**
+     * (473) Οι «Αίτηση/Σύμβαση» μικρού (8-25 kVA) και μεγάλου (35+) πελάτη
+     * που έστειλε ο ιδιοκτήτης 09/12/2026: ίδιο κείμενο και ίδιοι Όροι
+     * Τιμολόγησης, χωρίς την ένδειξη «FHI 2160002387» κάτω από την υπογραφή
+     * της ΔΕΗ· η πρώτη σελίδα του μικρού 3,4 mm πιο κάτω. Ό,τι υπογράφηκε πριν
+     * από το `CONTRACTS_V2_FROM` ξανατυπώνεται στο φύλλο που υπέγραψε (K1).
+     */
+    public const CONTRACT_SMALL_V1 = 'dei_symvasi_mikrou_v1';
+
+    public const CONTRACT_LARGE_V1 = 'dei_symvasi_megalou_v1';
+
+    public const CONTRACTS_V2_FROM = '2026-12-10 00:00:00';
+
     /** (424) Οι Ειδικοί Όροι της υπηρεσίας Green Pass, στα οικιακά του πακέτου. */
     public const GREEN_PASS = 'dei_greenpass';
 
@@ -353,6 +366,10 @@ final class DeiCatalogue
         $large = $kva >= self::LARGE_KVA;
 
         if (self::isPackaged($code, $signedAt)) {
+            if (trim($signedAt) !== '' && $signedAt < self::CONTRACTS_V2_FROM) {
+                return $large ? self::CONTRACT_LARGE_V1 : self::CONTRACT_SMALL_V1;
+            }
+
             return $large ? self::CONTRACT_LARGE : self::CONTRACT_SMALL;
         }
 
@@ -439,6 +456,7 @@ final class DeiCatalogue
             self::TERMS_SMALL, self::TERMS_LARGE, self::TERMS_DYN_LARGE,
             self::PRECONTRACT_HOME, self::PRECONTRACT_BUSINESS,
             self::CONTRACT_SMALL, self::CONTRACT_LARGE, self::GREEN_PASS, self::TERMS_4ALL_V1,
+            self::CONTRACT_SMALL_V1, self::CONTRACT_LARGE_V1,
         ];
 
         foreach (array_keys(self::PLANS) as $code) {

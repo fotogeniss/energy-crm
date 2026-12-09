@@ -187,7 +187,7 @@ final class DeiCatalogueTest extends TestCase
             DeiCatalogue::application('dei_mybusiness_enter', 40.0, '2026-11-18 23:59:59')
         );
         self::assertSame(
-            ['dei_symvasi_mikrou', 'dei_greenpass', 'dei_eo_myhome_enter'],
+            ['dei_symvasi_mikrou_v1', 'dei_greenpass', 'dei_eo_myhome_enter'],
             DeiCatalogue::paperwork('dei_myhome_enter', 8.0, '2026-11-19 09:00:00')
         );
         // Ανυπόγραφη: το πακέτο.
@@ -405,14 +405,62 @@ final class DeiCatalogueTest extends TestCase
         );
 
         self::assertSame(
-            ['dei_symvasi_mikrou', 'dei_greenpass', DeiCatalogue::TERMS_4ALL_V1],
+            ['dei_symvasi_mikrou_v1', 'dei_greenpass', DeiCatalogue::TERMS_4ALL_V1],
             DeiCatalogue::paperwork('dei_myhome_4all', 8.0, '2026-12-01 18:00:00')
         );
         self::assertSame(
-            ['dei_symvasi_mikrou', 'dei_greenpass', 'dei_eo_myhome_4all'],
+            ['dei_symvasi_mikrou_v1', 'dei_greenpass', 'dei_eo_myhome_4all'],
             DeiCatalogue::paperwork('dei_myhome_4all', 8.0, '2026-12-02 09:00:00')
         );
         self::assertSame('dei_eo_myhome_4all', DeiCatalogue::termsSheet('dei_myhome_4all'));
         self::assertSame('dei_eo_myhome_enter', DeiCatalogue::termsSheet('dei_myhome_enter', '2026-11-20 10:00:00'));
+    }
+
+    /**
+     * (473) Νέες «Αίτηση/Σύμβαση» ΔΕΗ 09/12/2026: έως 34,9 kVA ο μικρός, από
+     * 35 ο μεγάλος. Ό,τι υπογράφηκε πριν τυπώνει το παλιό φύλλο (v1), με τα
+     * ίδια πεδία και τις ίδιες θέσεις υπογραφής.
+     *
+     * @kanonas K1
+     */
+    public function testTheNewContractsFromTheTenthOfDecemberOn(): void
+    {
+        $cases = [
+            [DeiCatalogue::CONTRACT_SMALL, 'dei_myhome_enter', 8.0, ''],
+            [DeiCatalogue::CONTRACT_SMALL, 'dei_myhome_enter', 25.0, '2026-12-10 00:00:00'],
+            [DeiCatalogue::CONTRACT_LARGE, 'dei_mybusiness_enter', 35.0, '2026-12-11 10:00:00'],
+            [DeiCatalogue::CONTRACT_SMALL_V1, 'dei_myhome_enter', 8.0, '2026-12-09 23:59:59'],
+            [DeiCatalogue::CONTRACT_LARGE_V1, 'dei_mybusiness_enter', 40.0, '2026-11-20 10:00:00'],
+            // Πριν από τα πακέτα (19/11): η παλιά αίτηση, όπως πριν.
+            [DeiCatalogue::APP_LARGE, 'dei_mybusiness_enter', 40.0, '2026-11-18 10:00:00'],
+        ];
+
+        foreach ($cases as [$expected, $code, $kva, $signedAt]) {
+            self::assertSame($expected, DeiCatalogue::application($code, $kva, $signedAt), $signedAt);
+        }
+
+        self::assertSame(
+            ['dei_symvasi_megalou', 'dei_greenpass', 'dei_eo_myhome_4all'],
+            DeiCatalogue::paperwork('dei_myhome_4all', 35.0, '2026-12-10 09:00:00')
+        );
+
+        $versions = [
+            DeiCatalogue::CONTRACT_SMALL => DeiCatalogue::CONTRACT_SMALL_V1,
+            DeiCatalogue::CONTRACT_LARGE => DeiCatalogue::CONTRACT_LARGE_V1,
+        ];
+
+        foreach ($versions as $new => $old) {
+            $now  = self::map($new);
+            $then = self::map($old);
+            self::assertSame(array_keys($then['fields']), array_keys($now['fields']), $new);
+            self::assertSame(array_column($then['sigs'], 'page'), array_column($now['sigs'], 'page'), $new);
+            self::assertCount(2, FormTemplates::pages(self::formsDir(), $old, $then), $old);
+            self::assertContains($old, DeiCatalogue::templates());
+        }
+
+        // Η πρώτη σελίδα του μικρού κατέβηκε 3,4 mm· η δεύτερη έμεινε.
+        $small = self::map(DeiCatalogue::CONTRACT_SMALL)['sigs'];
+        self::assertEqualsWithDelta(205.5 + 3.4, $small[0]['y'], 0.01);
+        self::assertEqualsWithDelta(238.0, $small[1]['y'], 0.01);
     }
 }

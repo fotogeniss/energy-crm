@@ -5,14 +5,14 @@
   "arithmos_aitisis": {
    "page": 1,
    "x": 37.4,
-   "y": 23.3,
+   "y": 26.7,
    "maxw": 22.4,
    "size": 8
   },
   "kodikos_synergati": {
    "page": 1,
    "x": 38.0,
-   "y": 29.6,
+   "y": 33.0,
    "maxw": 22.4,
    "size": 8
   },
@@ -20,7 +20,7 @@
    {
     "page": 1,
     "x": 120.7,
-    "y": 23.3,
+    "y": 26.7,
     "maxw": 74.5,
     "size": 8
    },
@@ -36,14 +36,14 @@
    {
     "page": 1,
     "x": 26.7,
-    "y": 43.3,
+    "y": 46.7,
     "maxw": 20.0,
     "size": 8
    },
    {
     "page": 1,
     "x": 28.2,
-    "y": 113.6,
+    "y": 117.0,
     "maxw": 19.2,
     "size": 8
    }
@@ -52,7 +52,7 @@
    {
     "page": 1,
     "x": 23.9,
-    "y": 53.4,
+    "y": 56.8,
     "maxw": 53.5,
     "size": 8,
     "when": "not_company"
@@ -60,7 +60,7 @@
    {
     "page": 1,
     "x": 131.0,
-    "y": 218.0,
+    "y": 221.4,
     "maxw": 62,
     "size": 8,
     "when": "not_company"
@@ -78,7 +78,7 @@
    {
     "page": 1,
     "x": 101.1,
-    "y": 53.4,
+    "y": 56.8,
     "maxw": 25.7,
     "size": 8,
     "when": "not_company"
@@ -86,7 +86,7 @@
    {
     "page": 1,
     "x": 11.0,
-    "y": 66.7,
+    "y": 70.1,
     "maxw": 24.5,
     "size": 8,
     "when": "company"
@@ -96,7 +96,7 @@
    {
     "page": 1,
     "x": 139.9,
-    "y": 53.4,
+    "y": 56.8,
     "maxw": 39.2,
     "size": 8,
     "when": "not_company"
@@ -104,7 +104,7 @@
    {
     "page": 1,
     "x": 47.1,
-    "y": 66.7,
+    "y": 70.1,
     "maxw": 31.5,
     "size": 8,
     "when": "company"
@@ -113,7 +113,7 @@
   "adt_pelati": {
    "page": 1,
    "x": 28.7,
-   "y": 56.7,
+   "y": 60.1,
    "maxw": 17.9,
    "size": 8,
    "when": "not_company"
@@ -121,7 +121,7 @@
   "poli_katoikias": {
    "page": 1,
    "x": 58.9,
-   "y": 56.7,
+   "y": 60.1,
    "maxw": 25.0,
    "size": 8,
    "when": "not_company"
@@ -129,7 +129,7 @@
   "odos_arithmos_katoikias": {
    "page": 1,
    "x": 105.2,
-   "y": 56.7,
+   "y": 60.1,
    "maxw": 73.6,
    "size": 8,
    "when": "not_company"
@@ -137,7 +137,7 @@
   "eponymia_etaireias": {
    "page": 1,
    "x": 27.2,
-   "y": 63.4,
+   "y": 66.8,
    "maxw": 48.0,
    "size": 8,
    "when": "company"
@@ -145,7 +145,7 @@
   "dieuthynsi_katoikias": {
    "page": 1,
    "x": 101.3,
-   "y": 63.4,
+   "y": 66.8,
    "maxw": 72.0,
    "size": 8,
    "when": "company"
@@ -154,7 +154,7 @@
    {
     "page": 1,
     "x": 11.1,
-    "y": 70.1,
+    "y": 73.5,
     "maxw": 96.4,
     "size": 8,
     "when": "company"
@@ -162,7 +162,7 @@
    {
     "page": 1,
     "x": 131.0,
-    "y": 218.0,
+    "y": 221.4,
     "maxw": 62,
     "size": 8,
     "when": "company"
@@ -179,91 +179,91 @@
   "tasi_paroxis": {
    "page": 1,
    "x": 30.8,
-   "y": 117.0,
+   "y": 120.4,
    "maxw": 9.6,
    "size": 8
   },
   "isxis_paroxis": {
    "page": 1,
    "x": 69.0,
-   "y": 117.0,
+   "y": 120.4,
    "maxw": 6.7,
    "size": 8
   },
   "odos_paroxis": {
    "page": 1,
    "x": 34.4,
-   "y": 120.4,
+   "y": 123.8,
    "maxw": 36.4,
    "size": 8
   },
   "arithmos_odou_paroxis": {
    "page": 1,
    "x": 95.5,
-   "y": 120.4,
+   "y": 123.8,
    "maxw": 9.9,
    "size": 8
   },
   "poli_paroxis": {
    "page": 1,
    "x": 126.2,
-   "y": 120.4,
+   "y": 123.8,
    "maxw": 20.6,
    "size": 8
   },
   "tk_paroxis": {
    "page": 1,
    "x": 160.7,
-   "y": 120.4,
+   "y": 123.8,
    "maxw": 29.1,
    "size": 8
   },
   "arithmos_paroxis": {
    "page": 1,
    "x": 86.2,
-   "y": 123.8,
+   "y": 127.2,
    "maxw": 33.9,
    "size": 8
   },
   "odos_arithmos_apostolis": {
    "page": 1,
    "x": 136.3,
-   "y": 143.6,
+   "y": 147.0,
    "maxw": 59.0,
    "size": 8
   },
   "tk_apostolis": {
    "page": 1,
    "x": 136.3,
-   "y": 147.0,
+   "y": 150.4,
    "maxw": 13,
    "size": 8
   },
   "poli_apostolis": {
    "page": 1,
    "x": 150.3,
-   "y": 147.0,
+   "y": 150.4,
    "maxw": 44.0,
    "size": 8
   },
   "kinito_pelati": {
    "page": 1,
    "x": 136.3,
-   "y": 150.4,
+   "y": 153.8,
    "maxw": 21,
    "size": 8
   },
   "tilefono_pelati": {
    "page": 1,
    "x": 159.3,
-   "y": 150.4,
+   "y": 153.8,
    "maxw": 35.0,
    "size": 8
   },
   "email_pelati": {
    "page": 1,
    "x": 136.3,
-   "y": 157.0,
+   "y": 160.4,
    "maxw": 59.0,
    "size": 8
   },
@@ -286,7 +286,7 @@
   {
    "page": 1,
    "x": 131.0,
-   "y": 205.5,
+   "y": 208.9,
    "w": 50,
    "h": 0,
    "fit_h": 12.0
