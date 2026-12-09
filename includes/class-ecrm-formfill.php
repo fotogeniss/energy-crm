@@ -155,8 +155,10 @@ class ECRM_FormFill {
 	 * one. Accepts both the Greek Ν and the Latin N, because both get typed.
 	 */
 	private static function has_night( array $c ): bool {
-		$code = strtoupper( trim( (string) ( $c['invoice_code'] ?? '' ) ) );
-		return $code !== '' && ( substr( $code, -1 ) === 'Ν' || substr( $code, -1 ) === 'N' );
+		// (472) mb_*: το ελληνικό «Ν» είναι δύο bytes· το substr(-1) έβλεπε
+		// μόνο το δεύτερο και δεν αναγνώριζε ποτέ το «Γ1Ν» με ελληνικό Ν.
+		$code = mb_strtoupper( trim( (string) ( $c['invoice_code'] ?? '' ) ), 'UTF-8' );
+		return $code !== '' && in_array( mb_substr( $code, -1, 1, 'UTF-8' ), [ 'Ν', 'N' ], true );
 	}
 
 	/**

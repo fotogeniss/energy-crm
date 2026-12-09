@@ -528,6 +528,8 @@ class ECRM_Shortcodes {
 					<span class="ecrm-row__label">Τιμολόγιο</span>
 					<div class="ecrm-chips" data-field="invoice_code">
 						<button type="button" class="ecrm-chip" data-val="Γ1" data-when-category="home,communal">Γ1</button>
+						<?php // (472) Γ1Ν: οικιακό με νυχτερινό μετρητή. Τυπώνεται όπως γράφεται. ?>
+						<button type="button" class="ecrm-chip" data-val="Γ1Ν" data-when-category="home,communal">Γ1Ν</button>
 						<button type="button" class="ecrm-chip" data-val="Γ21" data-when-category="business,communal">Γ21</button>
 						<button type="button" class="ecrm-chip" data-val="Γ22" data-when-category="business,communal">Γ22</button>
 						<button type="button" class="ecrm-chip" data-val="Γ23" data-when-category="business,communal">Γ23</button>
