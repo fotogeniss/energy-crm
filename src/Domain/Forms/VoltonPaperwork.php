@@ -74,6 +74,8 @@ final class VoltonPaperwork
         'volton_yellow_simple_g23'    => 'volton_eo_yellow_simple_g23',
         'volton_blue_fixed_plus_18m'     => 'volton_eo_blue_fixed_plus_18m',
         'volton_blue_flat_12m'           => 'volton_eo_blue_flat_12m',
+        // (471) Ειδικοί Όροι «Volton Blue Flat 24M v2», 12.2026|01.
+        'volton_blue_flat_24m'           => 'volton_eo_blue_flat_24m',
         'volton_blue_fixed_plus_18m_g21' => 'volton_eo_blue_fixed_plus_18m_g21',
         'volton_blue_flat_24m_g21'       => 'volton_eo_blue_flat_24m_g21',
         'volton_blue_flat_12m_g21'       => 'volton_eo_blue_flat_12m_g21',

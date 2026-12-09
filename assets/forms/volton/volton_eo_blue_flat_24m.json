@@ -1,0 +1,24 @@
+{
+ "page_w": 215.9,
+ "page_h": 279.4,
+ "print_only": true,
+ "sigs": [
+  {
+   "page": 2,
+   "x": 41.0,
+   "y": 223.4,
+   "w": 42,
+   "h": 0,
+   "fit_h": 11
+  }
+ ],
+ "fields": {
+  "topos_imerominia_aitisis": {
+   "page": 2,
+   "x": 113.0,
+   "y": 230.8,
+   "size": 8,
+   "maxw": 46.1
+  }
+ }
+}

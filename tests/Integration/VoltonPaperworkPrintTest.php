@@ -189,7 +189,7 @@ final class VoltonPaperworkPrintTest extends IntegrationTestCase
         self::assertSame(UpdateVoltonBlueHomeNovember2026::SMART_NAME, $row('volton_blue_smart')['name']);
         self::assertSame('1', (string) $row('volton_blue_smart')['active']);
         self::assertEqualsWithDelta(116.00, (float) $row('volton_blue_smart_xl')['charge'], 0.001);
-        self::assertNull($row('volton_blue_flat_24m')['charge'], 'Τιμή που δεν μετρήθηκε δεν γράφεται.');
-        self::assertNull($row('volton_blue_flat_24m')['kwh']);
+        // (471) Οι τιμές ήρθαν με τους Ειδικούς Όρους: η 0069 τις παίρνει από τον κατάλογο.
+        self::assertEqualsWithDelta(13.90, (float) $row('volton_blue_flat_24m')['charge'], 0.001);
     }
 }

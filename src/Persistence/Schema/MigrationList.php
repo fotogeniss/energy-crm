@@ -60,6 +60,7 @@ use EnergyCRM\Persistence\Schema\Migrations\MoveMeterAddressOutOfExtras;
 use EnergyCRM\Persistence\Schema\Migrations\MoveSlaEscalationToTaskKind;
 use EnergyCRM\Persistence\Schema\Migrations\PauseProtergiaAwaitingSheets;
 use EnergyCRM\Persistence\Schema\Migrations\PauseProtergiaHomeAwaitingSheets;
+use EnergyCRM\Persistence\Schema\Migrations\PriceVoltonBlueFlat24mHome;
 use EnergyCRM\Persistence\Schema\Migrations\PurgeOrphanFiles;
 use EnergyCRM\Persistence\Schema\Migrations\RefreshDeiCatalogueNovember2026;
 use EnergyCRM\Persistence\Schema\Migrations\RehashCustomerPhone;
@@ -165,6 +166,7 @@ final class MigrationList
             new AddVoltonYellowNovember2026(),
             new AddVoltonBlueNovember2026(),
             new UpdateVoltonBlueHomeNovember2026(),
+            new PriceVoltonBlueFlat24mHome(),
         ];
     }
 }

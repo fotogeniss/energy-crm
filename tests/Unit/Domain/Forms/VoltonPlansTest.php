@@ -165,7 +165,8 @@ final class VoltonPlansTest extends TestCase
             $plans['volton_blue_smart']['label']
         );
         self::assertSame('home', $plans['volton_blue_flat_24m']['category']);
-        self::assertNull($plans['volton_blue_flat_24m']['fixedCharge']);
-        self::assertNull($plans['volton_blue_flat_24m']['priceKwh']);
+        // (471) Από τους Ειδικούς Όρους «Blue Flat 24M v2» (12.2026|01).
+        self::assertSame(13.90, $plans['volton_blue_flat_24m']['fixedCharge']);
+        self::assertSame(0.159, $plans['volton_blue_flat_24m']['priceKwh']);
     }
 }

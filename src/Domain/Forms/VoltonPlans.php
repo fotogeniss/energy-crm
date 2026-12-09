@@ -112,15 +112,16 @@ final class VoltonPlans
             'fixedCharge' => 14.90,
             'priceKwh'    => 0.175,
         ],
-        // (464) Οικιακό Blue Flat 24M, στη λίστα της Volton 30/11/2026. Χωρίς
-        // τιμές μέχρι να έρθουν οι Ειδικοί Όροι του: κενό, όχι μαντεψιά.
+        // (464) Οικιακό Blue Flat 24M, στη λίστα της Volton 30/11/2026.
+        // (471) Τιμές από τους Ειδικούς Όρους «Volton Blue Flat 24M v2»
+        // (12.2026|01): πάγιο 13,90 €, 0,159 €/kWh με έκπτωση συνέπειας.
         'volton_blue_flat_24m' => [
             'label'       => 'Volton Blue Flat 24M',
             'energyType'  => 'power',
             'category'    => 'home',
             'priceType'   => 'fixed',
-            'fixedCharge' => null,
-            'priceKwh'    => null,
+            'fixedCharge' => 13.90,
+            'priceKwh'    => 0.159,
         ],
         'volton_blue_student' => [
             'label'       => 'Volton Blue Student',
