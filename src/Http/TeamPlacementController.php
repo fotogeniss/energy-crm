@@ -10,6 +10,12 @@
  *
  * Δεν αλλάζει αιτήσεις, προμήθειες ή παρόχους· μόνο το `ecrm_parent`.
  *
+ * (474) POST /team/{id}/manager: ο διαχειριστής μετακινεί ένα μέλος που έχει
+ * ήδη ομάδα κάτω από άλλον Συνεργάτη (ή στη δική του). Απόφαση ιδιοκτήτη
+ * 10/12/2026: οι αιτήσεις και οι προμήθειες μένουν στο μέλος· οι πάροχοι που
+ * βλέπει κόβονται μόνοι τους στα όρια του νέου προϊσταμένου (τομή,
+ * `ProviderAccess`).
+ *
  * @package EnergyCRM
  */
 
@@ -43,6 +49,17 @@ final class TeamPlacementController implements Controller
         register_rest_route(Router::NAMESPACE, '/team/(?P<id>\d+)/place', [
             'methods'             => 'POST',
             'callback'            => [$this, 'place'],
+            'permission_callback' => $admin,
+            'args'                => [
+                'id'         => ['type' => 'integer', 'required' => true],
+                // 0 = στην ομάδα αυτού που πατά.
+                'manager_id' => ['type' => 'integer', 'default' => 0],
+            ],
+        ]);
+
+        register_rest_route(Router::NAMESPACE, '/team/(?P<id>\d+)/manager', [
+            'methods'             => 'POST',
+            'callback'            => [$this, 'move'],
             'permission_callback' => $admin,
             'args'                => [
                 'id'         => ['type' => 'integer', 'required' => true],
@@ -111,21 +128,56 @@ final class TeamPlacementController implements Controller
     }
 
     /**
+     * (474) Αλλαγή Συνεργάτη ενός μέλους. Ίδιοι κανόνες με το `place()`: μόνο
+     * κάτω από ενεργό Συνεργάτη ή τον διαχειριστή που πατά, ποτέ κάτω από
+     * κάποιον της δικής του ομάδας.
+     */
+    public function move(WP_REST_Request $request): WP_REST_Response
+    {
+        $member = get_userdata((int) $request['id']);
+
+        if (! $member instanceof WP_User || self::crmRoleOf($member) === '' || user_can($member, 'manage_options')) {
+            return new WP_REST_Response(['ok' => false, 'error' => 'Δεν βρέθηκε.'], 404);
+        }
+
+        $memberId = (int) $member->ID;
+        $actor    = get_current_user_id();
+        $manager  = (int) $request['manager_id'] > 0 ? (int) $request['manager_id'] : $actor;
+
+        if ($manager !== $actor && ! in_array($manager, array_column($this->partners(), 'id'), true)) {
+            return new WP_REST_Response(['ok' => false, 'error' => 'Μπαίνει μόνο κάτω από Συνεργάτη.'], 422);
+        }
+
+        if (! Placement::allowed($memberId, $manager, $this->team->managersAbove($manager))) {
+            $error = 'Δεν μπαίνει κάτω από κάποιον της ομάδας του.';
+
+            return new WP_REST_Response(['ok' => false, 'error' => $error], 422);
+        }
+
+        $previous = $this->team->managerOf($memberId);
+
+        if ($previous !== $manager) {
+            $this->team->attach($memberId, $manager);
+        }
+
+        $managerUser = get_userdata($manager);
+
+        return new WP_REST_Response([
+            'ok'           => true,
+            'manager_id'   => $manager,
+            'manager_name' => $managerUser instanceof WP_User ? (string) $managerUser->display_name : '',
+            'moved'        => $previous !== $manager,
+        ], 200);
+    }
+
+    /**
      * Ενεργοί Συνεργάτες, για το «Κάτω από…».
      *
      * @return list<array{id: int, name: string}>
      */
     private function partners(): array
     {
-        $out = [];
-
-        foreach (get_users(['role' => Roles::PARTNER, 'orderby' => 'display_name']) as $user) {
-            if (! $this->team->isDisabled((int) $user->ID)) {
-                $out[] = ['id' => (int) $user->ID, 'name' => (string) $user->display_name];
-            }
-        }
-
-        return $out;
+        return $this->team->activeWithRole(Roles::PARTNER);
     }
 
     private static function crmRoleOf(WP_User $user): string

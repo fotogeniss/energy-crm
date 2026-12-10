@@ -70,6 +70,11 @@ function renderTeam(view, d, flash) {
 		'<label class="ecrm-field"><span class="ecrm-field__label">Email</span><input class="ecrm-input" type="email" data-f="email"></label>' +
 		// (458) Επωνυμία: μόνο ο διαχειριστής τη γράφει (απόφαση 29/11).
 		(d.can_company ? '<label class="ecrm-field"><span class="ecrm-field__label">Επωνυμία <small>(προαιρετικό)</small></span><input class="ecrm-input" data-f="company" maxlength="120"></label>' : '') +
+		// (474) «Κάτω από»: μόνο ο διαχειριστής (ο server στέλνει managers μόνο σε αυτόν).
+		(d.managers && d.managers.length ? '<label class="ecrm-field"><span class="ecrm-field__label">Κάτω από</span><select class="ecrm-input" data-f="manager_id">' +
+			'<option value="">Εμένα (Διαχειριστής)</option>' +
+			d.managers.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + ' (Συνεργάτης)</option>'; }).join('') +
+			'</select></label>' : '') +
 		'</div>' +
 		// Παρόχοι που θα βλέπει (279): φορτώνονται με το πρώτο άνοιγμα της
 		// φόρμας, όχι εδώ -- δεν αξίζει δεύτερο αίτημα στην κάθε φόρτωση της
@@ -213,6 +218,7 @@ function addMember(view, btn) {
 	var out = view.querySelector('[data-member-msg]');
 	var payload = { name: get('name'), email: get('email'), role: 'ecrm_seller' };
 	if (get('company')) payload.company = get('company');
+	if (get('manager_id')) payload.manager_id = parseInt(get('manager_id'), 10);
 	// Αν οι παρόχοι δεν πρόλαβαν καν να φορτώσουν (η φόρμα ανοίχτηκε και
 	// πατήθηκε αμέσως), δεν στέλνουμε provider_ids καθόλου -- ο server βάζει
 	// τότε όλους όσους έχει ο δημιουργός, το ίδιο προεπιλεγμένο αποτέλεσμα.

@@ -101,6 +101,12 @@ final class TeamController implements Controller
                         'type'              => 'string',
                         'sanitize_callback' => 'sanitize_text_field',
                     ],
+                    // (474) «Κάτω από»: μόνο ο διαχειριστής, ένας ενεργός
+                    // Συνεργάτης. 0 = στην ομάδα αυτού που τον φτιάχνει.
+                    'manager_id' => [
+                        'type'    => 'integer',
+                        'default' => 0,
+                    ],
                 ],
             ],
         ]);
@@ -205,6 +211,8 @@ final class TeamController implements Controller
             'members'    => $out,
             'can_manage' => current_user_can(Capability::MANAGE_TEAM),
             'can_company' => current_user_can('manage_options'),
+            // (474) «Κάτω από» στη φόρμα νέου πωλητή: μόνο ο διαχειριστής.
+            'managers'   => current_user_can('manage_options') ? $this->team->activeWithRole(Roles::PARTNER) : [],
             'roles'      => array_map(static fn (array $r): string => $r['label'], $roles),
         ], 200);
     }
@@ -298,6 +306,9 @@ final class TeamController implements Controller
         // οθόνη κρύβει το πλακίδιο και την κάρτα «Προμήθεια · ανά σύμβαση».
         $money = current_user_can(Capability::VIEW_COMMISSIONS);
 
+        $managerId = $this->team->managerOf($member);
+        $canMove   = current_user_can('manage_options') && ! user_can($member, 'manage_options') && $role !== '';
+
         return new WP_REST_Response([
             'ok'     => true,
             'member' => [
@@ -311,6 +322,12 @@ final class TeamController implements Controller
                 'is_self'    => $member === $scope->actorId(),
                 // (458) Από την καρτέλα, μόνο ο διαχειριστής· ο ίδιος από το προφίλ.
                 'can_company' => current_user_can('manage_options'),
+                // (474) Σε ποιον ανήκει, και (μόνο ο διαχειριστής) σε ποιους
+                // μπορεί να μετακινηθεί. Ο ίδιος ο διαχειριστής δεν μετακινείται.
+                'manager_id'   => $managerId,
+                'manager_name' => $this->nameOf($managerId),
+                'managers'     => $canMove ? $this->team->activeWithRole(Roles::PARTNER) : [],
+                'can_move'     => $canMove,
                 'joined'     => $user->user_registered,
                 'photo_url'  => ProfilePhoto::url($member),
             ],
@@ -498,6 +515,12 @@ final class TeamController implements Controller
         // Πριν φτιαχτεί ο λογαριασμός: μια άρνηση εδώ δεν πρέπει να αφήνει πίσω
         // της χρήστη χωρίς παρόχους.
         $scope     = $this->scopes->forCurrentUser();
+        $manager   = $this->managerFor((int) $request['manager_id'], $scope->actorId());
+
+        if ($manager instanceof WP_REST_Response) {
+            return $manager;
+        }
+
         $editable  = $this->providerAccess->editableBy($scope);
         $requested = $request->has_param('provider_ids')
             ? array_map('intval', (array) $request['provider_ids'])
@@ -539,7 +562,7 @@ final class TeamController implements Controller
             return new WP_REST_Response(['ok' => false, 'error' => $userId->get_error_message()], 400);
         }
 
-        $this->team->attach($userId, $scope->actorId());
+        $this->team->attach($userId, $manager);
         $this->grants->set($userId, $requested);
 
         // (458) Επωνυμία μόνο από διαχειριστή· από άλλον αγνοείται σιωπηλά
@@ -558,6 +581,28 @@ final class TeamController implements Controller
             'username' => $username,
             'invited'  => $invited,
         ], 200);
+    }
+
+    /**
+     * (474) Σε ποιον μπαίνει ο νέος πωλητής. Χωρίς επιλογή, στην ομάδα αυτού
+     * που τον φτιάχνει (όπως πάντα). Άλλον προϊστάμενο διαλέγει μόνο ο
+     * διαχειριστής, και μόνο έναν ενεργό Συνεργάτη.
+     */
+    private function managerFor(int $requested, int $actor): int|WP_REST_Response
+    {
+        if ($requested <= 0 || $requested === $actor) {
+            return $actor;
+        }
+
+        if (! current_user_can('manage_options')) {
+            return new WP_REST_Response(['ok' => false, 'error' => 'Μόνο ο διαχειριστής διαλέγει Συνεργάτη.'], 403);
+        }
+
+        if (! in_array($requested, array_column($this->team->activeWithRole(Roles::PARTNER), 'id'), true)) {
+            return new WP_REST_Response(['ok' => false, 'error' => 'Μπαίνει μόνο κάτω από ενεργό Συνεργάτη.'], 422);
+        }
+
+        return $requested;
     }
 
     public function update(WP_REST_Request $request): WP_REST_Response
@@ -714,6 +759,13 @@ final class TeamController implements Controller
                 $partners
             ),
         ], 200);
+    }
+
+    private function nameOf(int $userId): string
+    {
+        $user = $userId > 0 ? get_userdata($userId) : false;
+
+        return $user instanceof WP_User ? (string) $user->display_name : '';
     }
 
     /** The first CRM role on a user, ignoring WordPress's own. */

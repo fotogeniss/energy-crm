@@ -384,6 +384,7 @@ function renderPartner(view, d, memberId, prov) {
 		'<div class="ecrm-card"><div class="ecrm-step">Στοιχεία</div>' +
 		'<div class="ecrm-kv"><b>' + esc(m.email || '—') + '</b><span>email</span></div>' +
 		(m.can_company ? companyEditHTML(m) : (m.company ? '<div class="ecrm-kv"><b>' + esc(m.company) + '</b><span>επωνυμία</span></div>' : '')) +
+		(m.can_move ? managerEditHTML(m) : '') +
 		'<div class="ecrm-kv"><b>' + esc(m.role_label || '—') + '</b><span>ρόλος</span></div>' +
 		'<div class="ecrm-kv"><b>' + esc(fmtDate(m.joined)) + '</b><span>ένταξη στην ομάδα</span></div>' +
 		'</div>' +
@@ -402,6 +403,40 @@ function companyEditHTML(m) {
 		'<input class="ecrm-input" data-company-input maxlength="120" value="' + esc(m.company || '') + '" placeholder="π.χ. ΑΦΟΙ ΠΑΠΑΔΟΠΟΥΛΟΥ ΟΕ"></label>' +
 		'<button type="button" class="ecrm-btn ecrm-btn--ghost ecrm-btn--sm" data-company-save>Αποθήκευση</button>' +
 	'</div>';
+}
+
+/* (474) Σε ποιον Συνεργάτη ανήκει: τον αλλάζει μόνο ο διαχειριστής. Οι
+ * αιτήσεις και οι προμήθειες μένουν στο μέλος· αλλάζει μόνο η ομάδα. */
+function managerEditHTML(m) {
+	var cur = parseInt(m.manager_id, 10) || 0;
+	var opts = (m.managers || []).filter(function (p) { return p.id !== m.id; }).map(function (p) {
+		return '<option value="' + p.id + '"' + (p.id === cur ? ' selected' : '') + '>' + esc(p.name) + '</option>';
+	}).join('');
+	var known = (m.managers || []).some(function (p) { return p.id === cur; });
+	return '<div class="sig-company" data-manager-wrap>' +
+		'<label class="ecrm-field"><span class="ecrm-field__label">Συνεργάτης</span>' +
+		'<select class="ecrm-input" data-manager-input>' +
+		'<option value="0"' + (known ? '' : ' selected') + '>' + (cur && !known ? esc(m.manager_name || '—') : 'Εμένα (Διαχειριστής)') + '</option>' + opts +
+		'</select></label>' +
+		'<button type="button" class="ecrm-btn ecrm-btn--ghost ecrm-btn--sm" data-manager-save>Μετακίνηση</button>' +
+	'</div>';
+}
+
+function wireManager(view, memberId) {
+	var btn = view.querySelector('[data-manager-save]');
+	var sel = view.querySelector('[data-manager-input]');
+	if (!btn || !sel) return;
+	btn.addEventListener('click', function () {
+		btn.disabled = true;
+		postJson(api('/team/' + memberId + '/manager'), { manager_id: parseInt(sel.value, 10) || 0 })
+			.then(function (res) {
+				var d = res.d;
+				if (!d || !d.ok) { toast((d && d.error) || 'Δεν μετακινήθηκε.', false); return; }
+				toast(d.moved ? 'Μετακινήθηκε κάτω από ' + (d.manager_name || '—') + '.' : 'Ανήκει ήδη εκεί.');
+			})
+			.catch(function () { toast('Σφάλμα δικτύου.', false); })
+			.finally(function () { btn.disabled = false; });
+	});
 }
 
 function wireCompany(view, memberId) {
@@ -433,6 +468,7 @@ function wirePartner(view, memberId, name, prov) {
 	wireProvidersCard(view, memberId, name, prov);
 	wireVisibility(view, memberId, name, prov);
 	wireCompany(view, memberId);
+	wireManager(view, memberId);
 }
 
 // ---------------------------------------------------------------------
@@ -520,7 +556,7 @@ function sigPartnerHTML(d, prov) {
 				sigFact('Ρόλος', m.role_label) + sigFact('Στην ομάδα από', m.joined ? fmtDate(m.joined) : '') +
 				'<div class="sig-fact is-wide' + (m.email ? '' : ' is-empty') + '"><small>Email</small><b>' + esc(m.email || '—') + '</b></div>' +
 				(m.can_company ? '' : (m.company ? '<div class="sig-fact is-wide"><small>Επωνυμία</small><b>' + esc(m.company) + '</b></div>' : '')) +
-			'</div>' + (m.can_company ? companyEditHTML(m) : '') + '</section>' +
+			'</div>' + (m.can_company ? companyEditHTML(m) : '') + (m.can_move ? managerEditHTML(m) : '') + '</section>' +
 			providersCard(prov) +
 			'<section class="ecrm-card sig-dcard"><h3 class="sig-ch">Κάτω δίκτυο <b>' + esc(String(down.length)) + '</b></h3>' + downList + '</section>' +
 		'</aside></div>' +

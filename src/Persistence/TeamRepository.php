@@ -186,6 +186,34 @@ final class TeamRepository
         return $chain;
     }
 
+    /**
+     * (474) Ενεργοί χρήστες ενός ρόλου, με το όνομά τους: οι Συνεργάτες του
+     * «Κάτω από…» (νέος πωλητής, μετακίνηση, «Χωρίς ομάδα»).
+     *
+     * @return list<array{id: int, name: string}>
+     */
+    public function activeWithRole(string $role): array
+    {
+        $out = [];
+
+        /** @var list<WP_User> $users */
+        $users = get_users(['role' => $role, 'orderby' => 'display_name']);
+
+        foreach ($users as $user) {
+            if (! $this->isDisabled((int) $user->ID)) {
+                $out[] = ['id' => (int) $user->ID, 'name' => (string) $user->display_name];
+            }
+        }
+
+        return $out;
+    }
+
+    /** (474) Ο άμεσος προϊστάμενος, ή 0. */
+    public function managerOf(int $userId): int
+    {
+        return max(0, (int) get_user_meta($userId, self::PARENT_META, true));
+    }
+
     public function attach(int $userId, int $managerId): void
     {
         update_user_meta($userId, self::PARENT_META, $managerId);
