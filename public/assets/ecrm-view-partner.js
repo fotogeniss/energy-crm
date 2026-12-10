@@ -25,7 +25,7 @@
  * «Πάροχοι» είναι η ίδια (providersCard), με την ίδια καλωδίωση.
  */
 
-import { api, checkedProviderIds, esc, fetch, H, markSubViewOpen, postJson, providerChipsHtml, providerMark, toast, viewEl, wireProviderChips } from '@energy-crm/util';
+import { api, banner, checkedProviderIds, esc, failureText, fetch, H, markSubViewOpen, postJson, providerChipsHtml, providerMark, toast, viewEl, wireProviderChips } from '@energy-crm/util';
 import { fmtDate, initials, tint } from '@energy-crm/format';
 import { go, openDetail } from '@energy-crm/navigate';
 
@@ -439,6 +439,82 @@ function wireManager(view, memberId) {
 	});
 }
 
+/* (476) «Κάτω δίκτυο» συνεργάτη, μόνο για τον διαχειριστή: βάζει από κάτω
+ * του έναν υπάρχοντα πωλητή ή φτιάχνει νέο κατευθείαν κάτω από αυτόν. */
+function belowToolsHTML(sellers) {
+	var opts = sellers.map(function (s) {
+		return '<option value="' + s.id + '">' + esc(s.name) + (s.manager_name ? ' · τώρα: ' + esc(s.manager_name) : ' · χωρίς ομάδα') + '</option>';
+	}).join('');
+	return '<div class="sig-below">' +
+		'<div class="sig-below__btns">' +
+			'<button type="button" class="ecrm-btn ecrm-btn--ghost ecrm-btn--sm" data-below-toggle="add">+ Προσθήκη πωλητή</button>' +
+			'<button type="button" class="ecrm-btn ecrm-btn--ghost ecrm-btn--sm" data-below-toggle="new">+ Νέος πωλητής</button>' +
+		'</div>' +
+		'<div class="sig-below__pane" data-below-pane="add" hidden>' +
+			(sellers.length
+				? '<label class="ecrm-field"><span class="ecrm-field__label">Πωλητής</span><select class="ecrm-input" data-below-seller>' + opts + '</select></label>' +
+					'<button type="button" class="ecrm-btn ecrm-btn--primary ecrm-btn--sm" data-below-add>Προσθήκη</button>' +
+					'<p class="ecrm-hint">Οι αιτήσεις και οι προμήθειές του μένουν δικές του.</p>'
+				: '<p class="ecrm-hint">Δεν υπάρχει άλλος ενεργός πωλητής.</p>') +
+		'</div>' +
+		'<div class="sig-below__pane" data-below-pane="new" hidden>' +
+			'<label class="ecrm-field"><span class="ecrm-field__label">Ονοματεπώνυμο</span><input class="ecrm-input" data-below-f="name"></label>' +
+			'<label class="ecrm-field"><span class="ecrm-field__label">Email</span><input class="ecrm-input" type="email" data-below-f="email"></label>' +
+			'<label class="ecrm-field"><span class="ecrm-field__label">Επωνυμία <small>(προαιρετικό)</small></span><input class="ecrm-input" data-below-f="company" maxlength="120"></label>' +
+			'<button type="button" class="ecrm-btn ecrm-btn--primary ecrm-btn--sm" data-below-new>Δημιουργία πωλητή</button>' +
+			'<p class="ecrm-hint">Θα βλέπει όσους παρόχους έχει ο συνεργάτης. Θα του σταλεί email για να ορίσει κωδικό.</p>' +
+			'<div class="ecrm-ai-status" data-below-msg></div>' +
+		'</div>' +
+	'</div>';
+}
+
+function wireBelow(view, memberId) {
+	view.querySelectorAll('[data-below-toggle]').forEach(function (b) {
+		b.addEventListener('click', function () {
+			var which = b.getAttribute('data-below-toggle');
+			view.querySelectorAll('[data-below-pane]').forEach(function (p) {
+				p.hidden = p.getAttribute('data-below-pane') !== which ? true : !p.hidden;
+			});
+		});
+	});
+
+	var add = view.querySelector('[data-below-add]');
+	var sel = view.querySelector('[data-below-seller]');
+	if (add && sel) add.addEventListener('click', function () {
+		add.disabled = true;
+		postJson(api('/team/' + sel.value + '/manager'), { manager_id: memberId })
+			.then(function (res) {
+				var d = res.d;
+				if (!d || !d.ok) { toast((d && d.error) || 'Δεν προστέθηκε.', false); add.disabled = false; return; }
+				toast('Μπήκε κάτω από ' + (d.manager_name || 'τον συνεργάτη') + '.');
+				loadPartner(memberId);
+			})
+			.catch(function () { toast('Σφάλμα δικτύου.', false); add.disabled = false; });
+	});
+
+	var mk = view.querySelector('[data-below-new]');
+	if (mk) mk.addEventListener('click', function () {
+		var get = function (f) { var el = view.querySelector('[data-below-f="' + f + '"]'); return el ? el.value.trim() : ''; };
+		var out = view.querySelector('[data-below-msg]');
+		var payload = { name: get('name'), email: get('email'), role: 'ecrm_seller', manager_id: memberId };
+		if (get('company')) payload.company = get('company');
+		if (!payload.name || !payload.email) { banner(out, 'Συμπλήρωσε όνομα και email.', false); return; }
+		var label = mk.textContent;
+		mk.disabled = true; mk.textContent = 'Δημιουργία…';
+		postJson(api('/team'), payload)
+			.then(function (res) {
+				var d = res.d;
+				if (!d || !d.ok) { banner(out, failureText(res), false); return; }
+				toast(d.invited
+					? 'Δημιουργήθηκε ο/η ' + payload.name + '. Στάλθηκε email πρόσκλησης.'
+					: 'Δημιουργήθηκε ο λογαριασμός ' + d.username + ', αλλά το email ΔΕΝ στάλθηκε: πείτε του να πατήσει «Ξέχασα τον κωδικό».', !!d.invited);
+				loadPartner(memberId);
+			})
+			.catch(function () { banner(out, 'Σφάλμα δικτύου -- δεν έφτασε στον server. Ξαναδοκίμασε.', false); })
+			.finally(function () { mk.disabled = false; mk.textContent = label; });
+	});
+}
+
 function wireCompany(view, memberId) {
 	var btn = view.querySelector('[data-company-save]');
 	var input = view.querySelector('[data-company-input]');
@@ -469,6 +545,7 @@ function wirePartner(view, memberId, name, prov) {
 	wireVisibility(view, memberId, name, prov);
 	wireCompany(view, memberId);
 	wireManager(view, memberId);
+	wireBelow(view, memberId);
 }
 
 // ---------------------------------------------------------------------
@@ -558,7 +635,8 @@ function sigPartnerHTML(d, prov) {
 				(m.can_company ? '' : (m.company ? '<div class="sig-fact is-wide"><small>Επωνυμία</small><b>' + esc(m.company) + '</b></div>' : '')) +
 			'</div>' + (m.can_company ? companyEditHTML(m) : '') + (m.can_move ? managerEditHTML(m) : '') + '</section>' +
 			providersCard(prov) +
-			'<section class="ecrm-card sig-dcard"><h3 class="sig-ch">Κάτω δίκτυο <b>' + esc(String(down.length)) + '</b></h3>' + downList + '</section>' +
+			'<section class="ecrm-card sig-dcard"><h3 class="sig-ch">Κάτω δίκτυο <b>' + esc(String(down.length)) + '</b></h3>' + downList +
+				(m.can_add_below ? belowToolsHTML(d.available_sellers || []) : '') + '</section>' +
 		'</aside></div>' +
 	'</div>';
 }

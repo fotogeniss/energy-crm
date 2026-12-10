@@ -3266,3 +3266,10 @@
 	.ecrm-app[data-ui="signature"] .sig-vfacts { width: 100%; }
 	.ecrm-app[data-ui="signature"] .sig-vfacts > div { flex: 1; min-width: 0; }
 }
+
+/* (476) «Κάτω δίκτυο» συνεργάτη: προσθήκη υπάρχοντος / νέου πωλητή (διαχειριστής). */
+.ecrm-app[data-ui="signature"] .sig-below { margin-top: 14px; display: grid; gap: 10px; }
+.ecrm-app[data-ui="signature"] .sig-below__btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.ecrm-app[data-ui="signature"] .sig-below__pane { display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: var(--sig-solid); border: 1px solid var(--sig-hair); }
+.ecrm-app[data-ui="signature"] .sig-below__pane[hidden] { display: none; }
+.ecrm-app[data-ui="signature"] .sig-below__pane .ecrm-btn { justify-self: start; }

@@ -8,7 +8,7 @@ export function loadNetwork(flash) {
 	var view = viewEl('network');
 	fetch(api('/network'), { headers: H() })
 		.then(function (r) { return r.json(); })
-		.then(function (d) { renderNetwork(view, (d && d.partners) || [], flash, !!(d && d.can_company)); })
+		.then(function (d) { renderNetwork(view, (d && d.partners) || [], flash, !!(d && d.can_company), (d && d.managers) || []); })
 		.catch(function () { view.innerHTML = '<div class="ecrm-card"><div class="ecrm-empty">Σφάλμα φόρτωσης.</div></div>'; });
 }
 function networkIcon() {
@@ -65,7 +65,7 @@ function sigNetworkHTML(partners, flash) {
 		'</div>';
 }
 
-function renderNetwork(view, partners, flash, canCompany) {
+function renderNetwork(view, partners, flash, canCompany, managers) {
 	var head =
 		'<header class="ecrm-head ecrm-head--row"><div class="ecrm-titlewrap"><span class="ecrm-pageicon">' + networkIcon() + '</span>' +
 		'<div><h2 class="ecrm-title">Συνεργάτες</h2><p class="ecrm-sub">Οι υποσυνεργάτες σου. Πάτα σε έναν για να δεις τα στατιστικά του.</p></div></div>' +
@@ -98,6 +98,11 @@ function renderNetwork(view, partners, flash, canCompany) {
 		'<label class="ecrm-field"><span class="ecrm-field__label">Email</span><input class="ecrm-input" type="email" data-nf="email"></label>' +
 		// (458) Επωνυμία: μόνο ο διαχειριστής τη γράφει (απόφαση 29/11).
 		(canCompany ? '<label class="ecrm-field"><span class="ecrm-field__label">Επωνυμία <small>(προαιρετικό)</small></span><input class="ecrm-input" data-nf="company" maxlength="120"></label>' : '') +
+		// (476) «Κάτω από»: μόνο ο διαχειριστής (ο server στέλνει managers μόνο σε αυτόν).
+		(managers && managers.length ? '<label class="ecrm-field"><span class="ecrm-field__label">Κάτω από</span><select class="ecrm-input" data-nf="manager_id">' +
+			'<option value="">Εμένα (Διαχειριστής)</option>' +
+			managers.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + ' (Συνεργάτης)</option>'; }).join('') +
+			'</select></label>' : '') +
 		'</div>' +
 		// Ίδιο σημείο με το ecrm-view-team.js «Νέο μέλος»: παρόχοι που θα
 		// βλέπει, φορτώνεται με το πρώτο άνοιγμα (279).
@@ -177,6 +182,7 @@ function renderNetwork(view, partners, flash, canCompany) {
 		var out = view.querySelector('[data-invite-msg]');
 		var payload = { name: get('name'), email: get('email'), role: 'ecrm_partner' };
 		if (get('company')) payload.company = get('company');
+		if (get('manager_id')) payload.manager_id = parseInt(get('manager_id'), 10);
 		if (!payload.name || !payload.email) { banner(out, 'Συμπλήρωσε όνομα και email.', false); return; }
 		var chipsWrap = view.querySelector('[data-invitewrap]');
 		if (chipsWrap && chipsWrap.querySelector('[data-newprov-chips] [data-pchip]')) {

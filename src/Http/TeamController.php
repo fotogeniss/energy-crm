@@ -308,6 +308,7 @@ final class TeamController implements Controller
 
         $managerId = $this->team->managerOf($member);
         $canMove   = current_user_can('manage_options') && ! user_can($member, 'manage_options') && $role !== '';
+        $canAddBelow = current_user_can('manage_options') && $role === Roles::PARTNER;
 
         return new WP_REST_Response([
             'ok'     => true,
@@ -328,6 +329,9 @@ final class TeamController implements Controller
                 'manager_name' => $this->nameOf($managerId),
                 'managers'     => $canMove ? $this->team->activeWithRole(Roles::PARTNER) : [],
                 'can_move'     => $canMove,
+                // (476) «Κάτω δίκτυο» συνεργάτη: προσθήκη υπάρχοντος ή νέου
+                // πωλητή από κάτω του. Μόνο ο διαχειριστής.
+                'can_add_below' => $canAddBelow,
                 'joined'     => $user->user_registered,
                 'photo_url'  => ProfilePhoto::url($member),
             ],
@@ -340,6 +344,7 @@ final class TeamController implements Controller
             'recent'          => $this->recent($scope, $member),
             'commission_rows' => $money ? $this->commissionRows($scope, $member) : null,
             'downline'        => $this->downline($member),
+            'available_sellers' => $canAddBelow ? $this->sellersNotUnder($member) : [],
             'statuses'        => ContractStatus::labels(),
         ], 200);
     }
@@ -747,6 +752,8 @@ final class TeamController implements Controller
         return new WP_REST_Response([
             'ok'          => true,
             'can_company' => current_user_can('manage_options'),
+            // (476) «Κάτω από» στο «Νέος υποσυνεργάτης»: μόνο ο διαχειριστής.
+            'managers'    => current_user_can('manage_options') ? $this->team->activeWithRole(Roles::PARTNER) : [],
             'partners'    => array_map(
                 fn (WP_User $user): array => [
                     'id'        => (int) $user->ID,
@@ -759,6 +766,29 @@ final class TeamController implements Controller
                 $partners
             ),
         ], 200);
+    }
+
+    /**
+     * (476) Οι ενεργοί πωλητές που δεν είναι ήδη κάτω από αυτόν, με τον
+     * σημερινό τους Συνεργάτη, για το «Προσθήκη πωλητή».
+     *
+     * @return list<array{id: int, name: string, manager_name: string}>
+     */
+    private function sellersNotUnder(int $partner): array
+    {
+        $out = [];
+
+        foreach ($this->team->activeWithRole(Roles::SELLER) as $seller) {
+            $manager = $this->team->managerOf($seller['id']);
+
+            if ($manager === $partner || user_can($seller['id'], 'manage_options')) {
+                continue;
+            }
+
+            $out[] = $seller + ['manager_name' => $this->nameOf($manager)];
+        }
+
+        return $out;
     }
 
     private function nameOf(int $userId): string

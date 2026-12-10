@@ -138,6 +138,51 @@ final class SellerUnderPartnerTest extends IntegrationTestCase
         self::assertSame([], rest_do_request(new WP_REST_Request('GET', '/ecrm/v1/team'))->get_data()['managers']);
     }
 
+    /** (476) «Κάτω δίκτυο»: ποιοι πωλητές προσφέρονται, και ο νέος συνεργάτης κάτω από συνεργάτη. */
+    public function testThePartnerCardOffersTheSellersNotAlreadyBelowHim(): void
+    {
+        $admin    = $this->administrator();
+        $partner  = $this->makeCrmUser(Roles::PARTNER);
+        $other    = $this->makeCrmUser(Roles::PARTNER);
+        $mine     = $this->makeCrmUser(Roles::SELLER);
+        $elsewhere = $this->makeCrmUser(Roles::SELLER);
+        $off      = $this->makeCrmUser(Roles::SELLER);
+        update_user_meta($mine, TeamRepository::PARENT_META, $partner);
+        update_user_meta($elsewhere, TeamRepository::PARENT_META, $other);
+        update_user_meta($off, TeamRepository::DISABLED_META, '1');
+        $this->silenceMail();
+
+        wp_set_current_user($admin);
+        $card    = rest_do_request(new WP_REST_Request('GET', '/ecrm/v1/team/' . $partner))->get_data();
+        $offered = array_column($card['available_sellers'], 'id');
+
+        self::assertTrue($card['member']['can_add_below']);
+        self::assertContains($elsewhere, $offered);
+        self::assertNotContains($mine, $offered, 'Είναι ήδη από κάτω του.');
+        self::assertNotContains($off, $offered, 'Ανενεργός.');
+
+        $seller = rest_do_request(new WP_REST_Request('GET', '/ecrm/v1/team/' . $elsewhere))->get_data();
+        self::assertFalse($seller['member']['can_add_below'], 'Μόνο σε καρτέλα Συνεργάτη.');
+
+        $request = new WP_REST_Request('POST', '/ecrm/v1/team');
+        $request->set_body_params([
+            'name' => 'Νέος Συνεργάτης', 'email' => 'new-partner-476@example.test',
+            'role' => Roles::PARTNER, 'manager_id' => $partner,
+        ]);
+        $made = rest_do_request($request);
+        self::assertSame(200, $made->get_status());
+        self::assertSame($partner, $this->parentOf((int) $made->get_data()['id']));
+
+        $network = rest_do_request(new WP_REST_Request('GET', '/ecrm/v1/network'))->get_data();
+        self::assertContains($partner, array_column($network['managers'], 'id'));
+
+        wp_set_current_user($partner);
+        $own = rest_do_request(new WP_REST_Request('GET', '/ecrm/v1/team/' . $partner))->get_data();
+        self::assertFalse($own['member']['can_add_below']);
+        self::assertSame([], $own['available_sellers']);
+        self::assertSame([], rest_do_request(new WP_REST_Request('GET', '/ecrm/v1/network'))->get_data()['managers']);
+    }
+
     private function create(string $email, int $managerId): WP_REST_Response
     {
         $request = new WP_REST_Request('POST', '/ecrm/v1/team');
