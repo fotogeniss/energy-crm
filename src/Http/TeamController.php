@@ -25,6 +25,7 @@ use ECRM_Notifications;
 use EnergyCRM\Domain\Commission\CommissionAmount;
 use EnergyCRM\Domain\Contract\ContractStatus;
 use EnergyCRM\Domain\Profile\CompanyEditor;
+use EnergyCRM\Domain\Security\PasswordPolicy;
 use EnergyCRM\Infrastructure\ProfilePhoto;
 use EnergyCRM\Infrastructure\TeamInvite;
 use EnergyCRM\Infrastructure\UserProfile;
@@ -106,6 +107,13 @@ final class TeamController implements Controller
                     'manager_id' => [
                         'type'    => 'integer',
                         'default' => 0,
+                    ],
+                    // (480) Προαιρετικός κωδικός από αυτόν που φτιάχνει το
+                    // μέλος: τότε δεν φεύγει email πρόσκλησης. Χωρίς sanitize·
+                    // ένας κωδικός ελέγχεται όπως είναι (PasswordPolicy).
+                    'password' => [
+                        'type'    => 'string',
+                        'default' => '',
                     ],
                 ],
             ],
@@ -552,7 +560,19 @@ final class TeamController implements Controller
             );
         }
 
-        $password = wp_generate_password(20, true);
+        // (480) Ο κωδικός που έδωσε, ή τυχαίος όπως πριν. Ελέγχεται ΠΡΙΝ
+        // φτιαχτεί ο λογαριασμός (K10): άρνηση = κανένας λογαριασμός.
+        $chosen = (string) $request['password'];
+
+        if ($chosen !== '') {
+            $problem = PasswordPolicy::problem($chosen, [$email, (string) $request['name']]);
+
+            if ($problem !== null) {
+                return new WP_REST_Response(['ok' => false, 'error' => $problem], 422);
+            }
+        }
+
+        $password = $chosen !== '' ? $chosen : wp_generate_password(20, true);
 
         $username = sanitize_user(
             current(explode('@', $email)) . '_' . wp_rand(100, 999),
@@ -582,13 +602,16 @@ final class TeamController implements Controller
             UserProfile::save($userId, ['company' => $company]);
         }
 
-        $invited = $this->invite->send($userId, (string) $request['name']);
+        // (480) Με δικό του κωδικό, ο λογαριασμός είναι έτοιμος: ο κωδικός
+        // δίνεται στο μέλος από αυτόν που τον έφτιαξε, χωρίς email.
+        $invited = $chosen === '' && $this->invite->send($userId, (string) $request['name']);
 
         return new WP_REST_Response([
             'ok'       => true,
             'id'       => $userId,
             'username' => $username,
             'invited'  => $invited,
+            'password_set' => $chosen !== '',
         ], 200);
     }
 

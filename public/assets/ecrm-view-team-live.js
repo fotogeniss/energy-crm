@@ -148,6 +148,20 @@ function renderTeamLive(view, d) {
 var I_PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 var I_INFO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>';
 var I_CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+var I_EYE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+var I_SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/></svg>';
+var I_COPY = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg>';
+
+/* (480) Ισχυρός κωδικός 14 χαρακτήρων, χωρίς χαρακτήρες που μπερδεύονται
+ * (0/O, 1/l/I) όταν τον υπαγορεύει κανείς. Από τον browser (crypto), όχι Math.random. */
+function suggestPassword() {
+	var set = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%*?';
+	var bytes = new Uint32Array(14);
+	window.crypto.getRandomValues(bytes);
+	var out = '';
+	for (var i = 0; i < bytes.length; i++) { out += set.charAt(bytes[i] % set.length); }
+	return out;
+}
 
 function newMemberHTML(team, prov) {
 	var managers = (team && team.managers) || [];
@@ -158,7 +172,7 @@ function newMemberHTML(team, prov) {
 			providerMark(p.name, p.logo) + '<span>' + esc(p.name) + '</span><i class="sig-sw" aria-hidden="true"></i></button>';
 	}).join('');
 	return '<section class="ecrm-card sig-tlnew" data-tlnew>' +
-		'<div class="sig-tlnew__top"><div><h3>Νέο μέλος</h3><p>Θα του σταλεί email για να ορίσει κωδικό.</p></div>' +
+		'<div class="sig-tlnew__top"><div><h3>Νέο μέλος</h3><p data-tlnew-sub>Θα του σταλεί email για να ορίσει κωδικό.</p></div>' +
 			'<button type="button" class="sig-tlnew__x" data-tlnew-close aria-label="Κλείσιμο">' + I_CLOSE + '</button></div>' +
 		'<div class="sig-tlnew__role" role="radiogroup" aria-label="Ρόλος">' +
 			'<button type="button" class="is-on" role="radio" aria-checked="true" data-tlnew-role="ecrm_partner"><b>Συνεργάτης</b><small>Έχει δική του ομάδα</small></button>' +
@@ -171,6 +185,10 @@ function newMemberHTML(team, prov) {
 			(isAdmin ? '<label><span class="sig-edit__l">Κάτω από</span><select class="sig-edit__in" data-tlnew-f="manager_id"><option value="">Εμένα (Διαχειριστής)</option>' +
 				managers.map(function (m) { return '<option value="' + parseInt(m.id, 10) + '">' + esc(m.name) + ' (Συνεργάτης)</option>'; }).join('') +
 				'</select></label>' : '') +
+			'<label class="sig-tlnew__pw"><span class="sig-edit__l">Κωδικός <small>(προαιρετικό)</small></span>' +
+				'<span class="sig-tlnew__pwrow"><input class="sig-edit__in" type="password" data-tlnew-f="password" autocomplete="new-password" placeholder="Κενό = email με σύνδεσμο">' +
+				'<button type="button" class="sig-tlnew__ic" data-tlnew-eye aria-label="Εμφάνιση κωδικού" aria-pressed="false">' + I_EYE + '</button>' +
+				'<button type="button" class="sig-tlnew__sug" data-tlnew-suggest>' + I_SPARK + 'Πρόταση</button></span></label>' +
 		'</div>' +
 		(providers.length
 			? '<div class="sig-provs__top sig-tlnew__ph"><span class="sig-edit__l">Πάροχοι που θα βλέπει · <b data-tlnew-count>' + providers.length + ' από ' + providers.length + '</b></span>' +
@@ -178,6 +196,7 @@ function newMemberHTML(team, prov) {
 				'<div class="sig-provs__grid sig-tlnew__provs">' + chips + '</div>'
 			: '') +
 		'<p class="sig-edit__note">' + I_INFO + '<span data-tlnew-hint>Ο συνεργάτης βλέπει μόνο όσους παρόχους έχει κι αυτός από πάνω του.</span></p>' +
+		'<p class="sig-edit__note" data-tlnew-pwnote hidden>' + I_INFO + '<span>Με κωδικό δεν στέλνεται email· τον δίνετε εσείς στο μέλος. Τουλάχιστον 10 χαρακτήρες.</span></p>' +
 		'<div class="ecrm-ai-status" data-tlnew-msg></div>' +
 		'<div class="sig-edit__acts"><button type="button" class="sig-edit__no" data-tlnew-close>Άκυρο</button>' +
 			'<button type="button" class="sig-edit__ok" data-tlnew-save>Δημιουργία συνεργάτη</button></div>' +
@@ -241,6 +260,30 @@ function wireForm(card, close) {
 		});
 	});
 	chips.forEach(function (c) { c.addEventListener('click', function () { c.classList.toggle('is-on'); refresh(); }); });
+
+	// (480) Κωδικός: εμφάνιση, πρόταση, και η σημείωση «χωρίς email».
+	var pw = card.querySelector('[data-tlnew-f="password"]');
+	var eye = card.querySelector('[data-tlnew-eye]');
+	var pwNote = card.querySelector('[data-tlnew-pwnote]');
+	var sub = card.querySelector('[data-tlnew-sub]');
+	var syncPw = function () {
+		pwNote.hidden = pw.value === '';
+		sub.textContent = pw.value === '' ? 'Θα του σταλεί email για να ορίσει κωδικό.' : 'Με τον κωδικό που ορίζετε· χωρίς email.';
+	};
+	pw.addEventListener('input', syncPw);
+	eye.addEventListener('click', function () {
+		var show = pw.type === 'password';
+		pw.type = show ? 'text' : 'password';
+		eye.setAttribute('aria-pressed', show ? 'true' : 'false');
+		eye.classList.toggle('is-on', show);
+	});
+	card.querySelector('[data-tlnew-suggest]').addEventListener('click', function () {
+		pw.value = suggestPassword();
+		pw.type = 'text';
+		eye.setAttribute('aria-pressed', 'true');
+		eye.classList.add('is-on');
+		syncPw();
+	});
 	var all = card.querySelector('[data-tlnew-all]');
 	var none = card.querySelector('[data-tlnew-none]');
 	if (all) all.addEventListener('click', function () { chips.forEach(function (c) { c.classList.add('is-on'); }); refresh(); });
@@ -252,6 +295,8 @@ function wireForm(card, close) {
 		var payload = { name: get('name'), email: get('email'), role: role };
 		if (get('company')) payload.company = get('company');
 		if (get('manager_id')) payload.manager_id = parseInt(get('manager_id'), 10);
+		var chosen = pw.value;
+		if (chosen !== '') payload.password = chosen;
 		if (!payload.name || !payload.email) { banner(out, 'Συμπλήρωσε όνομα και email.', false); return; }
 		if (chips.length) {
 			payload.provider_ids = checkedProviderIds(card);
@@ -263,6 +308,7 @@ function wireForm(card, close) {
 			.then(function (res) {
 				var d = res.d;
 				if (!d || !d.ok) { banner(out, failureText(res), false); return; }
+				if (d.password_set) { showCredentials(card, payload.name, d.username, chosen, close); return; }
 				toast(d.invited
 					? 'Δημιουργήθηκε ο/η ' + payload.name + '. Στάλθηκε email πρόσκλησης.'
 					: 'Δημιουργήθηκε ο λογαριασμός ' + d.username + ', αλλά το email ΔΕΝ στάλθηκε: πείτε του να πατήσει «Ξέχασα τον κωδικό».', !!d.invited);
@@ -272,5 +318,29 @@ function wireForm(card, close) {
 			.catch(function () { banner(out, 'Σφάλμα δικτύου -- δεν έφτασε στον server. Ξαναδοκίμασε.', false); })
 			.finally(function () { save.disabled = false; save.textContent = label; });
 	});
+}
+
+/* (480) Με δικό του κωδικό: η κάρτα δείχνει username και κωδικό με αντιγραφή,
+ * ώστε να τα δώσετε στο μέλος. Ο κωδικός δεν ξαναφαίνεται πουθενά μετά. */
+function showCredentials(card, name, username, password, close) {
+	card.innerHTML = '<section class="ecrm-card sig-tlnew">' +
+		'<div class="sig-tlnew__top"><div><h3>Ο λογαριασμός είναι έτοιμος</h3><p>' + esc(name) + ' · δώστε του τα στοιχεία σύνδεσης. Δεν στάλθηκε email.</p></div></div>' +
+		'<div class="sig-tlnew__creds">' +
+			'<div><small>Username</small><b data-cred>' + esc(username) + '</b><button type="button" class="sig-tlnew__ic" data-copy aria-label="Αντιγραφή username">' + I_COPY + '</button></div>' +
+			'<div><small>Κωδικός</small><b data-cred>' + esc(password) + '</b><button type="button" class="sig-tlnew__ic" data-copy aria-label="Αντιγραφή κωδικού">' + I_COPY + '</button></div>' +
+		'</div>' +
+		'<p class="sig-edit__note">' + I_INFO + '<span>Ο κωδικός δεν αποθηκεύεται πουθενά ορατός· αν χαθεί, ο ίδιος πατά «Ξέχασα τον κωδικό».</span></p>' +
+		'<div class="sig-edit__acts"><button type="button" class="sig-edit__ok" data-tlnew-done>Τέλος</button></div></section>';
+	card.querySelectorAll('[data-copy]').forEach(function (b) {
+		b.addEventListener('click', function () {
+			var text = b.parentNode.querySelector('[data-cred]').textContent;
+			if (navigator.clipboard && navigator.clipboard.writeText) {
+				navigator.clipboard.writeText(text).then(function () { toast('Αντιγράφηκε.'); }, function () { toast('Δεν αντιγράφηκε· επιλέξτε το με το χέρι.', false); });
+			} else {
+				toast('Δεν αντιγράφηκε· επιλέξτε το με το χέρι.', false);
+			}
+		});
+	});
+	card.querySelector('[data-tlnew-done]').addEventListener('click', function () { close(); loadTeamLive(); });
 }
 

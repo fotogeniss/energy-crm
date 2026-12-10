@@ -187,6 +187,43 @@ final class SellerUnderPartnerTest extends IntegrationTestCase
         self::assertSame([], rest_do_request(new WP_REST_Request('GET', '/ecrm/v1/network'))->get_data()['managers']);
     }
 
+    /** (480) Με κωδικό από αυτόν που το φτιάχνει: έτοιμος λογαριασμός, χωρίς email· αδύναμος = κανένας λογαριασμός. */
+    public function testAChosenPasswordMakesTheAccountReadyWithoutAnInvite(): void
+    {
+        $partner = $this->makeCrmUser(Roles::PARTNER);
+        $mails   = 0;
+        add_filter('pre_wp_mail', static function () use (&$mails): bool {
+            $mails++;
+
+            return true;
+        });
+        wp_set_current_user($partner);
+
+        $weak = new WP_REST_Request('POST', '/ecrm/v1/team');
+        $weak->set_body_params(['name' => 'Αδύναμος', 'email' => 'weak-480@example.test', 'password' => 'short']);
+        self::assertSame(422, rest_do_request($weak)->get_status());
+        self::assertFalse(email_exists('weak-480@example.test'), 'Η άρνηση δεν αφήνει λογαριασμό (K10).');
+
+        $request = new WP_REST_Request('POST', '/ecrm/v1/team');
+        $request->set_body_params([
+            'name' => 'Με Κωδικό', 'email' => 'pw-480@example.test', 'role' => Roles::SELLER,
+            'password' => 'Brx7-kiwi-Lamp9',
+        ]);
+        $made = rest_do_request($request);
+        $data = $made->get_data();
+
+        self::assertSame(200, $made->get_status());
+        self::assertTrue($data['password_set']);
+        self::assertFalse($data['invited']);
+        self::assertSame(0, $mails, 'Με δικό του κωδικό δεν φεύγει πρόσκληση.');
+        self::assertArrayNotHasKey('password', $data, 'Ο κωδικός δεν επιστρέφεται.');
+
+        $user = get_user_by('id', (int) $data['id']);
+        self::assertInstanceOf(WP_User::class, $user);
+        self::assertTrue(wp_check_password('Brx7-kiwi-Lamp9', $user->user_pass, $user->ID));
+        self::assertSame($partner, $this->parentOf((int) $data['id']));
+    }
+
     private function create(string $email, int $managerId): WP_REST_Response
     {
         $request = new WP_REST_Request('POST', '/ecrm/v1/team');

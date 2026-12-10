@@ -3426,3 +3426,21 @@
 	.ecrm-app[data-ui="signature"] .sig-tlnew { padding: 16px; }
 }
 .ecrm-app[data-ui="signature"] .sig-tlnew [data-tlnew-msg]:empty { display: none; }
+/* (480) Κωδικός στο «Νέο μέλος». */
+.ecrm-app[data-ui="signature"] .sig-tlnew__pwrow { display: flex; gap: 8px; align-items: center; }
+.ecrm-app[data-ui="signature"] .sig-tlnew__pwrow .sig-edit__in { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .02em; }
+.ecrm-app[data-ui="signature"] .sig-tlnew__ic { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: 12px; background: var(--sig-fill); color: var(--sig-ink-2); cursor: pointer; }
+.ecrm-app[data-ui="signature"] .sig-tlnew__ic.is-on { background: var(--sig-green-tint); color: var(--sig-green-ink); }
+.ecrm-app[data-ui="signature"] .sig-tlnew__ic svg,
+.ecrm-app[data-ui="signature"] .sig-tlnew__sug svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ecrm-app[data-ui="signature"] .sig-tlnew__sug { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--sig-green-tint); color: var(--sig-green-ink); font: inherit; font-size: var(--fs-13); font-weight: 700; cursor: pointer; }
+.ecrm-app[data-ui="signature"] .sig-tlnew__sug:hover { background: var(--sig-green); color: var(--sig-on-btn); }
+.ecrm-app[data-ui="signature"] .sig-tlnew__creds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ecrm-app[data-ui="signature"] .sig-tlnew__creds > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 10px; padding: 12px 12px 12px 16px; border-radius: 16px; background: var(--sig-solid); box-shadow: 0 0 0 1.5px var(--sig-green); }
+.ecrm-app[data-ui="signature"] .sig-tlnew__creds small { grid-column: 1; font-size: var(--fs-12); color: var(--sig-ink-3); }
+.ecrm-app[data-ui="signature"] .sig-tlnew__creds b { grid-column: 1; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--fs-16); color: var(--sig-ink); overflow-wrap: anywhere; user-select: all; }
+.ecrm-app[data-ui="signature"] .sig-tlnew__creds .sig-tlnew__ic { grid-column: 2; grid-row: 1 / span 2; }
+@media (max-width: 640px) {
+	.ecrm-app[data-ui="signature"] .sig-tlnew__creds { grid-template-columns: 1fr; }
+	.ecrm-app[data-ui="signature"] .sig-tlnew__sug span { display: none; }
+}
