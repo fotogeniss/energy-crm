@@ -461,12 +461,16 @@ final class TeamController implements Controller
         $counts    = $this->team->contractCounts($ids);
         $companies = UserProfile::companies($ids);
 
+        $roles = Roles::matrix();
+
         return array_map(
-            static fn (WP_User $u): array => [
-                'id'        => (int) $u->ID,
-                'name'      => $u->display_name,
-                'company'   => $companies[(int) $u->ID] ?? '',
-                'contracts' => $counts[(int) $u->ID] ?? 0,
+            fn (WP_User $u): array => [
+                'id'         => (int) $u->ID,
+                'name'       => $u->display_name,
+                'company'    => $companies[(int) $u->ID] ?? '',
+                'contracts'  => $counts[(int) $u->ID] ?? 0,
+                // (477) Ο ρόλος δίπλα στο όνομα, στο «Κάτω δίκτυο».
+                'role_label' => $roles[$this->crmRoleOf($u)]['label'] ?? '',
             ],
             $children
         );

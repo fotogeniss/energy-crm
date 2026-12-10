@@ -439,33 +439,222 @@ function wireManager(view, memberId) {
 	});
 }
 
-/* (476) «Κάτω δίκτυο» συνεργάτη, μόνο για τον διαχειριστή: βάζει από κάτω
+/* (477) Αναζήτηση χωρίς τόνους και κεφαλαία: «σταμελου» βρίσκει «Σταμέλου». */
+function fold(t) {
+	return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+function wireSearch(input, rows) {
+	if (!input) return;
+	input.addEventListener('input', function () {
+		var q = fold(input.value.trim());
+		rows.forEach(function (r) { r.hidden = q !== '' && fold(r.getAttribute('data-find')).indexOf(q) === -1; });
+	});
+}
+
+/* (477) Σταθερά εικονίδια (όχι κείμενο χρήστη). */
+var I_BUILDING = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8l8-4 8 4v12"/><path d="M9 20v-6h6v6"/></svg>';
+var I_PERSON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.5 4-5 7-5s5.8 1.5 7 5"/></svg>';
+var I_SEARCH = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+var I_INFO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>';
+var I_TEAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.9-3 3-4.5 5.5-4.5s4.6 1.5 5.5 4.5"/><path d="M17 8v6M14 11h6"/></svg>';
+var I_MOVE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.9-3 3-4.5 5.5-4.5s4.6 1.5 5.5 4.5"/><path d="M16 11l2 2 4-4"/></svg>';
+var I_PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+
+function sigAv(name, cls) {
+	return '<span class="sig-av' + (cls ? ' ' + cls : '') + '" style="--h:' + tint(name || '') + '">' + esc(initials(name || '')) + '</span>';
+}
+
+/* (477) «Διαχείριση» μέσα στα «Στοιχεία»: επωνυμία και Συνεργάτης ως
+ * γραμμές ρυθμίσεων· «Αλλαγή» ανοίγει πλαίσιο από κάτω (docs/UI-PARTNER-SIDE.html). */
+function sigAdminRowsHTML(m) {
+	if (!m.can_company && !m.can_move) return '';
+	var out = '<div class="sig-sect">Διαχείριση <span>μόνο διαχειριστής</span></div>';
+
+	if (m.can_company) {
+		out += '<div class="sig-srow">' +
+			'<span class="sig-srow__ic">' + I_BUILDING + '</span>' +
+			'<span class="sig-srow__v"><small>Επωνυμία</small><b data-company-shown' + (m.company ? '' : ' class="is-muted"') + '>' + esc(m.company || 'Χωρίς επωνυμία') + '</b></span>' +
+			'<button type="button" class="sig-srow__go" data-row-toggle="company">' + (m.company ? 'Αλλαγή' : 'Ορισμός') + '</button>' +
+		'</div>' +
+		'<div class="sig-edit" data-row-pane="company" hidden>' +
+			'<label class="sig-edit__l" for="sig-company-in">Επωνυμία</label>' +
+			'<input id="sig-company-in" class="sig-edit__in" data-company-input maxlength="120" value="' + esc(m.company || '') + '" placeholder="π.χ. ΑΦΟΙ ΠΑΠΑΔΟΠΟΥΛΟΥ ΟΕ">' +
+			'<div class="sig-edit__acts"><button type="button" class="sig-edit__no" data-row-toggle="company">Άκυρο</button>' +
+			'<button type="button" class="sig-edit__ok" data-company-save>Αποθήκευση</button></div>' +
+		'</div>';
+	}
+
+	if (m.can_move) {
+		var cur = parseInt(m.manager_id, 10) || 0;
+		var list = (m.managers || []).filter(function (p) { return p.id !== m.id; });
+		var known = list.some(function (p) { return p.id === cur; });
+		var curName = m.manager_name || '—';
+		var item = function (id, name, sub, on) {
+			return '<li role="option" tabindex="0" aria-selected="' + (on ? 'true' : 'false') + '" class="' + (on ? 'is-on' : '') + '" data-mgr-pick="' + id + '" data-find="' + esc(name) + '">' +
+				sigAv(name) + '<span><b>' + esc(name) + '</b><small>' + esc(sub) + '</small></span><i class="sig-radio" aria-hidden="true"></i></li>';
+		};
+		out += '<div class="sig-srow">' +
+			'<span class="sig-srow__ic is-blue">' + I_PERSON + '</span>' +
+			'<span class="sig-srow__v"><small>Ανήκει στον Συνεργάτη</small><b>' + sigAv(curName, 'is-xs') + esc(curName) + '</b></span>' +
+			'<button type="button" class="sig-srow__go" data-row-toggle="manager">Αλλαγή</button>' +
+		'</div>' +
+		'<div class="sig-edit" data-row-pane="manager" data-mgr-cur="' + (known ? cur : 0) + '" hidden>' +
+			'<span class="sig-edit__l">Νέος Συνεργάτης για ' + esc(m.name || '') + '</span>' +
+			'<label class="sig-edit__search">' + I_SEARCH + '<input class="sig-edit__in" data-mgr-q placeholder="Αναζήτηση συνεργάτη" aria-label="Αναζήτηση συνεργάτη"></label>' +
+			'<ul class="sig-pick" role="listbox">' +
+				item(0, known ? 'Εμένα (Διαχειριστής)' : curName, known ? 'Διαχειριστής' : 'τώρα · Διαχειριστής', !known) +
+				list.map(function (p) { return item(p.id, p.name, p.id === cur ? 'τώρα · Συνεργάτης' : 'Συνεργάτης', p.id === cur); }).join('') +
+			'</ul>' +
+			'<p class="sig-edit__note">' + I_INFO + 'Οι αιτήσεις και οι προμήθειές του μένουν δικές του. Οι πάροχοι περιορίζονται σε όσους έχει ο νέος συνεργάτης.</p>' +
+			'<div class="sig-edit__acts"><button type="button" class="sig-edit__no" data-row-toggle="manager">Άκυρο</button>' +
+			'<button type="button" class="sig-edit__ok" data-mgr-move disabled>Μετακίνηση</button></div>' +
+		'</div>';
+	}
+	return out;
+}
+
+function wireSigRows(view, memberId) {
+	view.querySelectorAll('[data-row-toggle]').forEach(function (b) {
+		b.addEventListener('click', function () {
+			var pane = view.querySelector('[data-row-pane="' + b.getAttribute('data-row-toggle') + '"]');
+			if (!pane) return;
+			pane.hidden = !pane.hidden;
+			if (!pane.hidden) { var f = pane.querySelector('input'); if (f) f.focus(); }
+		});
+	});
+
+	var pane = view.querySelector('[data-row-pane="manager"]');
+	if (!pane) return;
+	var cur = pane.getAttribute('data-mgr-cur');
+	var move = pane.querySelector('[data-mgr-move]');
+	var picks = Array.prototype.slice.call(pane.querySelectorAll('[data-mgr-pick]'));
+	var chosen = cur;
+	picks.forEach(function (li) {
+		var choose = function () {
+			chosen = li.getAttribute('data-mgr-pick');
+			picks.forEach(function (x) { x.classList.toggle('is-on', x === li); x.setAttribute('aria-selected', x === li ? 'true' : 'false'); });
+			move.disabled = chosen === cur;
+		};
+		li.addEventListener('click', choose);
+		li.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); choose(); } });
+	});
+	wireSearch(pane.querySelector('[data-mgr-q]'), picks);
+	move.addEventListener('click', function () {
+		move.disabled = true;
+		postJson(api('/team/' + memberId + '/manager'), { manager_id: parseInt(chosen, 10) || 0 })
+			.then(function (res) {
+				var d = res.d;
+				if (!d || !d.ok) { toast((d && d.error) || 'Δεν μετακινήθηκε.', false); move.disabled = false; return; }
+				toast('Μετακινήθηκε κάτω από ' + (d.manager_name || '—') + '.');
+				loadPartner(memberId);
+			})
+			.catch(function () { toast('Σφάλμα δικτύου.', false); move.disabled = false; });
+	});
+}
+
+/* (477) Πάροχοι στη νέα εμφάνιση: διακόπτες με το σήμα του παρόχου, «3 από 10»,
+ * και η αποθήκευση μόνο όταν κάτι άλλαξε. Ίδια data-* με την κλασική κάρτα,
+ * ώστε το wireProvidersCard() (επιβεβαίωση αφαίρεσης, αποθήκευση) να μένει ένα. */
+function sigProvidersCard(prov) {
+	if (!prov || !prov.ok || prov.company) { return ''; }
+	var all = prov.providers || [];
+	var granted = (prov.granted || []).map(function (id) { return parseInt(id, 10); });
+	var head = function (count) { return '<h3 class="sig-ch">Πάροχοι <b data-prov-count>' + count + '</b></h3>'; };
+
+	if (prov.unrestricted) {
+		return '<section class="ecrm-card sig-dcard sig-provs">' + head('όλοι') +
+			'<p class="sig-provs__all">Ο διαχειριστής βλέπει όλους τους παρόχους, και όσους προστεθούν.</p></section>';
+	}
+
+	var on = all.filter(function (p) { return granted.indexOf(parseInt(p.id, 10)) !== -1; });
+	var pct = all.length ? Math.round(on.length * 100 / all.length) : 0;
+	var meter = '<div class="sig-provs__meter"><i data-prov-meter style="width:' + pct + '%"></i></div>';
+
+	if (!prov.editable) {
+		return '<section class="ecrm-card sig-dcard sig-provs">' + head(on.length + ' από ' + all.length) + meter +
+			'<div class="sig-provs__grid">' + on.map(function (p) {
+				return '<span class="sig-pv is-on is-ro">' + providerMark(p.name, p.logo) + '<span>' + esc(p.name) + '</span></span>';
+			}).join('') + '</div><p class="sig-provs__ro">Τους ορίζει ο υπεύθυνός του.</p></section>';
+	}
+
+	return '<section class="ecrm-card sig-dcard sig-provs" data-provcard>' +
+		'<div class="sig-provs__top">' + head(on.length + ' από ' + all.length) +
+			'<span class="sig-seg"><button type="button" data-pall>Όλοι</button><button type="button" data-pnone>Κανένας</button></span></div>' +
+		meter +
+		'<div class="sig-provs__grid">' + all.map(function (p) {
+			var pid = parseInt(p.id, 10);
+			var is = granted.indexOf(pid) !== -1;
+			return '<button type="button" class="ecrm-pchip sig-pv' + (is ? ' is-on' : '') + '" data-pchip="' + pid + '" aria-pressed="' + (is ? 'true' : 'false') + '">' +
+				providerMark(p.name, p.logo) + '<span>' + esc(p.name) + '</span><i class="sig-sw" aria-hidden="true"></i></button>';
+		}).join('') + '</div>' +
+		'<div class="sig-provs__dirty" data-prov-dirty hidden><small data-prov-diff></small>' +
+			'<span><button type="button" class="sig-provs__undo" data-prov-undo>Άκυρο</button>' +
+			'<button type="button" class="sig-edit__ok" data-prov-save>Αποθήκευση</button></span></div>' +
+		'<div class="ecrm-pconfirm" data-prov-confirm hidden></div>' +
+	'</section>';
+}
+
+/* Μετρητής, μπάρα και λωρίδα αποθήκευσης της sigProvidersCard. */
+function wireSigProviders(view, prov) {
+	var card = view.querySelector('.sig-provs[data-provcard]');
+	if (!card) return;
+	var chips = Array.prototype.slice.call(card.querySelectorAll('[data-pchip]'));
+	var names = {};
+	(prov.providers || []).forEach(function (p) { names[parseInt(p.id, 10)] = p.name; });
+	var original = chips.filter(function (c) { return c.classList.contains('is-on'); }).map(function (c) { return parseInt(c.getAttribute('data-pchip'), 10); });
+	var refresh = function () {
+		var now = chips.filter(function (c) { c.setAttribute('aria-pressed', c.classList.contains('is-on') ? 'true' : 'false'); return c.classList.contains('is-on'); })
+			.map(function (c) { return parseInt(c.getAttribute('data-pchip'), 10); });
+		var added = now.filter(function (id) { return original.indexOf(id) === -1; });
+		var removed = original.filter(function (id) { return now.indexOf(id) === -1; });
+		card.querySelector('[data-prov-count]').textContent = now.length + ' από ' + chips.length;
+		card.querySelector('[data-prov-meter]').style.width = (chips.length ? Math.round(now.length * 100 / chips.length) : 0) + '%';
+		var n = added.length + removed.length;
+		card.querySelector('[data-prov-dirty]').hidden = n === 0;
+		card.querySelector('[data-prov-diff]').textContent = n + (n === 1 ? ' αλλαγή' : ' αλλαγές') + ' · ' +
+			added.map(function (id) { return '+' + names[id]; }).concat(removed.map(function (id) { return '−' + names[id]; })).join(', ');
+	};
+	card.addEventListener('click', function (ev) {
+		if (ev.target.closest('[data-pchip], [data-pall], [data-pnone]')) setTimeout(refresh, 0);
+	});
+	card.querySelector('[data-prov-undo]').addEventListener('click', function () {
+		chips.forEach(function (c) { c.classList.toggle('is-on', original.indexOf(parseInt(c.getAttribute('data-pchip'), 10)) !== -1); });
+		var box = card.querySelector('[data-prov-confirm]');
+		box.hidden = true; box.innerHTML = '';
+		refresh();
+	});
+}
+
+/* (476/477) «Κάτω δίκτυο» συνεργάτη, μόνο για τον διαχειριστή: βάζει από κάτω
  * του έναν υπάρχοντα πωλητή ή φτιάχνει νέο κατευθείαν κάτω από αυτόν. */
 function belowToolsHTML(sellers) {
-	var opts = sellers.map(function (s) {
-		return '<option value="' + s.id + '">' + esc(s.name) + (s.manager_name ? ' · τώρα: ' + esc(s.manager_name) : ' · χωρίς ομάδα') + '</option>';
+	var rows = sellers.map(function (s) {
+		var where = s.manager_name ? 'τώρα · ' + s.manager_name : 'χωρίς ομάδα';
+		return '<div class="sig-mrow" data-find="' + esc(s.name + ' ' + (s.manager_name || '')) + '">' + sigAv(s.name) +
+			'<span><b>' + esc(s.name) + '</b><small>' + esc(where) + '</small></span>' +
+			'<button type="button" class="sig-mrow__add" data-below-addid="' + s.id + '">Προσθήκη</button></div>';
 	}).join('');
-	return '<div class="sig-below">' +
-		'<div class="sig-below__btns">' +
-			'<button type="button" class="ecrm-btn ecrm-btn--ghost ecrm-btn--sm" data-below-toggle="add">+ Προσθήκη πωλητή</button>' +
-			'<button type="button" class="ecrm-btn ecrm-btn--ghost ecrm-btn--sm" data-below-toggle="new">+ Νέος πωλητής</button>' +
+	return '<div class="sig-tiles">' +
+			'<button type="button" class="sig-tile" data-below-toggle="add" aria-expanded="false"><span class="sig-srow__ic">' + I_MOVE + '</span><b>Υπάρχων πωλητής</b><small>Μεταφορά από άλλη ομάδα</small></button>' +
+			'<button type="button" class="sig-tile" data-below-toggle="new" aria-expanded="false"><span class="sig-srow__ic is-blue">' + I_PLUS + '</span><b>Νέος πωλητής</b><small>Λογαριασμός με πρόσκληση</small></button>' +
 		'</div>' +
-		'<div class="sig-below__pane" data-below-pane="add" hidden>' +
+		'<div class="sig-edit" data-below-pane="add" hidden>' +
 			(sellers.length
-				? '<label class="ecrm-field"><span class="ecrm-field__label">Πωλητής</span><select class="ecrm-input" data-below-seller>' + opts + '</select></label>' +
-					'<button type="button" class="ecrm-btn ecrm-btn--primary ecrm-btn--sm" data-below-add>Προσθήκη</button>' +
-					'<p class="ecrm-hint">Οι αιτήσεις και οι προμήθειές του μένουν δικές του.</p>'
-				: '<p class="ecrm-hint">Δεν υπάρχει άλλος ενεργός πωλητής.</p>') +
+				? '<label class="sig-edit__search">' + I_SEARCH + '<input class="sig-edit__in" data-below-q placeholder="Αναζήτηση πωλητή" aria-label="Αναζήτηση πωλητή"></label>' +
+					'<div class="sig-mlist">' + rows + '</div>' +
+					'<p class="sig-edit__note">' + I_INFO + 'Οι αιτήσεις και οι προμήθειές του μένουν δικές του.</p>'
+				: '<p class="sig-edit__note">' + I_INFO + 'Δεν υπάρχει άλλος ενεργός πωλητής.</p>') +
 		'</div>' +
-		'<div class="sig-below__pane" data-below-pane="new" hidden>' +
-			'<label class="ecrm-field"><span class="ecrm-field__label">Ονοματεπώνυμο</span><input class="ecrm-input" data-below-f="name"></label>' +
-			'<label class="ecrm-field"><span class="ecrm-field__label">Email</span><input class="ecrm-input" type="email" data-below-f="email"></label>' +
-			'<label class="ecrm-field"><span class="ecrm-field__label">Επωνυμία <small>(προαιρετικό)</small></span><input class="ecrm-input" data-below-f="company" maxlength="120"></label>' +
-			'<button type="button" class="ecrm-btn ecrm-btn--primary ecrm-btn--sm" data-below-new>Δημιουργία πωλητή</button>' +
-			'<p class="ecrm-hint">Θα βλέπει όσους παρόχους έχει ο συνεργάτης. Θα του σταλεί email για να ορίσει κωδικό.</p>' +
+		'<div class="sig-edit" data-below-pane="new" hidden>' +
+			'<label class="sig-edit__l" for="sig-bn-name">Ονοματεπώνυμο</label><input id="sig-bn-name" class="sig-edit__in" data-below-f="name">' +
+			'<label class="sig-edit__l" for="sig-bn-mail">Email</label><input id="sig-bn-mail" class="sig-edit__in" type="email" data-below-f="email">' +
+			'<label class="sig-edit__l" for="sig-bn-co">Επωνυμία <small>(προαιρετικό)</small></label><input id="sig-bn-co" class="sig-edit__in" data-below-f="company" maxlength="120">' +
+			'<p class="sig-edit__note">' + I_INFO + 'Θα βλέπει όσους παρόχους έχει ο συνεργάτης. Θα του σταλεί email για να ορίσει κωδικό.</p>' +
 			'<div class="ecrm-ai-status" data-below-msg></div>' +
-		'</div>' +
-	'</div>';
+			'<div class="sig-edit__acts"><button type="button" class="sig-edit__no" data-below-toggle="new">Άκυρο</button>' +
+			'<button type="button" class="sig-edit__ok" data-below-new>Δημιουργία πωλητή</button></div>' +
+		'</div>';
 }
 
 function wireBelow(view, memberId) {
@@ -475,21 +664,28 @@ function wireBelow(view, memberId) {
 			view.querySelectorAll('[data-below-pane]').forEach(function (p) {
 				p.hidden = p.getAttribute('data-below-pane') !== which ? true : !p.hidden;
 			});
+			view.querySelectorAll('.sig-tile[data-below-toggle]').forEach(function (t) {
+				var open = !view.querySelector('[data-below-pane="' + t.getAttribute('data-below-toggle') + '"]').hidden;
+				t.classList.toggle('is-on', open);
+				t.setAttribute('aria-expanded', open ? 'true' : 'false');
+			});
 		});
 	});
 
-	var add = view.querySelector('[data-below-add]');
-	var sel = view.querySelector('[data-below-seller]');
-	if (add && sel) add.addEventListener('click', function () {
-		add.disabled = true;
-		postJson(api('/team/' + sel.value + '/manager'), { manager_id: memberId })
-			.then(function (res) {
-				var d = res.d;
-				if (!d || !d.ok) { toast((d && d.error) || 'Δεν προστέθηκε.', false); add.disabled = false; return; }
-				toast('Μπήκε κάτω από ' + (d.manager_name || 'τον συνεργάτη') + '.');
-				loadPartner(memberId);
-			})
-			.catch(function () { toast('Σφάλμα δικτύου.', false); add.disabled = false; });
+	wireSearch(view.querySelector('[data-below-q]'), Array.prototype.slice.call(view.querySelectorAll('.sig-mrow[data-find]')));
+
+	view.querySelectorAll('[data-below-addid]').forEach(function (add) {
+		add.addEventListener('click', function () {
+			add.disabled = true;
+			postJson(api('/team/' + add.getAttribute('data-below-addid') + '/manager'), { manager_id: memberId })
+				.then(function (res) {
+					var d = res.d;
+					if (!d || !d.ok) { toast((d && d.error) || 'Δεν προστέθηκε.', false); add.disabled = false; return; }
+					toast('Μπήκε κάτω από ' + (d.manager_name || 'τον συνεργάτη') + '.');
+					loadPartner(memberId);
+				})
+				.catch(function () { toast('Σφάλμα δικτύου.', false); add.disabled = false; });
+		});
 	});
 
 	var mk = view.querySelector('[data-below-new]');
@@ -527,6 +723,14 @@ function wireCompany(view, memberId) {
 				if (!d || !d.ok) { toast((d && d.error) || 'Δεν αποθηκεύτηκε.', false); return; }
 				input.value = d.company || '';
 				toast(d.company ? 'Η επωνυμία αποθηκεύτηκε.' : 'Η επωνυμία σβήστηκε.');
+				// (477) Νέα εμφάνιση: η γραμμή «Επωνυμία» δείχνει τη νέα τιμή και το πλαίσιο κλείνει.
+				var shown = view.querySelector('[data-company-shown]');
+				if (shown) {
+					shown.textContent = d.company || 'Χωρίς επωνυμία';
+					shown.classList.toggle('is-muted', !d.company);
+					var pane = view.querySelector('[data-row-pane="company"]');
+					if (pane) pane.hidden = true;
+				}
 			})
 			.catch(function () { toast('Σφάλμα δικτύου.', false); })
 			.finally(function () { btn.disabled = false; });
@@ -546,6 +750,8 @@ function wirePartner(view, memberId, name, prov) {
 	wireCompany(view, memberId);
 	wireManager(view, memberId);
 	wireBelow(view, memberId);
+	wireSigRows(view, memberId);
+	wireSigProviders(view, prov);
 }
 
 // ---------------------------------------------------------------------
@@ -604,12 +810,15 @@ function sigPartnerHTML(d, prov) {
 			(commRows.length >= 10 ? '<p class="sig-pmore">Δες όλες στις Προμήθειες.</p>' : '')
 		: '<div class="sig-tempty"><b>Καμία προμήθεια ακόμη.</b></div>';
 
+	// (477) Μέλη με αρχικά, πλήθος συμβάσεων και ρόλο· κενό με εικονίδιο.
 	var downList = down.length
-		? '<ul class="sig-pdown">' + down.map(function (x) {
-			return '<li><span class="sig-pdown__av" style="--h:' + tint(x.name || '') + '">' + esc(initials(x.name || '')) + '</span>' +
-				'<b>' + esc(x.name) + '</b><small>' + esc(String(x.contracts)) + (x.contracts === 1 ? ' σύμβαση' : ' συμβάσεις') + '</small></li>';
-		}).join('') + '</ul>'
-		: '<div class="sig-tempty"><b>Κανένα μέλος από κάτω του.</b></div>';
+		? '<div class="sig-mlist">' + down.map(function (x) {
+			return '<div class="sig-mrow">' + sigAv(x.name) +
+				'<span><b>' + esc(x.name) + '</b><small>' + esc(String(x.contracts)) + (x.contracts === 1 ? ' σύμβαση' : ' συμβάσεις') + '</small></span>' +
+				(x.role_label ? '<em class="sig-mrow__role">' + esc(x.role_label) + '</em>' : '') + '</div>';
+		}).join('') + '</div>'
+		: '<div class="sig-dempty"><span class="sig-dempty__orb">' + I_TEAM + '</span><b>Κανένας πωλητής από κάτω του</b>' +
+			(m.can_add_below ? '<small>Πρόσθεσε έναν υπάρχοντα ή φτιάξε νέο.</small>' : '') + '</div>';
 
 	var sub = [m.company, m.role_label, m.joined ? 'μέλος από ' + fmtDate(m.joined) : ''].filter(Boolean).join(' · ');
 
@@ -633,8 +842,8 @@ function sigPartnerHTML(d, prov) {
 				sigFact('Ρόλος', m.role_label) + sigFact('Στην ομάδα από', m.joined ? fmtDate(m.joined) : '') +
 				'<div class="sig-fact is-wide' + (m.email ? '' : ' is-empty') + '"><small>Email</small><b>' + esc(m.email || '—') + '</b></div>' +
 				(m.can_company ? '' : (m.company ? '<div class="sig-fact is-wide"><small>Επωνυμία</small><b>' + esc(m.company) + '</b></div>' : '')) +
-			'</div>' + (m.can_company ? companyEditHTML(m) : '') + (m.can_move ? managerEditHTML(m) : '') + '</section>' +
-			providersCard(prov) +
+			'</div>' + sigAdminRowsHTML(m) + '</section>' +
+			sigProvidersCard(prov) +
 			'<section class="ecrm-card sig-dcard"><h3 class="sig-ch">Κάτω δίκτυο <b>' + esc(String(down.length)) + '</b></h3>' + downList +
 				(m.can_add_below ? belowToolsHTML(d.available_sellers || []) : '') + '</section>' +
 		'</aside></div>' +

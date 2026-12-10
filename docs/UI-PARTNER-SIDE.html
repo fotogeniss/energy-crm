@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>(477) Καρτέλα συνεργάτη · δεξιά στήλη</title>
+<style>
+:root{
+	--canvas:#eef0ed;--solid:#fff;--hair:#141e1417;--hair2:#141e140d;--fill:#141e140f;
+	--ink:#1b1d1a;--ink2:#5f635d;--ink3:#9a9e97;--green:#16c217;--green-ink:#0a6b1d;--green-t:#16c2171f;
+	--btn-top:#22cf23;--btn-bot:#0e9a12;--blue:#2f7cf6;--blue-t:#2f7cf61f;--amber:#c46a00;--amber-t:#ffa01424;
+	--lift:0 1px 1px rgba(16,24,16,.04),0 10px 30px -14px rgba(16,24,16,.22);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);font:14px/1.45 "Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
+	background-image:radial-gradient(900px 500px at 90% -10%,#b6f59a40,transparent 60%),radial-gradient(800px 500px at -10% 110%,#a8efe640,transparent 60%)}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:20px;margin:0 0 4px}
+.lead{color:var(--ink2);margin:0 0 22px;max-width:760px}
+.states{display:grid;grid-template-columns:repeat(2,minmax(0,380px));gap:40px;justify-content:center;align-items:start}
+.state>h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin:0 0 10px 4px}
+.col{display:flex;flex-direction:column;gap:16px}
+.card{background:#ffffffd9;backdrop-filter:blur(14px);border-radius:22px;padding:18px 18px 16px;box-shadow:var(--lift),0 0 0 1px var(--hair2)}
+.ch{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px;font-size:16px;font-weight:700;letter-spacing:-.01em}
+.ch small{font-size:12.5px;font-weight:600;color:var(--ink3)}
+.facts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fact{padding:10px 13px;border-radius:14px;background:var(--solid);box-shadow:0 0 0 1px var(--hair2)}
+.fact.wide{grid-column:1/-1}
+.fact small{display:block;font-size:11.5px;color:var(--ink3)}
+.fact b{display:block;font-size:14.5px;font-weight:600;overflow-wrap:anywhere}
+.sect{display:flex;align-items:center;gap:8px;margin:16px 2px 8px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3)}
+.sect:after{content:"";flex:1;height:1px;background:var(--hair)}
+.sect .lock{font-size:10px;padding:2px 7px;border-radius:99px;background:var(--fill);letter-spacing:.02em;text-transform:none;font-weight:600}
+.row{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 10px 10px 8px;border-radius:16px;transition:background .15s}
+.row:hover{background:var(--fill)}
+.row+.row{margin-top:2px}
+.ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--green-t);color:var(--green-ink)}
+.ic.blue{background:var(--blue-t);color:var(--blue)}
+.ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.row small{display:block;font-size:11.5px;color:var(--ink3)}
+.row b{display:flex;align-items:center;gap:7px;font-size:14.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row b.muted{color:var(--ink3);font-weight:500}
+.av{width:22px;height:22px;border-radius:7px;display:inline-grid;place-items:center;font-size:10px;font-weight:800;color:#fff;flex:none}
+.link{border:0;background:var(--solid);box-shadow:0 0 0 1px var(--hair);border-radius:99px;padding:6px 13px;font:600 12.5px inherit;font-family:inherit;color:var(--ink);cursor:pointer}
+.link:hover{box-shadow:0 0 0 1px var(--ink3)}
+.edit{margin:6px 0 4px;padding:14px;border-radius:16px;background:var(--solid);box-shadow:0 0 0 2px var(--green),0 12px 28px -16px rgba(10,107,29,.45)}
+.edit label{display:block;font-size:11.5px;color:var(--ink3);margin:0 0 6px}
+.input{width:100%;height:42px;border:0;border-radius:12px;padding:0 13px;background:var(--fill);font:500 14px inherit;font-family:inherit;color:var(--ink);outline:none}
+.input:focus{box-shadow:0 0 0 2px var(--green);background:var(--solid)}
+.search{position:relative;margin-bottom:8px}
+.search svg{position:absolute;left:12px;top:12px;width:18px;height:18px;fill:none;stroke:var(--ink3);stroke-width:1.8}
+.search .input{padding-left:38px}
+.pick{list-style:none;margin:0;padding:0;max-height:200px;overflow:auto}
+.pick li{display:grid;grid-template-columns:28px minmax(0,1fr) 18px;gap:10px;align-items:center;padding:8px 8px;border-radius:12px;cursor:pointer}
+.pick li:hover{background:var(--fill)}
+.pick li.on{background:var(--green-t)}
+.pick .av{width:28px;height:28px;border-radius:9px;font-size:11px}
+.pick b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick small{display:block;font-size:11.5px;color:var(--ink3)}
+.radio{width:18px;height:18px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--hair)}
+.on .radio{box-shadow:inset 0 0 0 5px var(--green)}
+.acts{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:12px}
+.btn{border:0;border-radius:12px;height:38px;padding:0 16px;font:700 13px inherit;font-family:inherit;cursor:pointer}
+.btn.pri{color:#fff;background:linear-gradient(var(--btn-top),var(--btn-bot));box-shadow:0 8px 18px -8px #0e9a12aa,inset 0 1px 0 #ffffff40}
+.btn.ghost{background:transparent;color:var(--ink2)}
+.note{display:flex;gap:8px;margin-top:10px;padding:9px 11px;border-radius:12px;background:var(--fill);font-size:12px;color:var(--ink2)}
+.note svg{flex:none;width:15px;height:15px;margin-top:1px;fill:none;stroke:var(--ink3);stroke-width:1.8}
+.seg{display:inline-flex;background:var(--fill);border-radius:99px;padding:3px}
+.seg button{border:0;background:transparent;border-radius:99px;padding:4px 10px;font:600 11.5px inherit;font-family:inherit;color:var(--ink2);cursor:pointer}
+.seg button.on{background:var(--solid);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.meter{height:6px;border-radius:99px;background:var(--fill);overflow:hidden;margin:-4px 0 14px}
+.meter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--green),#00a99a)}
+.prov{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pv{display:grid;grid-template-columns:28px minmax(0,1fr) 30px;align-items:center;gap:9px;padding:8px 9px;border-radius:14px;background:var(--solid);box-shadow:0 0 0 1px var(--hair2);cursor:pointer}
+.pv.on{box-shadow:0 0 0 1.5px var(--green);background:linear-gradient(#fff,#f5fff4)}
+.pv .lg{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:10px;font-weight:800;color:#fff}
+.pv span{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw{width:30px;height:18px;border-radius:99px;background:#d6d9d4;position:relative}
+.sw:after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:.15s}
+.on .sw{background:var(--green)}
+.on .sw:after{left:14px}
+.dirty{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;padding:10px 10px 10px 14px;border-radius:14px;background:#1b1d1a;color:#fff}
+.dirty small{font-size:12.5px;color:#cfe9cf}
+.dirty .btn{height:32px}
+.empty{display:grid;justify-items:center;text-align:center;padding:18px 10px 6px}
+.orb{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:linear-gradient(135deg,#e8fbe3,#dff6f2);box-shadow:inset 0 0 0 1px var(--hair2);margin-bottom:10px}
+.orb svg{width:26px;height:26px;fill:none;stroke:var(--green-ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.empty b{font-size:14.5px}
+.empty p{margin:2px 0 0;font-size:12.5px;color:var(--ink3)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.tile{display:grid;gap:4px;justify-items:start;padding:12px;border-radius:16px;border:1.5px dashed #141e1426;background:transparent;text-align:left;font-family:inherit;cursor:pointer}
+.tile:hover{border-color:var(--green);background:#16c2170a}
+.tile .ic{width:30px;height:30px;border-radius:9px}
+.tile b{font-size:13px}
+.tile small{font-size:11.5px;color:var(--ink3)}
+.tile.on{border-style:solid;border-color:var(--green);background:#16c2170d}
+.member{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 4px}
+.member+.member{border-top:1px solid var(--hair2)}
+.member .av{width:34px;height:34px;border-radius:11px;font-size:12px}
+.member b{display:block;font-size:14px}
+.member small{font-size:12px;color:var(--ink3)}
+.pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:var(--green-t);color:var(--green-ink)}
+.addbtn{border:0;border-radius:10px;height:30px;padding:0 11px;font:700 12px inherit;font-family:inherit;background:var(--green-t);color:var(--green-ink);cursor:pointer}
+.grid2{display:grid;gap:8px}
+@media (max-width:860px){.states{grid-template-columns:minmax(0,380px)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>(477) Καρτέλα συνεργάτη · δεξιά στήλη</h1>
+<p class="lead">Αριστερά: η στήλη όπως φαίνεται όταν ανοίγει η καρτέλα (όλα κλειστά, σε μορφή ρυθμίσεων). Δεξιά: την ώρα που ο διαχειριστής αλλάζει Συνεργάτη, πειράζει παρόχους και προσθέτει πωλητή. Ίδια χρώματα και γραμματοσειρά με την υπόλοιπη νέα εμφάνιση.</p>
+
+<div class="states">
+<!-- ============ ΚΛΕΙΣΤΟ ============ -->
+<div class="state"><h2>Όταν ανοίγει</h2><div class="col">
+
+<section class="card">
+	<div class="ch">Στοιχεία</div>
+	<div class="facts">
+		<div class="fact"><small>Ρόλος</small><b>Συνεργάτης</b></div>
+		<div class="fact"><small>Στην ομάδα από</small><b>09/12/2026</b></div>
+		<div class="fact wide"><small>Email</small><b>sigmacoverenergy@gmail.com</b></div>
+	</div>
+	<div class="sect">Διαχείριση <span class="lock">μόνο διαχειριστής</span></div>
+	<div class="row">
+		<span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V8l8-4 8 4v12"/><path d="M9 20v-6h6v6"/></svg></span>
+		<span><small>Επωνυμία</small><b class="muted">Χωρίς επωνυμία</b></span>
+		<button class="link">Ορισμός</button>
+	</div>
+	<div class="row">
+		<span class="ic blue"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.5 4-5 7-5s5.8 1.5 7 5"/></svg></span>
+		<span><small>Ανήκει στον Συνεργάτη</small><b><span class="av" style="background:#1b1d1a">AI</span>Admin Istrator</b></span>
+		<button class="link">Αλλαγή</button>
+	</div>
+</section>
+
+<section class="card">
+	<div class="ch">Πάροχοι <small>3 από 10</small></div>
+	<div class="meter"><i style="width:30%"></i></div>
+	<div class="prov">
+		<div class="pv on"><span class="lg" style="background:#1f6fd1">ΔΕΗ</span><span>ΔΕΗ</span><i class="sw"></i></div>
+		<div class="pv on"><span class="lg" style="background:#0b8f5a">VO</span><span>Volton</span><i class="sw"></i></div>
+		<div class="pv on"><span class="lg" style="background:#e3561b">PR</span><span>Protergia</span><i class="sw"></i></div>
+		<div class="pv"><span class="lg" style="background:#7a4de0">ΗΡ</span><span>ΗΡΩΝ</span><i class="sw"></i></div>
+		<div class="pv"><span class="lg" style="background:#d70f3c">NR</span><span>NRG</span><i class="sw"></i></div>
+		<div class="pv"><span class="lg" style="background:#00a99a">EN</span><span>Enerwave</span><i class="sw"></i></div>
+		<div class="pv"><span class="lg" style="background:#c46a00">OR</span><span>Orizon</span><i class="sw"></i></div>
+		<div class="pv"><span class="lg" style="background:#2f7cf6">ΖΕ</span><span>Ζενίθ</span><i class="sw"></i></div>
+	</div>
+</section>
+
+<section class="card">
+	<div class="ch">Κάτω δίκτυο <small>0</small></div>
+	<div class="empty">
+		<span class="orb"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.9-3 3-4.5 5.5-4.5s4.6 1.5 5.5 4.5"/><path d="M17 8v6M14 11h6"/></svg></span>
+		<b>Κανένας πωλητής από κάτω του</b>
+		<p>Πρόσθεσε έναν υπάρχοντα ή φτιάξε νέο.</p>
+	</div>
+	<div class="tiles">
+		<button class="tile"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.9-3 3-4.5 5.5-4.5s4.6 1.5 5.5 4.5"/><path d="M16 11l2 2 4-4"/></svg></span><b>Υπάρχων πωλητής</b><small>Μεταφορά από άλλη ομάδα</small></button>
+		<button class="tile"><span class="ic blue"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><b>Νέος πωλητής</b><small>Λογαριασμός με πρόσκληση</small></button>
+	</div>
+</section>
+</div></div>
+
+<!-- ============ ΑΝΟΙΧΤΟ ============ -->
+<div class="state"><h2>Την ώρα της αλλαγής</h2><div class="col">
+
+<section class="card">
+	<div class="ch">Στοιχεία</div>
+	<div class="sect">Διαχείριση <span class="lock">μόνο διαχειριστής</span></div>
+	<div class="row">
+		<span class="ic"><svg viewBox="0 0 24 24"><path d="M4 20V8l8-4 8 4v12"/><path d="M9 20v-6h6v6"/></svg></span>
+		<span><small>Επωνυμία</small><b>SIGMA COVER ENERGY</b></span>
+		<button class="link">Αλλαγή</button>
+	</div>
+	<div class="edit">
+		<label>Νέος Συνεργάτης για τον Δημήτρη Σκόνδρα</label>
+		<div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="input" placeholder="Αναζήτηση συνεργάτη" value=""></div>
+		<ul class="pick">
+			<li><span class="av" style="background:#1b1d1a">AI</span><span><b>Admin Istrator</b><small>τώρα · Διαχειριστής</small></span><i class="radio"></i></li>
+			<li class="on"><span class="av" style="background:#0b8f5a">ΓΠ</span><span><b>Γιώργος Παπαδάκης</b><small>Συνεργάτης · 4 πωλητές</small></span><i class="radio"></i></li>
+			<li><span class="av" style="background:#7a4de0">ΜΚ</span><span><b>Μαρία Κωστάκη</b><small>Συνεργάτης · 1 πωλητής</small></span><i class="radio"></i></li>
+		</ul>
+		<div class="note"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Οι αιτήσεις και οι προμήθειές του μένουν δικές του. Οι πάροχοι περιορίζονται σε όσους έχει ο νέος συνεργάτης.</div>
+		<div class="acts"><button class="btn ghost">Άκυρο</button><button class="btn pri">Μετακίνηση</button></div>
+	</div>
+</section>
+
+<section class="card">
+	<div class="ch">Πάροχοι <small>4 από 10</small></div>
+	<div class="meter"><i style="width:40%"></i></div>
+	<div class="prov">
+		<div class="pv on"><span class="lg" style="background:#1f6fd1">ΔΕΗ</span><span>ΔΕΗ</span><i class="sw"></i></div>
+		<div class="pv on"><span class="lg" style="background:#0b8f5a">VO</span><span>Volton</span><i class="sw"></i></div>
+		<div class="pv on"><span class="lg" style="background:#e3561b">PR</span><span>Protergia</span><i class="sw"></i></div>
+		<div class="pv on"><span class="lg" style="background:#7a4de0">ΗΡ</span><span>ΗΡΩΝ</span><i class="sw"></i></div>
+	</div>
+	<div class="dirty"><small>1 αλλαγή · +ΗΡΩΝ</small><span><button class="btn ghost" style="color:#cfe9cf">Άκυρο</button><button class="btn pri">Αποθήκευση</button></span></div>
+</section>
+
+<section class="card">
+	<div class="ch">Κάτω δίκτυο <small>1</small></div>
+	<div class="member"><span class="av" style="background:#e3561b">ΝΠ</span><span><b>Νίκος Πετρόπουλος</b><small>3 συμβάσεις</small></span><span class="pill">Πωλητής</span></div>
+	<div class="tiles">
+		<button class="tile on"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.9-3 3-4.5 5.5-4.5s4.6 1.5 5.5 4.5"/><path d="M16 11l2 2 4-4"/></svg></span><b>Υπάρχων πωλητής</b><small>Μεταφορά από άλλη ομάδα</small></button>
+		<button class="tile"><span class="ic blue"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><b>Νέος πωλητής</b><small>Λογαριασμός με πρόσκληση</small></button>
+	</div>
+	<div class="edit">
+		<div class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input class="input" placeholder="Αναζήτηση πωλητή"></div>
+		<div class="grid2">
+			<div class="member"><span class="av" style="background:#2f7cf6">ΓΛ</span><span><b>Γιώργος Λάμπρου</b><small>τώρα · Admin Istrator</small></span><button class="addbtn">Προσθήκη</button></div>
+			<div class="member"><span class="av" style="background:#00a99a">ΣΣ</span><span><b>Στέλλα Σταμέλου</b><small>τώρα · Μαρία Κωστάκη</small></span><button class="addbtn">Προσθήκη</button></div>
+			<div class="member"><span class="av" style="background:#c46a00">ΕΚ</span><span><b>Ελένη Καρρά</b><small>χωρίς ομάδα</small></span><button class="addbtn">Προσθήκη</button></div>
+		</div>
+	</div>
+</section>
+</div></div>
+</div>
+</div>
+</body>
+</html>
