@@ -15,6 +15,7 @@ namespace EnergyCRM\Tests\Integration;
 
 use EnergyCRM\Access\Roles;
 use EnergyCRM\Access\UserScope;
+use EnergyCRM\Domain\Customer\SupplyLabels;
 use EnergyCRM\Persistence\CustomerRepository;
 use EnergyCRM\Persistence\Tables;
 
@@ -76,6 +77,47 @@ final class CustomersPageTest extends IntegrationTestCase
 
         self::assertSame($two, (int) $rows[0]['id']);
         self::assertSame($one, (int) $rows[1]['id']);
+    }
+
+    /** (475) Κάθε παροχή με τον πάροχό της· η ακυρωμένη δεν μετράει. */
+    public function testEachSupplyCarriesItsProvider(): void
+    {
+        global $wpdb;
+
+        $wpdb->insert(Tables::name(Tables::PROVIDERS), ['slug' => 'test-volton-475', 'name' => 'Volton Δοκιμή']);
+        $volton = (int) $wpdb->insert_id;
+        $wpdb->insert(Tables::name(Tables::PROVIDERS), ['slug' => 'test-dei-475', 'name' => 'ΔΕΗ Δοκιμή']);
+        $dei = (int) $wpdb->insert_id;
+
+        $id = $this->customer('Πάροχοι', 'home', 'power', '');
+        $wpdb->update(Tables::name(Tables::CONTRACTS), ['provider_id' => $volton], ['customer_id' => $id]);
+        $this->contract($id, 'home', 'gas');
+        $wpdb->query(
+            $wpdb->prepare(
+                'UPDATE %i SET provider_id = %d WHERE customer_id = %d AND energy_type = %s',
+                Tables::name(Tables::CONTRACTS),
+                $dei,
+                $id,
+                'gas'
+            )
+        );
+        $this->contract($id, 'home', 'power');
+        $wpdb->query(
+            $wpdb->prepare(
+                'UPDATE %i SET provider_id = %d, status = %s WHERE customer_id = %d AND provider_id = 0',
+                Tables::name(Tables::CONTRACTS),
+                $dei,
+                'cancelled',
+                $id
+            )
+        );
+
+        $rows = (new CustomerRepository())->page(UserScope::forSelf($this->seller), '', 'all', 'recent', 1, 50)['rows'];
+
+        self::assertEqualsCanonicalizing(
+            [['kind' => 'gas', 'provider' => 'ΔΕΗ Δοκιμή'], ['kind' => 'power', 'provider' => 'Volton Δοκιμή']],
+            SupplyLabels::parse((string) $rows[0]['supply_names'])
+        );
     }
 
     private function customer(string $lastName, string $category, string $energy, string $phone): int

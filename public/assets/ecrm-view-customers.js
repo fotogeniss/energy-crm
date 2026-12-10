@@ -326,9 +326,12 @@ function sigListHTML(d) {
 	};
 
 	var body = rows.map(function (c) {
-		var sup = (c.supplies || []).map(function (k) {
+		// (475) Με τον πάροχο: «Volton · Ρεύμα». Χωρίς πάροχο, όπως πριν.
+		var sup = (c.supply_labels && c.supply_labels.length ? c.supply_labels.map(function (s) {
+			return '<span class="sig-cut__sp is-' + esc(s.kind) + '">' + esc(s.provider) + ' · ' + esc(SUPPLY[s.kind] || s.kind) + '</span>';
+		}) : (c.supplies || []).map(function (k) {
 			return '<span class="sig-cut__sp is-' + esc(k) + '">' + esc(SUPPLY[k] || k) + '</span>';
-		}).join('');
+		})).join('');
 		var call = c.phone
 			? '<a class="sig-cut__act" href="' + esc(telHref(c.phone)) + '" aria-label="Κλήση ' + esc(c.name) + '" title="Κλήση"><svg class="ecrm-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2"/></svg></a>'
 			: '';

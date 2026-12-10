@@ -18,6 +18,7 @@ use EnergyCRM\Access\ScopeResolver;
 use EnergyCRM\Access\UserScope;
 use EnergyCRM\Domain\Contract\ContractStatus;
 use EnergyCRM\Domain\Contract\SignedFieldsLock;
+use EnergyCRM\Domain\Customer\SupplyLabels;
 use EnergyCRM\Infrastructure\PrintedFields;
 use EnergyCRM\Persistence\ContractQueries;
 use EnergyCRM\Persistence\CustomerEventRepository;
@@ -651,6 +652,10 @@ final class CustomersController implements Controller
                     'last_at'   => $row['last_at'],
                     'business'  => ! empty($row['biz']),
                     'supplies'  => $supplies,
+                    // (475) Ο πάροχος κάθε παροχής: «Volton · Ρεύμα».
+                    'supply_labels' => SupplyLabels::parse(
+                        isset($row['supply_names']) ? (string) $row['supply_names'] : null
+                    ),
                 ];
             },
             $out['rows']

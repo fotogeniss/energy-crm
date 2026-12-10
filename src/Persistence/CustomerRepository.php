@@ -292,14 +292,18 @@ final class CustomerRepository
                            MAX(c.category = 'business') AS biz,
                            MAX(c.energy_type = 'power' AND c.status <> 'cancelled') AS has_power,
                            MAX(c.energy_type = 'gas' AND c.status <> 'cancelled') AS has_gas,
+                           GROUP_CONCAT(DISTINCT CASE WHEN c.status <> 'cancelled' AND p.name IS NOT NULL
+                                        THEN CONCAT(c.energy_type, ':', p.name) END
+                                        ORDER BY p.name SEPARATOR '|') AS supply_names,
                            (COALESCE(cu.phone, '') = '' AND COALESCE(cu.mobile, '') = '') AS nophone,
                            COALESCE(NULLIF(cu.company_name, ''),
                                     CONCAT_WS(' ', cu.first_name, cu.last_name)) AS sort_name
                     FROM %i cu
                     JOIN %i c ON c.customer_id = cu.id
+                    LEFT JOIN %i p ON p.id = c.provider_id
                     WHERE {$where}
                     GROUP BY cu.id";
-        $base    = [$this->table, $this->contractsTable, ...$params];
+        $base    = [$this->table, $this->contractsTable, Tables::name(Tables::PROVIDERS), ...$params];
 
         $having = [
             'home'     => 't.biz = 0',

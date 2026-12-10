@@ -454,6 +454,10 @@
 .ecrm-app[data-ui="signature"] .sig-feed li::before { content: ""; position: absolute; left: -18px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--sig-solid); border: 2px solid var(--sig-green); }
 .ecrm-app[data-ui="signature"] .sig-feed b { display: block; font-size: var(--fs-13-5); font-weight: 600; color: var(--sig-ink); }
 .ecrm-app[data-ui="signature"] .sig-feed small { font-size: var(--fs-12); color: var(--sig-ink-3); }
+/* (475) Η γραμμή της «Δραστηριότητας» ανοίγει την αίτηση. */
+.ecrm-app[data-ui="signature"] .sig-feed__go { all: unset; display: block; width: 100%; cursor: pointer; border-radius: 8px; padding: 2px 6px; margin: -2px -6px; box-sizing: content-box; }
+.ecrm-app[data-ui="signature"] .sig-feed__go:hover b { color: var(--sig-green); }
+.ecrm-app[data-ui="signature"] .sig-feed__go:focus-visible { outline: 2px solid var(--sig-green); outline-offset: 2px; }
 
 /* Η νησίδα: μόνο όταν κάτι έγινε τα τελευταία 30 λεπτά. */
 .ecrm-app[data-ui="signature"] .sig-island {

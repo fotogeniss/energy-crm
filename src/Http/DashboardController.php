@@ -19,6 +19,7 @@ use ECRM_Notifications;
 use EnergyCRM\Access\Capability;
 use EnergyCRM\Access\ScopeResolver;
 use EnergyCRM\Access\UserScope;
+use EnergyCRM\Domain\Contract\EventTitle;
 use EnergyCRM\Domain\Partner\PerformanceTier;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -92,7 +93,7 @@ final class DashboardController implements Controller
             'monthly_prev' => array_values($this->dashboard->monthlyTotals($actor, $year - 1)),
             // (381) «Τι πουλάμε»: τα πέντε προγράμματα με τις περισσότερες αιτήσεις του μήνα.
             'by_program'  => $this->dashboard->byProgramSince($actor, $monthStart),
-            'feed'        => $this->dashboard->recentActivity($actor),
+            'feed'        => self::feed($this->dashboard->recentActivity($actor)),
             'level'       => PerformanceTier::forVolume($cards['month']),
 
             // Ο αριθμός «7 εκκρεμότητες» δεν οδηγεί πουθενά· η λίστα ναι.
@@ -183,5 +184,27 @@ final class DashboardController implements Controller
         }
 
         return $tiles;
+    }
+
+    /**
+     * (475) Η «Δραστηριότητα»: ελληνικός τίτλος σε κάθε γεγονός (όχι
+     * «status_change») και ο αριθμός της αίτησης, για να ανοίγει με κλικ.
+     *
+     * @param list<array<string, mixed>> $rows
+     * @return list<array<string, mixed>>
+     */
+    private static function feed(array $rows): array
+    {
+        return array_map(
+            static fn (array $row): array => [
+                'message'     => EventTitle::of(
+                    (string) ($row['type'] ?? ''),
+                    (string) ($row['to_status'] ?? ''),
+                    (string) ($row['message'] ?? '')
+                ),
+                'contract_id' => (int) ($row['contract_id'] ?? 0),
+            ] + $row,
+            $rows
+        );
     }
 }

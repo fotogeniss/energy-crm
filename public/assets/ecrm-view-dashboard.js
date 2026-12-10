@@ -1068,8 +1068,11 @@ function sigNeedsHTML(d) {
 
 function sigFeedHTML(feed) {
 	feed = (feed || []).slice(0, 6);
+	// (475) Κάθε γραμμή ανοίγει την αίτησή της (αίτημα ιδιοκτήτη 10/12).
 	var body = feed.length ? '<ol class="sig-feed">' + feed.map(function (f) {
-		return '<li><b>' + esc(f.message || f.type) + '</b><small>' + esc(timeAgo(f.created_at)) + (f.code ? ', #' + esc(f.code) : '') + '</small></li>';
+		var inner = '<b>' + esc(f.message || '—') + '</b><small>' + esc(timeAgo(f.created_at)) + (f.code ? ', #' + esc(f.code) : '') + '</small>';
+		var id = parseInt(f.contract_id, 10) || 0;
+		return '<li>' + (id ? '<button type="button" class="sig-feed__go" data-feed-open="' + id + '" title="Άνοιγμα αίτησης">' + inner + '</button>' : inner) + '</li>';
 	}).join('') + '</ol>' : '<p class="sig-empty">Καμία πρόσφατη δραστηριότητα.</p>';
 
 	return '<section class="ecrm-card sig-panel"><div class="sig-ph"><h3>Δραστηριότητα</h3></div>' + body + '</section>';
@@ -1224,6 +1227,9 @@ function wire(view, d) {
 		b.addEventListener('click', function () {
 			openDetail(b.getAttribute('data-attnx-contract'));
 		});
+	});
+	view.querySelectorAll('[data-feed-open]').forEach(function (b) {
+		b.addEventListener('click', function () { openDetail(b.getAttribute('data-feed-open')); });
 	});
 	view.querySelectorAll('[data-attnx-lead]').forEach(function (b) {
 		b.addEventListener('click', function () { go('leads'); });
