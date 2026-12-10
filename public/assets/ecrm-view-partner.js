@@ -630,7 +630,7 @@ function wireSigProviders(view, prov) {
  * του έναν υπάρχοντα πωλητή ή φτιάχνει νέο κατευθείαν κάτω από αυτόν. */
 function belowToolsHTML(sellers) {
 	var rows = sellers.map(function (s) {
-		var where = s.manager_name ? 'τώρα · ' + s.manager_name : 'χωρίς ομάδα';
+		var where = (s.manager_name ? 'τώρα · ' + s.manager_name : 'χωρίς ομάδα') + (s.active === false ? ' · ανενεργός' : '');
 		return '<div class="sig-mrow" data-find="' + esc(s.name + ' ' + (s.manager_name || '')) + '">' + sigAv(s.name) +
 			'<span><b>' + esc(s.name) + '</b><small>' + esc(where) + '</small></span>' +
 			'<button type="button" class="sig-mrow__add" data-below-addid="' + s.id + '">Προσθήκη</button></div>';
@@ -644,7 +644,7 @@ function belowToolsHTML(sellers) {
 				? '<label class="sig-edit__search">' + I_SEARCH + '<input class="sig-edit__in" data-below-q placeholder="Αναζήτηση πωλητή" aria-label="Αναζήτηση πωλητή"></label>' +
 					'<div class="sig-mlist">' + rows + '</div>' +
 					'<p class="sig-edit__note">' + I_INFO + 'Οι αιτήσεις και οι προμήθειές του μένουν δικές του.</p>'
-				: '<p class="sig-edit__note">' + I_INFO + 'Δεν υπάρχει άλλος ενεργός πωλητής.</p>') +
+				: '<p class="sig-edit__note">' + I_INFO + 'Δεν υπάρχει άλλος πωλητής.</p>') +
 		'</div>' +
 		'<div class="sig-edit" data-below-pane="new" hidden>' +
 			'<label class="sig-edit__l" for="sig-bn-name">Ονοματεπώνυμο</label><input id="sig-bn-name" class="sig-edit__in" data-below-f="name">' +

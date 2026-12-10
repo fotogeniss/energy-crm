@@ -773,16 +773,17 @@ final class TeamController implements Controller
     }
 
     /**
-     * (476) Οι ενεργοί πωλητές που δεν είναι ήδη κάτω από αυτόν, με τον
-     * σημερινό τους Συνεργάτη, για το «Προσθήκη πωλητή».
+     * (476) Οι πωλητές που δεν είναι ήδη κάτω από αυτόν, με τον σημερινό τους
+     * Συνεργάτη, για το «Προσθήκη πωλητή». (478) Όλοι, και οι ανενεργοί με
+     * σήμανση: ο ιδιοκτήτης έψαχνε πωλητή που δεν έβγαινε (10/12).
      *
-     * @return list<array{id: int, name: string, manager_name: string}>
+     * @return list<array{id: int, name: string, active: bool, manager_name: string}>
      */
     private function sellersNotUnder(int $partner): array
     {
         $out = [];
 
-        foreach ($this->team->activeWithRole(Roles::SELLER) as $seller) {
+        foreach ($this->team->allWithRole(Roles::SELLER) as $seller) {
             $manager = $this->team->managerOf($seller['id']);
 
             if ($manager === $partner || user_can($seller['id'], 'manage_options')) {

@@ -159,7 +159,11 @@ final class SellerUnderPartnerTest extends IntegrationTestCase
         self::assertTrue($card['member']['can_add_below']);
         self::assertContains($elsewhere, $offered);
         self::assertNotContains($mine, $offered, 'Είναι ήδη από κάτω του.');
-        self::assertNotContains($off, $offered, 'Ανενεργός.');
+        // (478) Και ο ανενεργός, με σήμανση: «δεν μου βγάζει όλους τους πωλητές».
+        self::assertContains($off, $offered);
+        $byId = array_column($card['available_sellers'], 'active', 'id');
+        self::assertFalse($byId[$off]);
+        self::assertTrue($byId[$elsewhere]);
 
         $seller = rest_do_request(new WP_REST_Request('GET', '/ecrm/v1/team/' . $elsewhere))->get_data();
         self::assertFalse($seller['member']['can_add_below'], 'Μόνο σε καρτέλα Συνεργάτη.');

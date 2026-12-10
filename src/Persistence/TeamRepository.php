@@ -208,6 +208,30 @@ final class TeamRepository
         return $out;
     }
 
+    /**
+     * (478) Όλοι οι χρήστες ενός ρόλου, ενεργοί και ανενεργοί, με το όνομά
+     * τους: το «Προσθήκη πωλητή» δείχνει όλους τους πωλητές.
+     *
+     * @return list<array{id: int, name: string, active: bool}>
+     */
+    public function allWithRole(string $role): array
+    {
+        $out = [];
+
+        /** @var list<WP_User> $users */
+        $users = get_users(['role' => $role, 'orderby' => 'display_name']);
+
+        foreach ($users as $user) {
+            $out[] = [
+                'id'     => (int) $user->ID,
+                'name'   => (string) $user->display_name,
+                'active' => ! $this->isDisabled((int) $user->ID),
+            ];
+        }
+
+        return $out;
+    }
+
     /** (474) Ο άμεσος προϊστάμενος, ή 0. */
     public function managerOf(int $userId): int
     {
