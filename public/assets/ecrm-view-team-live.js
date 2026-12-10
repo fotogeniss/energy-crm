@@ -3,10 +3,13 @@
  * Owns a timer, and clearing it is not optional: leaving the interval running
  * after the view is left keeps polling a screen nobody is looking at. */
 
-import { api, esc, fetch, H, viewEl } from '@energy-crm/util';
+import { api, banner, can, checkedProviderIds, esc, failureText, fetch, H, postJson, providerMark, toast, viewEl } from '@energy-crm/util';
 import { initials, timeAgo, tint } from '@energy-crm/format';
 
 var teamLiveTimer = null;
+/* (479) Όσο η κάρτα «Νέο μέλος» είναι ανοιχτή, η ανανέωση των 30″ δεν
+ * ξαναζωγραφίζει την οθόνη: θα έσβηνε ό,τι γράφεται. */
+var teamLiveFormOpen = false;
 export function loadTeamLive() {
 	var view = viewEl('teamlive');
 	fetch(api('/team/live'), { headers: H() })
@@ -25,7 +28,7 @@ export function loadTeamLive() {
 		// Best-effort: μία αποτυχημένη ανανέωση απλά αφήνει τον πίνακα στα
 		// τελευταία γνωστά νούμερα μέχρι το επόμενο tick των 30".
 		fetch(api('/team/live'), { headers: H() }).then(function (r) { return r.json(); })
-			.then(function (d) { if (d && d.ok) renderTeamLive(v, d); }).catch(function () {});
+			.then(function (d) { if (d && d.ok && !teamLiveFormOpen) renderTeamLive(v, d); }).catch(function () {});
 	}, 30000);
 }
 /* (364) «Signature»: ο πίνακας της μέρας. Σκούρα κάρτα με το «σήμερα» της
@@ -75,7 +78,10 @@ function sigTeamLiveHTML(d) {
 	}).join('');
 
 	return '<header class="sig-cuhead"><div><h2>Ομάδα τώρα</h2><p>Ανανεώνεται μόνο του κάθε 30″</p></div>' +
-			'<span class="sig-tllive"><i></i>' + online + ' online' + (d.ts ? ' · ' + esc(d.ts) : '') + '</span></header>' +
+			'<span class="sig-tlhead__r"><span class="sig-tllive"><i></i>' + online + ' online' + (d.ts ? ' · ' + esc(d.ts) : '') + '</span>' +
+			(can('ecrm_manage_team') ? '<button type="button" class="sig-tlnew__open" data-tlnew-open aria-expanded="false">' + I_PLUS + 'Νέο μέλος</button>' : '') +
+			'</span></header>' +
+		'<div data-tlnew-slot></div>' +
 		'<div class="sig-tlhero">' +
 			'<div class="sig-tlday"><small>ΣΗΜΕΡΑ</small><div class="sig-tlday__big">' + (t.today || 0) + '</div>' +
 				'<p>' + sigPlural(t.today || 0, 'αίτηση', 'αιτήσεις') + ' από την ομάδα · ' + online + ' από ' + members.length + ' online</p>' +
@@ -93,7 +99,7 @@ function sigTeamLiveHTML(d) {
 }
 
 function renderTeamLive(view, d) {
-	if (isSignature()) { view.innerHTML = sigTeamLiveHTML(d); return; }
+	if (isSignature()) { view.innerHTML = sigTeamLiveHTML(d); wireNewMember(view); return; }
 	var t = d.totals || {};
 	var stat = function (label, val, cls) {
 		return '<div class="ecrm-tlstat ' + (cls || '') + '"><div class="ecrm-tlstat__n">' + val + '</div><div class="ecrm-tlstat__l">' + label + '</div></div>';
@@ -131,3 +137,140 @@ function renderTeamLive(view, d) {
 		'<th>Μέλος</th><th>Σήμερα</th><th class="ecrm-col-sec">Μήνας</th><th>Καταχώρηση</th><th class="ecrm-col-sec">Οριστ/ση</th><th>Εργασίες</th><th class="ecrm-col-sec">Τελ. δραστηριότητα</th>' +
 		'</tr></thead><tbody>' + rows + '</tbody></table></div></div>';
 }
+
+// ---------------------------------------------------------------------
+// (479) «Νέο μέλος» από την «Ομάδα τώρα»: Συνεργάτης ή Πωλητής, με
+// «Κάτω από» και επωνυμία για τον διαχειριστή. Ίδιο POST /team με τις
+// οθόνες «Η ομάδα μου» και «Συνεργάτες»· ίδιοι κανόνες στον server.
+// ---------------------------------------------------------------------
+
+/* Σταθερά εικονίδια (όχι κείμενο χρήστη). */
+var I_PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+var I_INFO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>';
+var I_CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+function newMemberHTML(team, prov) {
+	var managers = (team && team.managers) || [];
+	var isAdmin = !!(team && team.can_company);
+	var providers = (prov && prov.providers) || [];
+	var chips = providers.map(function (p) {
+		return '<button type="button" class="ecrm-pchip sig-pv is-on" data-pchip="' + parseInt(p.id, 10) + '" aria-pressed="true">' +
+			providerMark(p.name, p.logo) + '<span>' + esc(p.name) + '</span><i class="sig-sw" aria-hidden="true"></i></button>';
+	}).join('');
+	return '<section class="ecrm-card sig-tlnew" data-tlnew>' +
+		'<div class="sig-tlnew__top"><div><h3>Νέο μέλος</h3><p>Θα του σταλεί email για να ορίσει κωδικό.</p></div>' +
+			'<button type="button" class="sig-tlnew__x" data-tlnew-close aria-label="Κλείσιμο">' + I_CLOSE + '</button></div>' +
+		'<div class="sig-tlnew__role" role="radiogroup" aria-label="Ρόλος">' +
+			'<button type="button" class="is-on" role="radio" aria-checked="true" data-tlnew-role="ecrm_partner"><b>Συνεργάτης</b><small>Έχει δική του ομάδα</small></button>' +
+			'<button type="button" role="radio" aria-checked="false" data-tlnew-role="ecrm_seller"><b>Πωλητής</b><small>Κάνει αιτήσεις</small></button>' +
+		'</div>' +
+		'<div class="sig-tlnew__grid">' +
+			'<label><span class="sig-edit__l">Ονοματεπώνυμο</span><input class="sig-edit__in" data-tlnew-f="name" autocomplete="off"></label>' +
+			'<label><span class="sig-edit__l">Email</span><input class="sig-edit__in" type="email" data-tlnew-f="email" autocomplete="off"></label>' +
+			(isAdmin ? '<label><span class="sig-edit__l">Επωνυμία <small>(προαιρετικό)</small></span><input class="sig-edit__in" data-tlnew-f="company" maxlength="120" placeholder="π.χ. ΑΦΟΙ ΠΑΠΑΔΟΠΟΥΛΟΥ ΟΕ"></label>' : '') +
+			(isAdmin ? '<label><span class="sig-edit__l">Κάτω από</span><select class="sig-edit__in" data-tlnew-f="manager_id"><option value="">Εμένα (Διαχειριστής)</option>' +
+				managers.map(function (m) { return '<option value="' + parseInt(m.id, 10) + '">' + esc(m.name) + ' (Συνεργάτης)</option>'; }).join('') +
+				'</select></label>' : '') +
+		'</div>' +
+		(providers.length
+			? '<div class="sig-provs__top sig-tlnew__ph"><span class="sig-edit__l">Πάροχοι που θα βλέπει · <b data-tlnew-count>' + providers.length + ' από ' + providers.length + '</b></span>' +
+				'<span class="sig-seg"><button type="button" data-tlnew-all>Όλοι</button><button type="button" data-tlnew-none>Κανένας</button></span></div>' +
+				'<div class="sig-provs__grid sig-tlnew__provs">' + chips + '</div>'
+			: '') +
+		'<p class="sig-edit__note">' + I_INFO + '<span data-tlnew-hint>Ο συνεργάτης βλέπει μόνο όσους παρόχους έχει κι αυτός από πάνω του.</span></p>' +
+		'<div class="ecrm-ai-status" data-tlnew-msg></div>' +
+		'<div class="sig-edit__acts"><button type="button" class="sig-edit__no" data-tlnew-close>Άκυρο</button>' +
+			'<button type="button" class="sig-edit__ok" data-tlnew-save>Δημιουργία συνεργάτη</button></div>' +
+	'</section>';
+}
+
+function wireNewMember(view) {
+	var open = view.querySelector('[data-tlnew-open]');
+	var slot = view.querySelector('[data-tlnew-slot]');
+	if (!open || !slot) return;
+
+	var close = function () {
+		slot.innerHTML = '';
+		teamLiveFormOpen = false;
+		open.setAttribute('aria-expanded', 'false');
+		open.classList.remove('is-on');
+	};
+
+	open.addEventListener('click', function () {
+		if (teamLiveFormOpen) { close(); return; }
+		teamLiveFormOpen = true;
+		open.setAttribute('aria-expanded', 'true');
+		open.classList.add('is-on');
+		slot.innerHTML = '<section class="ecrm-card sig-tlnew"><p class="sig-edit__note">Φόρτωση…</p></section>';
+		Promise.all([
+			fetch(api('/team'), { headers: H() }).then(function (r) { return r.json(); }).catch(function () { return null; }),
+			fetch(api('/team/providers'), { headers: H() }).then(function (r) { return r.json(); }).catch(function () { return null; }),
+		]).then(function (res) {
+			if (!teamLiveFormOpen) return;
+			slot.innerHTML = newMemberHTML(res[0], res[1]);
+			wireForm(slot, close);
+			var first = slot.querySelector('[data-tlnew-f="name"]');
+			if (first) first.focus();
+		});
+	});
+}
+
+function wireForm(card, close) {
+	var role = 'ecrm_partner';
+	var save = card.querySelector('[data-tlnew-save]');
+	var hint = card.querySelector('[data-tlnew-hint]');
+	var chips = Array.prototype.slice.call(card.querySelectorAll('[data-pchip]'));
+	var count = card.querySelector('[data-tlnew-count]');
+	var refresh = function () {
+		chips.forEach(function (c) { c.setAttribute('aria-pressed', c.classList.contains('is-on') ? 'true' : 'false'); });
+		if (count) count.textContent = chips.filter(function (c) { return c.classList.contains('is-on'); }).length + ' από ' + chips.length;
+	};
+
+	card.querySelectorAll('[data-tlnew-close]').forEach(function (b) { b.addEventListener('click', close); });
+	card.querySelectorAll('[data-tlnew-role]').forEach(function (b) {
+		b.addEventListener('click', function () {
+			role = b.getAttribute('data-tlnew-role');
+			card.querySelectorAll('[data-tlnew-role]').forEach(function (x) {
+				x.classList.toggle('is-on', x === b);
+				x.setAttribute('aria-checked', x === b ? 'true' : 'false');
+			});
+			save.textContent = role === 'ecrm_partner' ? 'Δημιουργία συνεργάτη' : 'Δημιουργία πωλητή';
+			hint.textContent = role === 'ecrm_partner'
+				? 'Ο συνεργάτης βλέπει μόνο όσους παρόχους έχει κι αυτός από πάνω του.'
+				: 'Ο πωλητής βλέπει μόνο όσους παρόχους έχει κι ο συνεργάτης του.';
+		});
+	});
+	chips.forEach(function (c) { c.addEventListener('click', function () { c.classList.toggle('is-on'); refresh(); }); });
+	var all = card.querySelector('[data-tlnew-all]');
+	var none = card.querySelector('[data-tlnew-none]');
+	if (all) all.addEventListener('click', function () { chips.forEach(function (c) { c.classList.add('is-on'); }); refresh(); });
+	if (none) none.addEventListener('click', function () { chips.forEach(function (c) { c.classList.remove('is-on'); }); refresh(); });
+
+	save.addEventListener('click', function () {
+		var get = function (f) { var el = card.querySelector('[data-tlnew-f="' + f + '"]'); return el ? el.value.trim() : ''; };
+		var out = card.querySelector('[data-tlnew-msg]');
+		var payload = { name: get('name'), email: get('email'), role: role };
+		if (get('company')) payload.company = get('company');
+		if (get('manager_id')) payload.manager_id = parseInt(get('manager_id'), 10);
+		if (!payload.name || !payload.email) { banner(out, 'Συμπλήρωσε όνομα και email.', false); return; }
+		if (chips.length) {
+			payload.provider_ids = checkedProviderIds(card);
+			if (!payload.provider_ids.length) { banner(out, 'Διάλεξε τουλάχιστον έναν πάροχο.', false); return; }
+		}
+		var label = save.textContent;
+		save.disabled = true; save.textContent = 'Δημιουργία…';
+		postJson(api('/team'), payload)
+			.then(function (res) {
+				var d = res.d;
+				if (!d || !d.ok) { banner(out, failureText(res), false); return; }
+				toast(d.invited
+					? 'Δημιουργήθηκε ο/η ' + payload.name + '. Στάλθηκε email πρόσκλησης.'
+					: 'Δημιουργήθηκε ο λογαριασμός ' + d.username + ', αλλά το email ΔΕΝ στάλθηκε: πείτε του να πατήσει «Ξέχασα τον κωδικό».', !!d.invited);
+				close();
+				loadTeamLive();
+			})
+			.catch(function () { banner(out, 'Σφάλμα δικτύου -- δεν έφτασε στον server. Ξαναδοκίμασε.', false); })
+			.finally(function () { save.disabled = false; save.textContent = label; });
+	});
+}
+
