@@ -698,6 +698,9 @@ class ECRM_FormFill {
 			// Μονό κουτί, όχι Ναι/Όχι: το έντυπο γράφει «Δηλώνω ότι ΔΕΝ
 			// επιθυμώ», οπότε το X σημαίνει άρνηση καταχώρησης.
 			'mi_katachorisi_katalogous' => ( $xg( 'no_directory_listing' ) === 'yes' ? 'X' : '' ),
+			// (483) Volton: «Συναινώ στη διαβίβαση … στις συνεργαζόμενες εταιρείες».
+			// Ένα κουτί: ΝΑΙ τυπώνει X, ΟΧΙ το αφήνει κενό.
+			'synainesi_synergaton' => ( $xg( 'partner_consent' ) === 'yes' ? 'X' : '' ),
 
 			// Το ίδιο flag που κρατά η σύμβαση για τη διεύθυνση αποστολής,
 			// ως δύο κουτιά όπως το ζητά το έντυπο.
@@ -792,6 +795,11 @@ class ECRM_FormFill {
 				\EnergyCRM\Domain\Forms\DeiCatalogue::kva( (string) ( $x['agreed_power'] ?? '' ) ),
 				(string) ( $c['signed_at'] ?? '' )
 			);
+		}
+
+		// (483) Αέριο Volton: η νέα αίτηση, ή η παλιά για ό,τι υπογράφηκε πάνω της.
+		if ( $key === \EnergyCRM\Domain\Forms\VoltonPaperwork::GAS_APPLICATION ) {
+			return [ \EnergyCRM\Domain\Forms\VoltonPaperwork::gasApplication( (string) ( $c['signed_at'] ?? '' ) ) ];
 		}
 
 		if ( $key !== \EnergyCRM\Domain\Forms\MobilePaperwork::CONTRACT ) {

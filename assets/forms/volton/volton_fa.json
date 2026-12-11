@@ -135,7 +135,7 @@
   "imerominia_aitisis": {
    "page": 2,
    "x": 26.8,
-   "y": 236.3
+   "y": 252.5
   },
   "hkasp": {
    "page": 1,
@@ -232,7 +232,7 @@
   "topos_aitisis": {
    "page": 2,
    "x": 18.8,
-   "y": 231.2
+   "y": 247.4
   },
   "eponymia_etaireias": {
    "page": 1,
@@ -327,14 +327,14 @@
    "page": 1,
    "x": 84.9,
    "y": 250.1
+  },
+  "synainesi_synergaton": {
+   "page": 2,
+   "x": 187.2,
+   "y": 240.6,
+   "check": true,
+   "size": 8
   }
- },
- "sig": {
-  "page": 2,
-  "x": 62.0,
-  "y": 236.0,
-  "w": 46,
-  "h": 0
  },
  "labels": {
   "typos_pelati_etaireia": "ΕΤΑΙΡΕΙΑ",
@@ -353,6 +353,17 @@
   "tk_katoikias": "Τ.Κ.",
   "hkasp": "ΗΚΑΣΠ",
   "idiotita_idioktitis": "ΙΔΙΟΚΤΗΤΗΣ",
-  "kad": "ΚΑΔ"
- }
+  "kad": "ΚΑΔ",
+  "synainesi_synergaton": "Συναινώ στη διαβίβαση στοιχείων στις συνεργαζόμενες εταιρείες"
+ },
+ "sigs": [
+  {
+   "page": 2,
+   "x": 46.0,
+   "y": 257.0,
+   "w": 70,
+   "h": 0,
+   "fit_h": 8.5
+  }
+ ]
 }

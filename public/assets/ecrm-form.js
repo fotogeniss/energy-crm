@@ -315,6 +315,13 @@ import { openDialog } from '@energy-crm/dialog';
 			qa('[data-when-combo-volton]').forEach(function (el) {
 				el.hidden = !isVoltonPower;
 			});
+
+			// (483) Η ερώτηση συναίνεσης συνεργατών: κάθε αίτηση Volton (ρεύμα
+			// ή αέριο). Το είδος το φιλτράρει ήδη το data-when-energy.
+			var isVolton = isVoltonProvider();
+			qa('[data-when-volton]').forEach(function (el) {
+				el.hidden = !isVolton;
+			});
 		}
 
 		function isVoltonProvider() {
@@ -3814,6 +3821,15 @@ import { openDialog } from '@energy-crm/dialog';
 				toast('Η ΔΕΗ ζητά ποσό εγγύησης στην αίτηση.', false);
 				fieldNote(guaranteeEl, 'Γράψε το ποσό της εγγύησης (0 αν δεν υπάρχει).', 'err');
 				if (guaranteeEl) goToField(guaranteeEl);
+				return;
+			}
+			// (483) Volton: η απάντηση ΝΑΙ/ΟΧΙ στη συναίνεση συνεργατών. Ο server
+			// αρνείται το ίδιο (DraftExitGate::MISSING_PARTNER_CONSENT).
+			if (status === FINAL && isVoltonProvider() && (state.energy_type === 'power' || state.energy_type === 'gas') && !readField('partner_consent')) {
+				var consentEl = root.querySelector('[name="partner_consent"]');
+				toast('Η Volton ζητά απάντηση ΝΑΙ/ΟΧΙ στη συναίνεση για προωθητικές επικοινωνίες συνεργατών.', false);
+				fieldNote(consentEl, 'Διάλεξε Ναι ή Όχι (ό,τι απαντήσει ο πελάτης).', 'err');
+				if (consentEl) goToField(consentEl);
 				return;
 			}
 			// (341) Έλεγχος πριν την αποστολή, μία φορά ανά πάτημα.

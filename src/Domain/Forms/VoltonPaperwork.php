@@ -52,6 +52,23 @@ final class VoltonPaperwork
     /** (457) Γενικοί Όροι Προμήθειας Ηλεκτρικής Ενέργειας σε Πελάτες ΧΤ. */
     public const GENERAL_TERMS = 'volton_go';
 
+    /**
+     * (483) Η αίτηση ρεύματος 27/11–11/12 (χωρίς το κουτί συναίνεσης συνεργατών).
+     * Μένει για ό,τι υπογράφηκε πάνω της.
+     */
+    public const APPLICATION_V2 = 'volton_he_v2';
+
+    /** (483) Η αίτηση φυσικού αερίου, και η προηγούμενη έκδοσή της. */
+    public const GAS_APPLICATION = 'volton_fa';
+    public const GAS_APPLICATION_V1 = 'volton_fa_v1';
+
+    /**
+     * (483) Από εδώ οι νέες αιτήσεις της Volton (ρεύμα και αέριο), με το
+     * «Συναινώ στη διαβίβαση … στις συνεργαζόμενες εταιρείες» (ΝΑΙ/ΟΧΙ).
+     * Η Volton το ζητά από 9/12· στο CRM μπήκε 12/12.
+     */
+    public const CONSENT_FROM = '2026-12-12 00:00:00';
+
     /** Υπογεγραμμένες πριν από εδώ: μόνο η αίτηση, όπως υπογράφηκαν. */
     public const FROM = '2026-11-26 00:00:00';
 
@@ -112,9 +129,13 @@ final class VoltonPaperwork
             return [self::APPLICATION_V1];
         }
 
-        $keys = $signed && $signedAt < self::EDITION
-            ? [self::APPLICATION_V1]
-            : [self::APPLICATION, self::GENERAL_TERMS];
+        if ($signed && $signedAt < self::EDITION) {
+            $keys = [self::APPLICATION_V1];
+        } elseif ($signed && $signedAt < self::CONSENT_FROM) {
+            $keys = [self::APPLICATION_V2, self::GENERAL_TERMS];
+        } else {
+            $keys = [self::APPLICATION, self::GENERAL_TERMS];
+        }
 
         if (isset(self::TERMS[$code])) {
             $keys[] = self::TERMS[$code];
@@ -125,6 +146,23 @@ final class VoltonPaperwork
         }
 
         return $keys;
+    }
+
+    /** (483) Η αίτηση αερίου: η νέα, ή η παλιά για ό,τι υπογράφηκε πάνω της (K1). */
+    public static function gasApplication(string $signedAt = ''): string
+    {
+        return trim($signedAt) !== '' && $signedAt < self::CONSENT_FROM
+            ? self::GAS_APPLICATION_V1
+            : self::GAS_APPLICATION;
+    }
+
+    /**
+     * (483) Η αίτηση έχει το κουτί συναίνεσης συνεργατών; Όχι για ό,τι
+     * υπογράφηκε πάνω σε παλιότερο χαρτί.
+     */
+    public static function asksPartnerConsent(string $signedAt = ''): bool
+    {
+        return trim($signedAt) === '' || $signedAt >= self::CONSENT_FROM;
     }
 
     public static function hasTerms(string $code): bool
@@ -140,7 +178,10 @@ final class VoltonPaperwork
     public static function templates(): array
     {
         return array_values(array_unique(array_merge(
-            [self::APPLICATION, self::APPLICATION_V1, self::GENERAL_TERMS],
+            [
+                self::APPLICATION, self::APPLICATION_V1, self::APPLICATION_V2, self::GENERAL_TERMS,
+                self::GAS_APPLICATION, self::GAS_APPLICATION_V1,
+            ],
             array_values(self::TERMS),
             array_values(self::PROMO)
         )));

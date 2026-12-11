@@ -824,7 +824,10 @@ final class ContractSaveController implements Controller
             return null;
         }
 
-        return new WP_REST_Response(['ok' => false, 'error' => $refusal, 'field' => 'guarantee'], 422);
+        return new WP_REST_Response(
+            ['ok' => false, 'error' => $refusal, 'field' => DraftExitGate::fieldFor($refusal)],
+            422
+        );
     }
 
     /**

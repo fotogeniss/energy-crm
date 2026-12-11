@@ -29,15 +29,15 @@
   },
   "kinito_pelati": {
    "page": 1,
-   "x": 36.4,
+   "x": 69.2,
    "y": 91.2,
-   "maxw": 20
+   "maxw": 50
   },
   "email_pelati": {
    "page": 1,
-   "x": 66.4,
+   "x": 130.5,
    "y": 91.2,
-   "maxw": 55
+   "maxw": 70
   },
   "arithmos_aitisis": {
    "page": 1,
@@ -191,9 +191,21 @@
   "topos_imerominia_aitisis": {
    "page": 2,
    "x": 62.8,
-   "y": 210.5,
+   "y": 246.9,
    "size": 8,
    "maxw": 42
+  },
+  "tilefono_pelati": {
+   "page": 1,
+   "x": 26.0,
+   "y": 91.2,
+   "maxw": 29.5
+  },
+  "synainesi_synergaton": {
+   "page": 2,
+   "x": 178.3,
+   "y": 200.7,
+   "check": true
   }
  },
  "labels": {
@@ -206,13 +218,15 @@
   "onomateponymo_epikoinonias": "ΟΝΟΜΑΤΕΠΩΝΥΜΟ/ΕΠΩΝΥΜΙΑ",
   "afm_epikoinonias": "Α.Φ.Μ.",
   "poso_eggiisis": "ΕΓΓΥΗΣΗΣ",
-  "kad": "Κ.Α.Δ."
+  "kad": "Κ.Α.Δ.",
+  "tilefono_pelati": "ΤΗΛΕΦΩΝΟ",
+  "synainesi_synergaton": "Συναινώ στη διαβίβαση στοιχείων στις συνεργαζόμενες εταιρείες"
  },
  "sigs": [
   {
    "page": 2,
    "x": 11.0,
-   "y": 202.7,
+   "y": 239.1,
    "w": 42,
    "h": 0,
    "fit_h": 11

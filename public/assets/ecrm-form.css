@@ -1366,6 +1366,8 @@
 .ecrm-row[hidden] { display: none; }
 /* (481) ΔΕΗ Fiber: κάρτα τηλεφωνίας, φορητότητα, κάτοχος -- τα κρύβει το applyFiber(). */
 [data-fiber-voice][hidden], [data-fiber-port][hidden], [data-fiber-owner][hidden], [data-fiber-total][hidden] { display: none; }
+/* (483) Η ερώτηση συναίνεσης συνεργατών, μόνο σε Volton (applyComboFromVolton). */
+.ecrm-field[data-when-volton][hidden] { display: none; }
 
 /* (331) «Τι λέω στον πελάτη» -- docs/UI-SALES-SCRIPT.html */
 .ecrm-say { border: 1px solid var(--cat-teal); background: var(--cat-teal-bg); border-radius: 12px; padding: 12px 14px; margin: 4px 0 14px; }

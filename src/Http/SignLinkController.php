@@ -158,10 +158,15 @@ final class SignLinkController implements Controller
         // (427) Χωρίς το `signed_at`: ό,τι στέλνεται τώρα για υπογραφή τυπώνεται
         // στο έντυπο του σήμερα (K1). Μια παλιά υπογεγραμμένη που ξαναστέλνεται
         // χάνει το `signed_at` παρακάτω και τυπώνει το νέο πακέτο, με την εγγύηση.
-        $missingGuarantee = $this->draftExit->missingGuarantee(['signed_at' => ''] + $contract);
+        $missingGuarantee = $this->draftExit->missingGuarantee(['signed_at' => ''] + $contract)
+            // (483) Και η συναίνεση συνεργατών της Volton: τυπώνεται στο ίδιο χαρτί.
+            ?? $this->draftExit->missingPartnerConsent(['signed_at' => ''] + $contract);
 
         if ($missingGuarantee !== null) {
-            return new WP_REST_Response(['ok' => false, 'error' => $missingGuarantee, 'field' => 'guarantee'], 422);
+            return new WP_REST_Response(
+                ['ok' => false, 'error' => $missingGuarantee, 'field' => DraftExitGate::fieldFor($missingGuarantee)],
+                422
+            );
         }
 
         $alreadySigned = in_array($role, $state['collected'], true);

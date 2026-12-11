@@ -1564,7 +1564,19 @@ class ECRM_Shortcodes {
 					// orizon_mobile.json τυπώνει τη δήλωση καταλόγου στη σελ.6, οπότε
 					// πλέον ΚΑΙ mobile.
 					$ecrm_yesno( 'no_directory_listing', 'Να ΜΗΝ καταχωρηθεί στους τηλεφωνικούς καταλόγους;', 'power,gas,mobile' );
+					// (483) Volton, νέες αιτήσεις ρεύματος και αερίου: «Συναινώ στη
+					// διαβίβαση … στις συνεργαζόμενες εταιρείες». Μόνο σε πάροχο Volton
+					// (`hidden` από το applyComboFromVolton(), όπως η κάρτα COMBO).
+					// Προαιρετική για τον πελάτη, η απάντηση όμως υποχρεωτική για την
+					// οριστικοποίηση (DraftExitGate::MISSING_PARTNER_CONSENT).
 					?>
+					<label class="ecrm-field" data-for="partner_consent" data-when-energy="power,gas" data-when-volton hidden>
+						<span class="ecrm-field__label">Συναίνεση για προωθητικές επικοινωνίες συνεργατών *</span>
+						<select name="partner_consent" class="ecrm-input" data-extra="1">
+							<option value="">—</option><option value="yes">Ναι</option><option value="no">Όχι</option>
+						</select>
+						<small class="ecrm-hint">Προαιρετική για τον πελάτη· η απάντηση χρειάζεται για την καταχώρηση.</small>
+					</label>
 				</div>
 
 				<?php

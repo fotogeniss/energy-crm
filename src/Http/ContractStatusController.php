@@ -177,7 +177,11 @@ final class ContractStatusController implements Controller
 
         if ($missingGuarantee !== null) {
             if (! $canOverride) {
-                return new WP_REST_Response(['ok' => false, 'error' => $missingGuarantee, 'field' => 'guarantee'], 422);
+                return new WP_REST_Response([
+                    'ok'    => false,
+                    'error' => $missingGuarantee,
+                    'field' => DraftExitGate::fieldFor($missingGuarantee),
+                ], 422);
             }
 
             $warnings[] = $missingGuarantee;

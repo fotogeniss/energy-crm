@@ -119,6 +119,8 @@ final class ProviderFormFields
         // orizon_combo τυπωνονται στην ιδια αιτηση, κοινο ονομα με αλλο
         // νοημα θα τυπωνε σιωπηλα λαθος προσωπο.
         'onomateponymo_kinitou', 'adt_kinitou', 'afm_kinitou', 'doy_kinitou',
+        // (483) Volton: συναίνεση για προωθητικές επικοινωνίες συνεργατών (ΝΑΙ/ΟΧΙ).
+        'synainesi_synergaton',
         // (482) ΔΕΗ Fiber: όλα από πεδία της κύριας φόρμας (κάρτες 6γ-6ε και πελάτης).
         'fiber_tilefono', 'fiber_gen_d', 'fiber_gen_m', 'fiber_gen_y', 'fiber_rep_first', 'fiber_rep_last',
         'fiber_rep_phone', 'fiber_rep_adt', 'fiber_rep_gen_d', 'fiber_rep_gen_m', 'fiber_rep_gen_y',
@@ -428,6 +430,8 @@ final class ProviderFormFields
         'afm_kinitou'                    => ['combo_mobile_afm'],
         'adt_kinitou'                    => ['combo_mobile_adt'],
         'doy_kinitou'                    => ['combo_mobile_doy'],
+        // (483) Volton: ένα κουτί, ΝΑΙ = X.
+        'synainesi_synergaton'           => ['partner_consent'],
         // (482) ΔΕΗ Fiber. Η υπαναχώρηση και η ημερομηνία δεν πληκτρολογούνται.
         'fiber_tilefono'                 => ['mobile', 'phone'],
         'fiber_gen_d'                    => ['birth_date'],
@@ -539,6 +543,8 @@ final class ProviderFormFields
         // (268) Σελ.5 -- τρεις νέες συναινέσεις Orizon/Volton.
         'orizon_marketing_consent' => 'Επιθυμεί προωθητικά μηνύματα Orizon (SMS/Viber/email);',
         'volton_marketing_consent' => 'Συναινεί σε επεξεργασία δεδομένων από Volton για προώθηση;',
+        // (483) Νέες αιτήσεις Volton, 12/2026.
+        'partner_consent' => 'Συναίνεση για προωθητικές επικοινωνίες συνεργατών',
         'promo_after_termination'  => 'Συναινεί σε επεξεργασία από Orizon μετά τη λήξη σύμβασης (προώθηση);',
         // (269) Σελ.6 -- μονό κουτί, συνέχεια της ίδιας ενότητας.
         'gdpr_rights_ack'  => 'Ενημερώθηκε για δικαίωμα ανάκλησης συναίνεσης & καταγγελίας (dpa.gr);',
@@ -625,6 +631,8 @@ final class ProviderFormFields
         // (268) Σελ.5 -- ίδιο σκεπτικό: καταγράφουν ΤΙ επέλεξε ο πελάτης,
         // δεν ταυτοποιούν κανέναν.
         'orizon_marketing_consent', 'volton_marketing_consent', 'promo_after_termination',
+        // (483) Volton: συναίνεση συνεργατών, ΝΑΙ/ΟΧΙ.
+        'partner_consent',
         // (269) Σελ.6 -- ίδιο σκεπτικό: απλή επιβεβαίωση ενημέρωσης.
         'gdpr_rights_ack',
         // (293) Σελ.3 orizon_mobile -- ΝΑΙ/ΟΧΙ ανώτατου ορίου κινητής.

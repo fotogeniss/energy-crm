@@ -1,0 +1,358 @@
+{
+ "page_w": 209.9,
+ "page_h": 297.0,
+ "fields": {
+  "onomateponymo_pelati": {
+   "page": 1,
+   "x": 35.5,
+   "y": 84.5,
+   "when": "not_company"
+  },
+  "odos_arithmos_katoikias": [
+   {
+    "page": 1,
+    "x": 25.2,
+    "y": 88.2,
+    "when": "not_company"
+   },
+   {
+    "page": 1,
+    "x": 18.1,
+    "y": 120.1,
+    "when": "company"
+   }
+  ],
+  "afm_pelati": [
+   {
+    "page": 1,
+    "x": 20.5,
+    "y": 91.4,
+    "when": "not_company"
+   },
+   {
+    "page": 1,
+    "x": 32.5,
+    "y": 113.3,
+    "when": "company"
+   }
+  ],
+  "tilefono_pelati": [
+   {
+    "page": 1,
+    "x": 25.7,
+    "y": 94.9,
+    "when": "not_company"
+   },
+   {
+    "page": 1,
+    "x": 25.9,
+    "y": 123.5,
+    "when": "company"
+   }
+  ],
+  "tk_katoikias": [
+   {
+    "page": 1,
+    "x": 92.5,
+    "y": 88.1,
+    "when": "not_company"
+   },
+   {
+    "page": 1,
+    "x": 79.8,
+    "y": 120.1,
+    "when": "company"
+   }
+  ],
+  "poli_katoikias": [
+   {
+    "page": 1,
+    "x": 133.2,
+    "y": 88.1,
+    "when": "not_company"
+   },
+   {
+    "page": 1,
+    "x": 115.0,
+    "y": 120.1,
+    "when": "company"
+   }
+  ],
+  "doy_pelati": [
+   {
+    "page": 1,
+    "x": 82.8,
+    "y": 91.5,
+    "size": 7,
+    "when": "not_company",
+    "maxw": 15.5
+   },
+   {
+    "page": 1,
+    "x": 107.9,
+    "y": 113.3,
+    "when": "company"
+   }
+  ],
+  "adt_pelati": {
+   "page": 1,
+   "x": 134.6,
+   "y": 91.5,
+   "when": "not_company"
+  },
+  "kinito_pelati": {
+   "page": 1,
+   "x": 111.8,
+   "y": 94.8,
+   "when": "not_company"
+  },
+  "email_pelati": [
+   {
+    "page": 1,
+    "x": 159.3,
+    "y": 94.8,
+    "when": "not_company",
+    "maxw": 39
+   },
+   {
+    "page": 1,
+    "x": 95.5,
+    "y": 123.5,
+    "when": "company",
+    "maxw": 22
+   }
+  ],
+  "arithmos_aitisis": {
+   "page": 1,
+   "x": 168.5,
+   "y": 63.3
+  },
+  "kodikos_synergati": {
+   "page": 1,
+   "x": 137.8,
+   "y": 68.1
+  },
+  "imerominia_aitisis": {
+   "page": 2,
+   "x": 26.8,
+   "y": 236.3
+  },
+  "hkasp": {
+   "page": 1,
+   "x": 20.5,
+   "y": 202.0
+  },
+  "arithmos_metriti": {
+   "page": 1,
+   "x": 104.6,
+   "y": 205.0
+  },
+  "kodikos_timologiou": {
+   "page": 1,
+   "x": 26.6,
+   "y": 217.5
+  },
+  "onoma_programmatos": {
+   "page": 1,
+   "x": 28.8,
+   "y": 220.7
+  },
+  "onomateponymo_epikoinonias": {
+   "page": 1,
+   "x": 35.0,
+   "y": 176.6
+  },
+  "afm_epikoinonias": {
+   "page": 1,
+   "x": 21.0,
+   "y": 179.9
+  },
+  "adt_epikoinonias": {
+   "page": 1,
+   "x": 96.0,
+   "y": 179.9
+  },
+  "tilefono_epikoinonias": {
+   "page": 1,
+   "x": 27.0,
+   "y": 183.5
+  },
+  "kinito_epikoinonias": {
+   "page": 1,
+   "x": 87.0,
+   "y": 183.5
+  },
+  "email_epikoinonias": {
+   "page": 1,
+   "x": 134.0,
+   "y": 183.5
+  },
+  "typos_pelati_etaireia": {
+   "page": 1,
+   "x": 34.1,
+   "y": 48.3,
+   "check": true
+  },
+  "typos_pelati_idiotis": {
+   "page": 1,
+   "x": 68.6,
+   "y": 48.3,
+   "check": true
+  },
+  "typos_pelati_atomiki": {
+   "page": 1,
+   "x": 114.2,
+   "y": 48.3,
+   "check": true
+  },
+  "diarkeia_aoristou": {
+   "page": 1,
+   "x": 41.5,
+   "y": 263.2,
+   "check": true
+  },
+  "diarkeia_12_mines": {
+   "page": 1,
+   "x": 64.0,
+   "y": 263.2,
+   "check": true
+  },
+  "diarkeia_18_mines": {
+   "page": 1,
+   "x": 86.5,
+   "y": 263.2,
+   "check": true
+  },
+  "diarkeia_24_mines": {
+   "page": 1,
+   "x": 109.1,
+   "y": 263.2,
+   "check": true
+  },
+  "topos_aitisis": {
+   "page": 2,
+   "x": 18.8,
+   "y": 231.2
+  },
+  "eponymia_etaireias": {
+   "page": 1,
+   "x": 38.0,
+   "y": 109.8,
+   "when": "company"
+  },
+  "teleftaia_endeixi_metriti": {
+   "page": 1,
+   "x": 36.0,
+   "y": 225.5
+  },
+  "onomateponymo_ekprosopou": {
+   "page": 1,
+   "x": 41.0,
+   "y": 116.9,
+   "when": "company"
+  },
+  "idiotita_idioktitis": {
+   "page": 1,
+   "x": 65.5,
+   "y": 229.6,
+   "check": true
+  },
+  "kad": [
+   {
+    "page": 1,
+    "x": 17.5,
+    "y": 235.9
+   },
+   {
+    "page": 1,
+    "x": 77.7,
+    "y": 98.7,
+    "when": "not_company"
+   },
+   {
+    "page": 1,
+    "x": 125.3,
+    "y": 123.5,
+    "when": "company"
+   }
+  ],
+  "odos_paroxis": {
+   "page": 1,
+   "x": 37.8,
+   "y": 194.9
+  },
+  "arithmos_odou_paroxis": {
+   "page": 1,
+   "x": 79.4,
+   "y": 194.9
+  },
+  "tk_paroxis": {
+   "page": 1,
+   "x": 105.2,
+   "y": 194.9
+  },
+  "poli_paroxis": {
+   "page": 1,
+   "x": 146.0,
+   "y": 194.9
+  },
+  "poli_apostolis": {
+   "page": 1,
+   "x": 19.0,
+   "y": 250.1,
+   "maxw": 15.5
+  },
+  "odos_apostolis": {
+   "page": 1,
+   "x": 44.0,
+   "y": 250.1,
+   "size": 7,
+   "maxw": 3.8
+  },
+  "arithmos_odou_apostolis": {
+   "page": 1,
+   "x": 53.2,
+   "y": 250.1,
+   "size": 7.5,
+   "maxw": 7
+  },
+  "tk_apostolis": {
+   "page": 1,
+   "x": 66.4,
+   "y": 250.1,
+   "size": 7.5,
+   "maxw": 6.7
+  },
+  "nomos_apostolis": {
+   "page": 1,
+   "x": 84.9,
+   "y": 250.1
+  }
+ },
+ "sig": {
+  "page": 2,
+  "x": 62.0,
+  "y": 236.0,
+  "w": 46,
+  "h": 0
+ },
+ "labels": {
+  "typos_pelati_etaireia": "ΕΤΑΙΡΕΙΑ",
+  "typos_pelati_idiotis": "ΙΔΙΩΤΗΣ",
+  "onomateponymo_pelati": "ΟΝΟΜΑΤΕΠΩΝΥΜΟ",
+  "eponymia_etaireias": "ΕΠΩΝΥΜΙΑ ΕΤΑΙΡΕΙΑΣ",
+  "teleftaia_endeixi_metriti": "ΤΕΛΕΥΤΑΙΑ ΕΝΔΕΙΞΗ",
+  "poli_katoikias": "ΠΟΛΗ",
+  "odos_arithmos_katoikias": "ΟΔΟΣ",
+  "onomateponymo_ekprosopou": "ΟΝΟΜΑΤΕΠΩΝΥΜΟ",
+  "tilefono_pelati": "ΤΗΛΕΦΩΝΟ",
+  "kinito_pelati": "ΚΙΝΗΤΟ ΤΗΛΕΦΩΝΟ",
+  "email_pelati": "EMAIL",
+  "adt_pelati": "Α.Δ.Τ.",
+  "afm_pelati": "Α.Φ.Μ.",
+  "tk_katoikias": "Τ.Κ.",
+  "hkasp": "ΗΚΑΣΠ",
+  "idiotita_idioktitis": "ΙΔΙΟΚΤΗΤΗΣ",
+  "kad": "ΚΑΔ"
+ }
+}

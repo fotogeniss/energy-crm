@@ -48,6 +48,7 @@ use EnergyCRM\Access\UserScope;
 use EnergyCRM\Domain\Contract\ContractStatus;
 use EnergyCRM\Domain\Forms\DeiCatalogue;
 use EnergyCRM\Domain\Forms\GreekAmount;
+use EnergyCRM\Domain\Forms\VoltonPaperwork;
 use EnergyCRM\Persistence\CustomerRepository;
 use EnergyCRM\Persistence\ProviderRepository;
 
@@ -61,6 +62,16 @@ final class DraftExitGate
      * αριθμό. Ο ιδιοκτήτης (19/11): υποχρεωτική στη ΔΕΗ. Μηδέν είναι ποσό.
      */
     public const MISSING_GUARANTEE = 'Η ΔΕΗ ζητά ποσό εγγύησης στην αίτηση (γράψε 0 αν δεν υπάρχει εγγύηση).';
+
+    /** (483) Η Volton ζητά ΝΑΙ ή ΟΧΙ· η συναίνεση είναι προαιρετική, η απάντηση όχι. */
+    public const MISSING_PARTNER_CONSENT =
+        'Η Volton ζητά απάντηση ΝΑΙ/ΟΧΙ στη «Συναίνεση για προωθητικές επικοινωνίες συνεργατών».';
+
+    /** (483) Το πεδίο της φόρμας που λείπει, για να το δείξει η οθόνη. */
+    public static function fieldFor(string $refusal): string
+    {
+        return $refusal === self::MISSING_PARTNER_CONSENT ? 'partner_consent' : 'guarantee';
+    }
 
     public function __construct(
         private readonly CustomerRepository $customers,
@@ -118,7 +129,50 @@ final class DraftExitGate
             return null;
         }
 
-        return $this->missingGuarantee($contract, $extra);
+        return $this->missingGuarantee($contract, $extra) ?? $this->missingPartnerConsent($contract, $extra);
+    }
+
+    /**
+     * (483) Αίτηση Volton (ρεύμα ή αέριο) χωρίς απάντηση ΝΑΙ/ΟΧΙ στη συναίνεση
+     * συνεργατών. Ο πάροχος βγαίνει από το πρόγραμμα, όπως στην εγγύηση· Volton
+     * είναι όποιος έχει «volton» στο όνομα, ίδιο κριτήριο με την εκτύπωση
+     * (ECRM_FormFill::template_key). Ό,τι υπογράφηκε σε παλιότερο χαρτί, όχι.
+     *
+     * @param array<string, mixed>      $contract
+     * @param array<string, mixed>|null $extra
+     */
+    public function missingPartnerConsent(array $contract, ?array $extra = null): ?string
+    {
+        $programId = (int) ($contract['program_id'] ?? 0);
+
+        if ($programId <= 0 || $this->providers === null) {
+            return null;
+        }
+
+        if (! VoltonPaperwork::asksPartnerConsent((string) ($contract['signed_at'] ?? ''))) {
+            return null;
+        }
+
+        $program = $this->providers->programsByIds([$programId])[$programId] ?? null;
+
+        if ($program === null || ! in_array((string) ($program['energy_type'] ?? ''), ['power', 'gas'], true)) {
+            return null;
+        }
+
+        $name = mb_strtolower($this->providers->nameOf((int) ($program['provider_id'] ?? 0)));
+
+        if (! str_contains($name, 'volton')) {
+            return null;
+        }
+
+        if ($extra === null) {
+            $stored = json_decode((string) ($contract['extra_json'] ?? ''), true);
+            $extra  = is_array($stored) ? $stored : [];
+        }
+
+        return in_array((string) ($extra['partner_consent'] ?? ''), ['yes', 'no'], true)
+            ? null
+            : self::MISSING_PARTNER_CONSENT;
     }
 
     /**

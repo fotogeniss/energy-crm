@@ -100,8 +100,9 @@ final class VoltonPaperworkTest extends TestCase
             ['volton_he_v1', 'volton_eo_stay_win', 'volton_promo_stay_win_g1_g21'],
             VoltonPaperwork::forProgram('volton_stay_win', VoltonPaperwork::FROM)
         );
+        // (483) Από την έκδοση 27/11 ως το νέο χαρτί 12/12: η αίτηση v2.
         self::assertSame(
-            ['volton_he', 'volton_go', 'volton_eo_stay_win', 'volton_promo_stay_win_g1_g21'],
+            ['volton_he_v2', 'volton_go', 'volton_eo_stay_win', 'volton_promo_stay_win_g1_g21'],
             VoltonPaperwork::forProgram('volton_stay_win', VoltonPaperwork::EDITION)
         );
     }
@@ -114,12 +115,54 @@ final class VoltonPaperworkTest extends TestCase
     public function testTheNewApplicationFillsWhatTheOldOneDid(): void
     {
         $old = array_keys(self::map(VoltonPaperwork::APPLICATION_V1)['fields']);
-        $new = array_keys(self::map(VoltonPaperwork::APPLICATION)['fields']);
+        $new = array_keys(self::map(VoltonPaperwork::APPLICATION_V2)['fields']);
 
         self::assertSame(['tilefono_pelati'], array_values(array_diff($old, $new)));
         self::assertSame(['topos_imerominia_aitisis'], array_values(array_diff($new, $old)));
-        $pages = FormTemplates::pages(self::formsDir(), VoltonPaperwork::APPLICATION, self::map('volton_he'));
+        $pages = FormTemplates::pages(self::formsDir(), VoltonPaperwork::APPLICATION_V2, self::map('volton_he_v2'));
         self::assertCount(2, $pages);
+    }
+
+    /**
+     * (483) Οι αιτήσεις 12/2026: ό,τι τύπωνε η προηγούμενη, συν το σταθερό
+     * τηλέφωνο (ξανά χωριστό από το κινητό) και το κουτί συναίνεσης συνεργατών.
+     *
+     * @kanonas K7
+     */
+    public function testTheDecemberApplicationsAddThePartnerConsent(): void
+    {
+        $old = array_keys(self::map(VoltonPaperwork::APPLICATION_V2)['fields']);
+        $new = array_keys(self::map(VoltonPaperwork::APPLICATION)['fields']);
+
+        self::assertSame([], array_values(array_diff($old, $new)));
+        self::assertSame(['tilefono_pelati', 'synainesi_synergaton'], array_values(array_diff($new, $old)));
+
+        $gasOld = array_keys(self::map(VoltonPaperwork::GAS_APPLICATION_V1)['fields']);
+        $gasNew = array_keys(self::map(VoltonPaperwork::GAS_APPLICATION)['fields']);
+
+        self::assertSame([], array_values(array_diff($gasOld, $gasNew)));
+        self::assertSame(['synainesi_synergaton'], array_values(array_diff($gasNew, $gasOld)));
+
+        foreach ([VoltonPaperwork::APPLICATION, VoltonPaperwork::GAS_APPLICATION] as $key) {
+            self::assertTrue(self::map($key)['fields']['synainesi_synergaton']['check'], $key);
+            self::assertSame(2, self::map($key)['sigs'][0]['page'], $key);
+        }
+
+        self::assertCount(3, FormTemplates::pages(self::formsDir(), 'volton_fa', self::map('volton_fa')));
+    }
+
+    /** K1: ό,τι υπογράφηκε πριν το νέο χαρτί κρατά το παλιό, και δεν ρωτιέται η συναίνεση. */
+    public function testSignedBeforeTheDecemberPaperKeepsIt(): void
+    {
+        $before = '2026-12-11 18:00:00';
+
+        self::assertSame(['volton_he_v2', 'volton_go'], VoltonPaperwork::forProgram('', $before));
+        self::assertSame(['volton_he', 'volton_go'], VoltonPaperwork::forProgram('', VoltonPaperwork::CONSENT_FROM));
+        self::assertSame('volton_fa_v1', VoltonPaperwork::gasApplication($before));
+        self::assertSame('volton_fa', VoltonPaperwork::gasApplication(''));
+        self::assertFalse(VoltonPaperwork::asksPartnerConsent($before));
+        self::assertTrue(VoltonPaperwork::asksPartnerConsent(''));
+        self::assertTrue(VoltonPaperwork::asksPartnerConsent(VoltonPaperwork::CONSENT_FROM));
     }
 
     /** Κάθε πρόγραμμα με όρους υπάρχει στον κατάλογο, αλλιώς δεν θα το διάλεγε κανείς. */
@@ -139,7 +182,13 @@ final class VoltonPaperworkTest extends TestCase
 
             self::assertNotSame([], $pages, $key);
 
-            if ($key === VoltonPaperwork::APPLICATION || $key === VoltonPaperwork::APPLICATION_V1) {
+            // Οι αιτήσεις (ρεύμα και αέριο, όλες οι εκδόσεις) είναι A4.
+            $applications = [
+                VoltonPaperwork::APPLICATION, VoltonPaperwork::APPLICATION_V1, VoltonPaperwork::APPLICATION_V2,
+                VoltonPaperwork::GAS_APPLICATION, VoltonPaperwork::GAS_APPLICATION_V1,
+            ];
+
+            if (in_array($key, $applications, true)) {
                 continue;
             }
 

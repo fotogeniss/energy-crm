@@ -288,7 +288,8 @@ final class ContractsBulkController implements Controller
         if ($missingGuarantee > 0) {
             $response['missing_guarantee'] = $missingGuarantee;
             $response['notice']            = trim(($response['notice'] ?? '') . sprintf(
-                ' %d σύμβαση/εις ΔΕΗ δεν άλλαξαν: χρειάζονται ποσό εγγύησης (ή 0) για να βγουν από το πρόχειρο.',
+                ' %d σύμβαση/εις δεν άλλαξαν: χρειάζονται ποσό εγγύησης ΔΕΗ (ή 0) ή απάντηση ΝΑΙ/ΟΧΙ'
+                . ' στη συναίνεση συνεργατών Volton για να βγουν από το πρόχειρο.',
                 $missingGuarantee
             ));
         }
