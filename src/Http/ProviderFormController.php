@@ -18,6 +18,7 @@ use ECRM_FormFill;
 use EnergyCRM\Domain\Forms\DeiCatalogue;
 use EnergyCRM\Domain\Forms\DeiFiber;
 use EnergyCRM\Domain\Forms\FormTemplates;
+use EnergyCRM\Domain\Forms\PaperChoices;
 use EnergyCRM\Domain\Forms\ProviderFormFields;
 use EnergyCRM\Plugin;
 use WP_REST_Request;
@@ -96,6 +97,11 @@ final class ProviderFormController implements Controller
 
         $dir = (Plugin::instance()?->dir() ?? '') . 'assets/forms';
 
+        // (484) Όλα τα φύλλα της αίτησης, με τη σειρά της εκτύπωσης. Το πρώτο
+        // είναι το $template· τα υπόλοιπα (Green Pass, σελ. 3-6 του ΔΕΗ Fiber,
+        // συνημμένα Orizon…) δείχνονται κι αυτά «Πάνω στο έντυπο».
+        $keys = $this->sheetsOf($request, $template);
+
         return new WP_REST_Response([
             'ok'       => true,
             'template' => $template,
@@ -118,12 +124,8 @@ final class ProviderFormController implements Controller
             // πελάτη, που είναι ακριβώς οι στιγμές που αλλάζει η απάντηση.
             // (482) ΔΕΗ Fiber: τα πεδία ΟΛΩΝ των φύλλων, όχι μόνο των σελ. 1-2·
             // αλλιώς η φορητότητα και οι συγκαταθέσεις θα κρύβονταν στο «Περισσότερα».
-            'main_inputs' => $template === DeiFiber::SHEET_FRONT
-                ? ProviderFormFields::mainFormInputsForTemplates(
-                    DeiFiber::paperwork((string) $request['program'], false, false),
-                    $dir
-                )
-                : ProviderFormFields::mainFormInputsForTemplate($template, $dir),
+            // (484) Από ΟΛΑ τα φύλλα, για κάθε πάροχο (ως τώρα μόνο ΔΕΗ Fiber).
+            'main_inputs' => ProviderFormFields::mainFormInputsForTemplates($keys, $dir),
 
             // «Πάνω στο έντυπο» (30/08): οι συντεταγμένες του ΙΔΙΟΥ template.json
             // που ήδη εμπιστεύεται η εκτύπωση (class-ecrm-formfill.php), ώστε η
@@ -133,6 +135,13 @@ final class ProviderFormController implements Controller
             // διαθέσιμη εδώ», ποτέ ως σφάλμα.
             'positions' => ProviderFormFields::positionsForTemplate($template, $dir),
 
+            // (484) Τα τετραγωνάκια του φύλλου: ποιο πεδίο της φόρμας γράφει
+            // το πάτημα (PaperChoices, ο καθρέφτης του ECRM_FormFill::values()).
+            'choices' => $this->choicesFor($template, $dir, (string) $request['energy']),
+
+            // (484) Τα επόμενα φύλλα, με τα δικά τους πεδία και κουτιά.
+            'sheets' => $this->extraSheets(array_slice($keys, 1), $dir, (string) $request['energy']),
+
             // Ίδιο COLUMN_INPUTS που ήδη υπολογίζει το main_inputs παραπάνω,
             // αλλά εδώ σε πλήρη μορφή (fill key => ποια πεδία της ΚΥΡΙΑΣ φόρμας
             // το συμπληρώνουν) -- η JS το χρειάζεται για να ξέρει ΠΟΙΟ .ecrm-input
@@ -140,5 +149,75 @@ final class ProviderFormController implements Controller
             // πίνακας παντού, καμία δεύτερη αντιγραφή στη JS να ξεσυγχρονιστεί.
             'column_inputs' => ProviderFormFields::columnInputMap(),
         ], 200);
+    }
+
+    /**
+     * (484) Τα φύλλα της αίτησης, όπως θα τυπωθούν, για τα στοιχεία που ξέρει
+     * η φόρμα τώρα. Πάντα με πρώτο το $template.
+     *
+     * @return list<string>
+     */
+    private function sheetsOf(WP_REST_Request $request, string $template): array
+    {
+        if ($template === DeiFiber::SHEET_FRONT) {
+            return DeiFiber::paperwork((string) $request['program'], false, false);
+        }
+
+        $keys = ECRM_FormFill::template_keys([
+            'provider_name'   => (string) $request['provider'],
+            'energy_type'     => (string) $request['energy'],
+            'customer_type'   => (string) $request['customer_type'],
+            'program_code'    => (string) $request['program'],
+            'activation_type' => (string) $request['activation_type'],
+            'extra_json'      => (string) wp_json_encode(['agreed_power' => (string) $request['agreed_power']]),
+        ]);
+
+        $keys = array_values(array_filter($keys, static fn (string $k): bool => $k !== $template));
+
+        return array_merge([$template], $keys);
+    }
+
+    /**
+     * @return array<string, array<string, mixed>>
+     */
+    private function choicesFor(string $key, string $dir, string $energy): array
+    {
+        $positions = ProviderFormFields::positionsForTemplate($key, $dir);
+
+        return PaperChoices::forSheet(
+            $key,
+            is_array($positions['fields'] ?? null) ? $positions['fields'] : [],
+            $energy
+        );
+    }
+
+    /**
+     * Φύλλα μόνο για εκτύπωση (Γενικοί Όροι) ή χωρίς χάρτη δεν στέλνονται.
+     *
+     * @param list<string> $keys
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function extraSheets(array $keys, string $dir, string $energy): array
+    {
+        $out = [];
+
+        foreach ($keys as $key) {
+            $positions = ProviderFormFields::positionsForTemplate($key, $dir);
+
+            if (! is_array($positions['fields'] ?? null) || $positions['fields'] === []) {
+                continue;
+            }
+
+            $out[] = [
+                'template'  => $key,
+                'folder'    => FormTemplates::provider($key),
+                'positions' => $positions,
+                'choices'   => PaperChoices::forSheet($key, $positions['fields'], $energy),
+                'fields'    => ProviderFormFields::forTemplate($key, $dir),
+            ];
+        }
+
+        return $out;
     }
 }

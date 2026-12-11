@@ -134,6 +134,7 @@
 | Τιμή ΔΕΗ Fiber (481) | `DeiFiber::offer()/after()` -- ίδια πηγή για οθόνη και έντυπο· `DeiFiberTest` |
 | Ερώτηση ΔΕΗ Fiber χωρίς θέση στο χαρτί (482) | κάθε τιμή του `DeiFiberFill` έχει θέση σε φύλλο -- `DeiFiberFillTest::testEveryValueHasAPlaceOnPaper` |
 | Νέα αίτηση Volton 12/2026 (483) | ό,τι υπογράφηκε πριν το `VoltonPaperwork::CONSENT_FROM` τυπώνει `volton_he_v2`/`volton_fa_v1` -- `VoltonPaperworkTest` |
+| Τετραγωνάκι «Πάνω στο έντυπο» (484) | `PaperChoices` = καθρέφτης του `ECRM_FormFill::values()` -- `PaperChoicesMatchPrintTest` |
 
 ### K8 — Κανείς δεν βλέπει ή αλλάζει κάτι εκτός του scope του
 

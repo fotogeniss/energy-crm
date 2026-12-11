@@ -55,6 +55,7 @@ final class TeamActivityController implements Controller
 
         $members = [];
         $totals  = [
+            'total'        => 0,
             'today'        => 0,
             'month'        => 0,
             'presale'      => 0,
@@ -80,6 +81,8 @@ final class TeamActivityController implements Controller
                 'name'            => $user->display_name,
                 'role'            => $this->roleLabel((array) $user->roles, $roleNames),
                 'is_self'         => $memberId === $scope->actorId(),
+                // (485) Όλες οι αιτήσεις του, εκτός από τις ακυρωμένες.
+                'total'           => (int) ($stat['total'] ?? 0),
                 'today'           => (int) ($stat['today'] ?? 0),
                 'month'           => (int) ($stat['month'] ?? 0),
                 'presale'         => (int) ($stat['presale'] ?? 0),
@@ -93,7 +96,7 @@ final class TeamActivityController implements Controller
 
             $members[] = $row;
 
-            foreach (['today', 'month', 'presale', 'finalisation', 'active'] as $key) {
+            foreach (['total', 'today', 'month', 'presale', 'finalisation', 'active'] as $key) {
                 $totals[$key] += $row[$key];
             }
 
@@ -102,12 +105,12 @@ final class TeamActivityController implements Controller
             }
         }
 
-        // Busiest today first, then this month. The screen is a manager's
-        // glance, so the people who need attention should not be scrolled to.
+        // (485) Όποιος έχει τις περισσότερες αιτήσεις πρώτος, μετά του μήνα,
+        // μετά της ημέρας (ιδιοκτήτης 12/12: «σύνολο + μήνας»).
         usort(
             $members,
             static fn (array $a, array $b): int =>
-                ($b['today'] <=> $a['today']) ?: ($b['month'] <=> $a['month'])
+                ($b['total'] <=> $a['total']) ?: (($b['month'] <=> $a['month']) ?: ($b['today'] <=> $a['today']))
         );
 
         return new WP_REST_Response([

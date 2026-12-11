@@ -66,13 +66,15 @@ function sigTeamLiveHTML(d) {
 	var rows = members.map(function (m) {
 		var today = Number(m.today) || 0;
 		var month = Number(m.month) || 0;
+		var total = Number(m.total) || 0;
 		var pt = topToday ? Math.round(today / topToday * 100) : 0;
 		var pm = topMonth ? Math.round(month / topMonth * 100) : 0;
 		return '<div class="sig-tlrow' + (m.online ? ' is-on' : '') + '">' +
 			sigAv(m) +
 			'<div class="sig-tlrow__who"><b>' + esc(m.name) + '</b><small>' + esc(m.role || '') + (m.is_self ? ' · εσύ' : '') + '</small></div>' +
 			'<div class="sig-tlrow__bars" aria-hidden="true"><span class="is-today"><i style="width:' + pt + '%"></i></span><span class="is-month"><i style="width:' + pm + '%"></i></span></div>' +
-			'<div class="sig-tlrow__n"><b>' + today + '</b><span>' + month + ' τον μήνα</span></div>' +
+			// (485) Μεγάλος αριθμός: όλες οι αιτήσεις του (χωρίς ακυρωμένες).
+			'<div class="sig-tlrow__n"><b title="Αιτήσεις συνολικά">' + total + '</b><span>' + month + ' τον μήνα · ' + today + ' σήμερα</span></div>' +
 			'<div class="sig-tlrow__last">' + (m.online ? 'online' : (m.last ? esc(timeAgo(m.last)) : '—')) + '</div>' +
 		'</div>';
 	}).join('');

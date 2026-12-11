@@ -1020,6 +1020,103 @@ import { openDialog } from '@energy-crm/dialog';
 			tab.addEventListener('click', function () { docShowView(tab.getAttribute('data-docview')); });
 		});
 
+		// (484) Όλα τα φύλλα της αίτησης, όχι μόνο το πρώτο: το πρώτο έρχεται
+		// στα template/positions/choices, τα επόμενα στο `sheets` (Green Pass,
+		// σελ. 3-6 του ΔΕΗ Fiber, συνημμένα Orizon). Ένα στοιχείο που έχει ήδη
+		// κουτί σε προηγούμενο φύλλο δεν ξαναμπαίνει: η τιμή είναι μία.
+		function docSheetsOf(d) {
+			var first = { template: d.template, folder: d.folder, positions: d.positions, choices: d.choices || {}, fields: d.fields || {} };
+			return [first].concat((d.sheets || []).filter(function (s) {
+				return s && s.positions && s.positions.fields && s.positions.pageSize;
+			}));
+		}
+
+		// (484) Τα τετραγωνάκια του χαρτιού: [{ el, spec }], για να ξαναζωγραφίζονται.
+		var docChecks = [];
+
+		function docInputEl(name) { return root.querySelector('.ecrm-input[name="' + name + '"]'); }
+
+		function docProgramCode() {
+			var pr = programsCache.filter(function (p) { return parseInt(p.id, 10) === state.program_id; })[0];
+			return pr && pr.code ? String(pr.code) : '';
+		}
+
+		// Είναι τσεκαρισμένο τώρα; Ίδιος κανόνας με το ECRM_FormFill::values().
+		function docChoiceOn(spec) {
+			if (spec.fixed) return true;
+			if (spec.chip) {
+				var cur = state[spec.chip] || '';
+				if (spec.unless) return cur !== spec.unless;
+				return (spec.values || [spec.value]).indexOf(cur) !== -1;
+			}
+			if (spec.program) return docProgramCode() === spec.program;
+			if (spec.addr) {
+				var cb = root.querySelector('[data-addr-same="' + spec.addr + '"]');
+				return !!cb && cb.checked === !!spec.same;
+			}
+			var el = docInputEl(spec.input);
+			var v = el ? String(el.value || '') : '';
+			if (spec.flag) return v === spec.flag || v === 'both';
+			return v === String(spec.value) || (!!spec.empty && v === '');
+		}
+
+		function docSetInput(el, v) {
+			if (!el) return;
+			if (el.tagName === 'SELECT' && !Array.prototype.some.call(el.options, function (o) { return o.value === v; })) return;
+			el.value = v;
+			el.dispatchEvent(new Event('input', { bubbles: true }));
+			el.dispatchEvent(new Event('change', { bubbles: true }));
+		}
+
+		// Πάτημα σε κουτί: γράφει στο ΙΔΙΟ πεδίο της φόρμας που θα γέμιζε κι η
+		// «Κλασική φόρμα». Τίποτα δεν κρατά δική του τιμή.
+		function docChoiceClick(spec) {
+			if (spec.fixed) return;
+			var on = docChoiceOn(spec);
+			if (spec.chip) {
+				var want = spec.value || (spec.values || [])[0];
+				if (on && !spec.unless) return;
+				var chip = root.querySelector('.ecrm-chips[data-field="' + spec.chip + '"] .ecrm-chip[data-val="' + want + '"]');
+				if (chip && !chip.disabled && chip.style.display !== 'none') chip.click();
+			} else if (spec.program) {
+				if (on) return;
+				var pr = programsMatching().filter(function (p) { return String(p.code || '') === spec.program; })[0];
+				var sel = q('[data-program]');
+				if (pr && sel) { sel.value = String(pr.id); if (sel.onchange) sel.onchange.call(sel); }
+			} else if (spec.addr) {
+				var cb = root.querySelector('[data-addr-same="' + spec.addr + '"]');
+				if (cb && cb.checked !== !!spec.same) cb.click();
+			} else if (spec.flag) {
+				var el = docInputEl(spec.input);
+				var v = el ? String(el.value || '') : '';
+				var email = v === 'email' || v === 'both', post = v === 'post' || v === 'both';
+				if (spec.flag === 'email') email = !email; else post = !post;
+				docSetInput(el, email && post ? 'both' : (email ? 'email' : (post ? 'post' : '')));
+			} else {
+				var t = docInputEl(spec.input);
+				docSetInput(t, on && String(t ? t.value : '') === String(spec.value) ? '' : String(spec.value));
+			}
+			renderFiber();
+			docPaintChecks();
+			syncDocOverlayValues();
+		}
+
+		function docPaintChecks() {
+			docChecks.forEach(function (c) {
+				var on = docChoiceOn(c.spec);
+				c.el.classList.toggle('is-on', on);
+				c.el.setAttribute('aria-pressed', on ? 'true' : 'false');
+			});
+		}
+
+		// Αλλαγή στην «Κλασική φόρμα» (λίστα, κουμπί, διεύθυνση): τα κουτιά
+		// ακολουθούν. Μετά το δικό της χειριστή, γι' αυτό σε επόμενο tick.
+		['change', 'click'].forEach(function (ev) {
+			root.addEventListener(ev, function () {
+				if (docChecks.length) setTimeout(docPaintChecks, 0);
+			});
+		});
+
 		function buildDocOverlay(d) {
 			var pagesEl = root.querySelector('[data-doc-overlay] [data-docoverlay-pages]');
 			var hint = root.querySelector('[data-doc-overlay] [data-docoverlay-hint]');
@@ -1028,184 +1125,224 @@ import { openDialog } from '@energy-crm/dialog';
 			pagesEl.innerHTML = '';
 			docSlots = [];
 			docSpots = [];
+			docChecks = [];
 			docSheetClose();
 			if (hint) {
 				if (!hint.getAttribute('data-def')) hint.setAttribute('data-def', hint.textContent);
 				hint.textContent = hint.getAttribute('data-def');
 			}
 
-			var pw = d.positions.pageSize.w, ph = d.positions.pageSize.h;
-			var fields = d.positions.fields;
-			var boxes = {}; // σελίδα -> .ecrm-docbox, χτίζεται μόνο αν έχει πεδίο
-			var placed = []; // { page, x, y, wrap, n } για τον υπολογισμό πλάτους
+			var seenInputs = {}; // ονόματα πεδίων που έχουν ήδη κουτί κειμένου
+			var seenChecks = {}; // κουτιά επιλογής που έχουν ήδη μπει
+			var pageNo = 0;      // αρίθμηση σελίδων συνεχόμενη σε όλα τα φύλλα
 
-			function pageBox(page) {
-				if (boxes[page]) return boxes[page];
-				var wrap = document.createElement('div');
-				wrap.className = 'ecrm-docpage';
-				var n = document.createElement('span');
-				n.className = 'ecrm-docpage__n';
-				n.textContent = 'Σελίδα ' + page;
-				// (317) Το έντυπο στήνεται ΠΑΝΤΑ σε πλάτος DOC_W και μετά
-				// κλιμακώνεται ολόκληρο (docFit). Έτσι γράμματα, κουτιά και
-				// χαρτί μικραίνουν μαζί και οι σειρές του χαρτιού (ως 3,3 mm η
-				// μία από την άλλη) δεν πέφτουν η μία πάνω στην άλλη σε στενή
-				// στήλη -- όπως έπεφταν όταν μίκραινε μόνο η εικόνα.
-				var scale = document.createElement('div');
-				scale.className = 'ecrm-docscale';
-				var box = document.createElement('div');
-				box.className = 'ecrm-docbox';
-				box.style.width = DOC_W + 'px';
-				var img = document.createElement('img');
-				img.alt = 'Έντυπο αίτησης, σελίδα ' + page;
-				img.loading = page === 1 ? 'eager' : 'lazy';
-				// Εικόνα που δεν φόρτωσε = σελίδα χωρίς υπόβαθρο, όπου τα κουτιά
-				// θα αιωρούνταν στο κενό. Κρύβεται ολόκληρη· τα πεδία της είναι
-				// ούτως ή άλλως και στην «Κλασική φόρμα».
-				img.addEventListener('load', docFit);
-				img.addEventListener('error', function () {
-					wrap.hidden = true;
-					var anyLeft = Array.prototype.some.call(pagesEl.children, function (c) { return !c.hidden; });
-					if (!anyLeft && hint) hint.textContent = 'Δεν φόρτωσε το έντυπο — συμπλήρωσε από την «Κλασική φόρμα».';
-				});
-				// (284) Κάθε πάροχος έχει δικό του φάκελο· το `folder` το στέλνει ο
-				// server (FormTemplates::provider), δεν το μαντεύει η JS.
-				img.src = (ECRM.formsUrl || '') + (d.folder ? d.folder + '/' : '') + d.template + '-' + page + '.jpg';
-				box.appendChild(img);
-				scale.appendChild(box);
-				wrap.appendChild(n);
-				wrap.appendChild(scale);
-				boxes[page] = box;
-				return box;
-			}
+			docSheetsOf(d).forEach(function (sheet) {
+				var pw = sheet.positions.pageSize.w, ph = sheet.positions.pageSize.h;
+				var fields = sheet.positions.fields;
+				var choices = sheet.choices || {};
+				var sd = { fields: sheet.fields || {}, column_inputs: d.column_inputs };
+				var boxes = {}; // σελίδα -> .ecrm-docbox, χτίζεται μόνο αν έχει πεδίο
+				var placed = []; // { page, x, y, wrap, names } για τον υπολογισμό πλάτους
+				var base = pageNo;
+				var maxPage = 0;
 
-			Object.keys(fields).forEach(function (fillKey) {
-				if (DOC_NOT_PRINTED[fillKey]) return;
-				var spot = docFirstSpot(fields[fillKey]);
-				if (!spot) return;
-
-				var names = docOverlayInputNames(fillKey, d);
-				// (317) Ως 4 κουτιά δίπλα-δίπλα: μια ολόκληρη διεύθυνση σε μία
-				// γραμμή του χαρτιού (Οδός · Αριθμός · Τ.Κ · Πόλη, π.χ. Volton
-				// ρεύμα) δεν έχει άλλο σημείο να γραφτεί.
-				if (!names.length || names.length > 4) return;
-
-				var targets = names.map(function (n) {
-					var field = root.querySelector('[data-for="' + n + '"]');
-					return field ? field.querySelector('.ecrm-input') : null;
-				});
-				// Κάθε input πρέπει να υπάρχει ΚΑΙ να δέχεται κείμενο -- ένα από τα
-				// δύο σαν <select> ή checkbox αναιρεί όλη τη σύνθετη θέση.
-				if (!targets.every(docWritable)) return;
-
-				var multi = names.length > 1;
-				var wrap = document.createElement('div');
-				wrap.className = 'ecrm-docfld' + (multi ? ' ecrm-docfld--multi' : '');
-				wrap.style.left = (spot.x / pw * 100) + '%';
-				// Η εκτύπωση γράφει με baseline στο y + 2,5 mm (ECRM_FormFill::
-				// BASELINE)· το μέσο του τυπωμένου κειμένου πέφτει περίπου στο
-				// y + 1,2 mm. Εκεί κεντράρεται το κουτί, για να δείχνει ΑΚΡΙΒΩΣ
-				// πού θα βγει η τιμή στο χαρτί.
-				wrap.style.top  = ((spot.y + 1.2) / ph * 100) + '%';
-
-				var tag = document.createElement('span');
-				tag.className = 'ecrm-docfld__tag';
-				tag.textContent = multi ? names.map(function (n) { return docOverlayInputLabel(n, d); }).join(' / ') : docFieldLabel(fillKey, d);
-				wrap.appendChild(tag);
-
-				targets.forEach(function (target, i) {
-					var placeholder = multi ? docOverlayInputLabel(names[i], d) : docFieldLabel(fillKey, d);
-
-					var input = document.createElement('input');
-					// Ίδιος τύπος με το πραγματικό πεδίο: μια ημερομηνία γραμμένη
-					// «12/03/1980» σε <input type=date> σβήνεται σιωπηλά.
-					var ttype = (target.getAttribute('type') || 'text').toLowerCase();
-					input.type = (ttype === 'date' || ttype === 'number' || ttype === 'email' || ttype === 'tel') ? ttype : 'text';
-					input.className = 'ecrm-docfld__i';
-					input.value = target.value || '';
-					input.placeholder = placeholder;
-					input.setAttribute('aria-label', placeholder);
-
-					input.addEventListener('input', function () {
-						target.value = input.value;
-						target.dispatchEvent(new Event('input', { bubbles: true }));
+				function pageBox(page) {
+					if (boxes[page]) return boxes[page];
+					var wrap = document.createElement('div');
+					wrap.className = 'ecrm-docpage';
+					var n = document.createElement('span');
+					n.className = 'ecrm-docpage__n';
+					n.textContent = 'Σελίδα ' + (base + page);
+					// (317) Το έντυπο στήνεται ΠΑΝΤΑ σε πλάτος DOC_W και μετά
+					// κλιμακώνεται ολόκληρο (docFit).
+					var scale = document.createElement('div');
+					scale.className = 'ecrm-docscale';
+					var box = document.createElement('div');
+					box.className = 'ecrm-docbox';
+					box.style.width = DOC_W + 'px';
+					var img = document.createElement('img');
+					img.alt = 'Έντυπο αίτησης, σελίδα ' + (base + page);
+					img.loading = base + page === 1 ? 'eager' : 'lazy';
+					img.addEventListener('load', docFit);
+					img.addEventListener('error', function () {
+						wrap.hidden = true;
+						var anyLeft = Array.prototype.some.call(pagesEl.children, function (c) { return !c.hidden; });
+						if (!anyLeft && hint) hint.textContent = 'Δεν φόρτωσε το έντυπο — συμπλήρωσε από την «Κλασική φόρμα».';
 					});
-					input.addEventListener('change', function () {
-						target.dispatchEvent(new Event('change', { bubbles: true }));
+					// (284) Κάθε πάροχος έχει δικό του φάκελο· το `folder` το στέλνει ο server.
+					img.src = (ECRM.formsUrl || '') + (sheet.folder ? sheet.folder + '/' : '') + sheet.template + '-' + page + '.jpg';
+					box.appendChild(img);
+					scale.appendChild(box);
+					wrap.appendChild(n);
+					wrap.appendChild(scale);
+					wrap.setAttribute('data-docorder', String(base + page));
+					boxes[page] = box;
+					return box;
+				}
+
+				Object.keys(fields).forEach(function (fillKey) {
+					(Array.isArray(fields[fillKey]) ? fields[fillKey] : [fields[fillKey]]).forEach(function (p) {
+						if (p && p.page) maxPage = Math.max(maxPage, parseInt(p.page, 10) || 1);
 					});
 
-					wrap.appendChild(input);
-					docSlots.push({ input: input, target: target });
+					if (DOC_NOT_PRINTED[fillKey]) return;
+
+					// (484) Τετραγωνάκι: κουμπί πάνω σε κάθε θέση του, όσες κι αν
+					// είναι (π.χ. το «Ναι» της συγκατάθεσης Ομίλου και τα τέσσερα
+					// κανάλια της). Το ΙΔΙΟ στοιχείο σε δεύτερο φύλλο δεν ξαναμπαίνει.
+					if (choices[fillKey]) {
+						if (seenChecks[fillKey]) return;
+						var spec = choices[fillKey];
+						var any = false;
+						(Array.isArray(fields[fillKey]) ? fields[fillKey] : [fields[fillKey]]).forEach(function (p) {
+							if (!p || !p.check || typeof p.x !== 'number' || typeof p.y !== 'number' || !docWhenOk(p)) return;
+							var btn = document.createElement('button');
+							btn.type = 'button';
+							btn.className = 'ecrm-doccheck' + (spec.fixed ? ' is-fixed' : '');
+							btn.style.left = ((p.x + 1.2) / pw * 100) + '%';
+							btn.style.top = ((p.y + 1.25) / ph * 100) + '%';
+							btn.setAttribute('aria-label', spec.fixed ? 'Τσεκάρεται πάντα' : 'Επιλογή στο έντυπο');
+							if (spec.fixed) btn.disabled = true;
+							btn.addEventListener('click', function (e) { e.preventDefault(); docChoiceClick(spec); });
+							pageBox(parseInt(p.page, 10) || 1).appendChild(btn);
+							docChecks.push({ el: btn, spec: spec });
+							any = true;
+						});
+						if (any) seenChecks[fillKey] = true;
+						return;
+					}
+
+					var spot = docFirstSpot(fields[fillKey]);
+					if (!spot) return;
+
+					var names = docOverlayInputNames(fillKey, sd);
+					// (317) Ως 4 κουτιά δίπλα-δίπλα: μια ολόκληρη διεύθυνση σε μία
+					// γραμμή του χαρτιού δεν έχει άλλο σημείο να γραφτεί.
+					if (!names.length || names.length > 4) return;
+					var key = names.join('|');
+					if (seenInputs[key]) return;
+
+					var targets = names.map(function (n) {
+						var field = root.querySelector('[data-for="' + n + '"]');
+						return field ? field.querySelector('.ecrm-input') : null;
+					});
+					// Κάθε input πρέπει να υπάρχει ΚΑΙ να δέχεται κείμενο. (484) Μία
+					// λίστα μόνη της (τύπος μετρητή, ανώτατο όριο) γίνεται λίστα στο χαρτί.
+					var isSelect = names.length === 1 && targets[0] && targets[0].tagName === 'SELECT';
+					if (!isSelect && !targets.every(docWritable)) return;
+					seenInputs[key] = true;
+
+					var multi = names.length > 1;
+					var wrap = document.createElement('div');
+					wrap.className = 'ecrm-docfld' + (multi ? ' ecrm-docfld--multi' : '');
+					wrap.style.left = (spot.x / pw * 100) + '%';
+					// Η εκτύπωση γράφει με baseline στο y + 2,5 mm (ECRM_FormFill::
+					// BASELINE)· το μέσο του τυπωμένου κειμένου πέφτει περίπου στο
+					// y + 1,2 mm. Εκεί κεντράρεται το κουτί.
+					wrap.style.top  = ((spot.y + 1.2) / ph * 100) + '%';
+
+					var tag = document.createElement('span');
+					tag.className = 'ecrm-docfld__tag';
+					tag.textContent = multi ? names.map(function (n) { return docOverlayInputLabel(n, sd); }).join(' / ') : docFieldLabel(fillKey, sd);
+					wrap.appendChild(tag);
+
+					targets.forEach(function (target, i) {
+						var placeholder = multi ? docOverlayInputLabel(names[i], sd) : docFieldLabel(fillKey, sd);
+						var input;
+
+						if (isSelect) {
+							input = document.createElement('select');
+							Array.prototype.forEach.call(target.options, function (o) {
+								var opt = document.createElement('option');
+								opt.value = o.value;
+								opt.textContent = o.textContent;
+								input.appendChild(opt);
+							});
+						} else {
+							input = document.createElement('input');
+							// Ίδιος τύπος με το πραγματικό πεδίο: μια ημερομηνία γραμμένη
+							// «12/03/1980» σε <input type=date> σβήνεται σιωπηλά.
+							var ttype = (target.getAttribute('type') || 'text').toLowerCase();
+							input.type = (ttype === 'date' || ttype === 'number' || ttype === 'email' || ttype === 'tel') ? ttype : 'text';
+							input.placeholder = placeholder;
+						}
+						input.className = 'ecrm-docfld__i';
+						input.value = target.value || '';
+						input.setAttribute('aria-label', placeholder);
+
+						input.addEventListener('input', function () {
+							target.value = input.value;
+							target.dispatchEvent(new Event('input', { bubbles: true }));
+						});
+						input.addEventListener('change', function () {
+							target.value = input.value;
+							target.dispatchEvent(new Event('change', { bubbles: true }));
+						});
+
+						wrap.appendChild(input);
+						docSlots.push({ input: input, target: target });
+					});
+
+					pageBox(spot.page).appendChild(wrap);
+					placed.push({ page: spot.page, x: spot.x, y: spot.y, wrap: wrap, names: names });
+
+					// (423) Στο κινητό το κουτί δεν γράφεται επί τόπου (θα ήταν 5 px):
+					// το πάτημα ανοίγει το πάνελ στο κάτω μέρος.
+					var entry = {
+						page: base + spot.page, x: spot.x, y: spot.y, wrap: wrap, names: names, targets: targets,
+						label: tag.textContent,
+						labels: names.map(function (n) { return docOverlayInputLabel(n, sd); }),
+						onForm: names.length === 1 && sd.fields && sd.fields[names[0]] ? (sd.fields[names[0]].onForm || '') : ''
+					};
+					docSpots.push(entry);
+					wrap.addEventListener('click', function () {
+						if (docCompact) docSheetOpen(docSpots.indexOf(entry));
+					});
 				});
 
-				pageBox(spot.page).appendChild(wrap);
-				placed.push({ page: spot.page, x: spot.x, y: spot.y, wrap: wrap, names: names });
-
-				// (423) Στο κινητό το κουτί δεν γράφεται επί τόπου (θα ήταν 5 px):
-				// το πάτημα ανοίγει το πάνελ στο κάτω μέρος.
-				var entry = {
-					page: spot.page, x: spot.x, y: spot.y, wrap: wrap, names: names, targets: targets,
-					label: tag.textContent,
-					labels: names.map(function (n) { return docOverlayInputLabel(n, d); }),
-					onForm: names.length === 1 && d.fields && d.fields[names[0]] ? (d.fields[names[0]].onForm || '') : ''
-				};
-				docSpots.push(entry);
-				wrap.addEventListener('click', function () {
-					if (docCompact) docSheetOpen(docSpots.indexOf(entry));
+				// Πλάτος κάθε κουτιού: ως το επόμενο κουτί της ίδιας γραμμής του
+				// χαρτιού, ή ως το δεξί περιθώριο, χωρίς να σκεπάζει την τυπωμένη
+				// ετικέτα του επόμενου (DOC_CAPTION mm).
+				var DOC_CAPTION = 9;
+				function docMaxMm(nms) {
+					if (nms.every(function (n) { return /postal_code$/.test(n); })) return 17;
+					if (nms.every(function (n) { return /date$/.test(n); })) return 30;
+					if (nms.every(function (n) { return n === 'guarantee'; })) return 26;
+					return nms.length > 2 ? 96 : 58;
+				}
+				var obstacles = [];
+				Object.keys(fields).forEach(function (k) {
+					(Array.isArray(fields[k]) ? fields[k] : [fields[k]]).forEach(function (p) {
+						if (p && typeof p.x === 'number' && typeof p.y === 'number') {
+							obstacles.push({ page: parseInt(p.page, 10) || 1, x: p.x, y: p.y });
+						}
+					});
 				});
+				placed.forEach(function (a) {
+					var limit = pw - 8, next = false;
+					obstacles.forEach(function (b) {
+						if (b.page !== a.page || b.x <= a.x + 2) return;
+						if (Math.abs(b.y - a.y) < 2.6 && b.x < limit) { limit = b.x; next = true; }
+					});
+					var gap = limit - a.x;
+					var room = next ? Math.min(gap - DOC_CAPTION, gap * 0.45) : gap - 1.2;
+					var max = docMaxMm(a.names);
+					var min = max === 30 ? 28 : (next ? 8 : 14);
+					var w = Math.max(min, Math.min(max, room));
+					a.wrap.style.width = (w / pw * 100) + '%';
+				});
+
+				Object.keys(boxes).map(Number).sort(function (a, b) { return a - b; }).forEach(function (p) {
+					pagesEl.appendChild(boxes[p].parentNode.parentNode);
+				});
+				pageNo = base + Math.max(maxPage, 1);
 			});
 
 			docSpots.sort(function (a, b) {
 				return (a.page - b.page) || (Math.abs(a.y - b.y) < 1.5 ? a.x - b.x : a.y - b.y);
 			});
 
-			// Πλάτος κάθε κουτιού: ως το επόμενο κουτί της ίδιας γραμμής του
-			// χαρτιού, ή ως το δεξί περιθώριο. Χωρίς αυτό κάθε input έπαιρνε
-			// το προεπιλεγμένο πλάτος του browser και σκέπαζε το διπλανό.
-			// Όταν υπάρχει επόμενο κουτί, πριν από αυτό είναι τυπωμένη η ετικέτα
-			// του («Α.Φ.Μ.:», «ΠΟΛΗ:»), που δεν πρέπει να σκεπαστεί: αφήνεται
-			// χώρος DOC_CAPTION mm. Τα σύντομα στοιχεία (Τ.Κ, ημερομηνία,
-			// εγγύηση) έχουν δικό τους μέγιστο, όσο χρειάζεται η τιμή τους.
-			var DOC_CAPTION = 9;
-			function docMaxMm(names) {
-				if (names.every(function (n) { return /postal_code$/.test(n); })) return 17;
-				if (names.every(function (n) { return /date$/.test(n); })) return 30;
-				if (names.every(function (n) { return n === 'guarantee'; })) return 26;
-				return names.length > 2 ? 96 : 58;
-			}
-			// Εμπόδια στη γραμμή: ΟΛΑ τα σημεία του εντύπου, και όσα δεν έχουν
-			// κουτί εδώ (κουκκίδες επιλογής, πεδία που λείπουν από τη φόρμα) --
-			// κι εκείνα έχουν τυπωμένη ετικέτα που δεν πρέπει να σκεπαστεί.
-			var obstacles = [];
-			Object.keys(fields).forEach(function (k) {
-				(Array.isArray(fields[k]) ? fields[k] : [fields[k]]).forEach(function (p) {
-					if (p && typeof p.x === 'number' && typeof p.y === 'number') {
-						obstacles.push({ page: parseInt(p.page, 10) || 1, x: p.x, y: p.y });
-					}
-				});
-			});
-			placed.forEach(function (a) {
-				var limit = pw - 8, next = false;
-				obstacles.forEach(function (b) {
-					if (b.page !== a.page || b.x <= a.x + 2) return;
-					if (Math.abs(b.y - a.y) < 2.6 && b.x < limit) { limit = b.x; next = true; }
-				});
-				var gap = limit - a.x;
-				// Η ετικέτα του επόμενου μπορεί να είναι μακριά («Α.Δ.Τ./ΑΡ.
-				// ΔΙΑΒΑΤΗΡΙΟΥ:» = 26 mm): το κουτί παίρνει το πολύ το 45% του
-				// κενού ως εκεί, και ποτέ τα τελευταία DOC_CAPTION mm.
-				var room = next ? Math.min(gap - DOC_CAPTION, gap * 0.45) : gap - 1.2;
-				var max = docMaxMm(a.names);
-				var min = max === 30 ? 28 : (next ? 8 : 14);
-				var w = Math.max(min, Math.min(max, room));
-				a.wrap.style.width = (w / pw * 100) + '%';
-			});
-
-			// Οι σελίδες με τη σειρά τους, όχι με τη σειρά που εμφανίστηκαν τα
-			// πεδία στο JSON.
-			Object.keys(boxes).map(Number).sort(function (a, b) { return a - b; }).forEach(function (p) {
-				pagesEl.appendChild(boxes[p].parentNode.parentNode);
-			});
+			docPaintChecks();
 			docFit();
 		}
 
@@ -1347,15 +1484,28 @@ import { openDialog } from '@energy-crm/dialog';
 			var ins = el.querySelector('.ecrm-docsheet__ins');
 			ins.innerHTML = '';
 			sp.targets.forEach(function (target, k) {
-				var input = document.createElement('input');
-				var ttype = (target.getAttribute('type') || 'text').toLowerCase();
-				input.type = (ttype === 'date' || ttype === 'number' || ttype === 'email' || ttype === 'tel') ? ttype : 'text';
-				var im = target.getAttribute('inputmode');
-				if (im) input.setAttribute('inputmode', im);
+				var input;
+				var label = sp.names.length > 1 ? sp.labels[k] : sp.label;
+				if (target.tagName === 'SELECT') {
+					// (484) Λίστα στο χαρτί (τύπος μετρητή, ανώτατο όριο): λίστα και εδώ.
+					input = document.createElement('select');
+					Array.prototype.forEach.call(target.options, function (o) {
+						var opt = document.createElement('option');
+						opt.value = o.value;
+						opt.textContent = o.textContent;
+						input.appendChild(opt);
+					});
+				} else {
+					input = document.createElement('input');
+					var ttype = (target.getAttribute('type') || 'text').toLowerCase();
+					input.type = (ttype === 'date' || ttype === 'number' || ttype === 'email' || ttype === 'tel') ? ttype : 'text';
+					var im = target.getAttribute('inputmode');
+					if (im) input.setAttribute('inputmode', im);
+					input.placeholder = label;
+				}
 				input.className = 'ecrm-docsheet__i';
 				input.value = target.value || '';
-				input.placeholder = sp.names.length > 1 ? sp.labels[k] : sp.label;
-				input.setAttribute('aria-label', input.placeholder);
+				input.setAttribute('aria-label', label);
 				input.setAttribute('enterkeyhint', i + 1 < docSpots.length ? 'next' : 'done');
 				input.addEventListener('input', function () {
 					target.value = input.value;
@@ -1424,7 +1574,9 @@ import { openDialog } from '@energy-crm/dialog';
 
 			// Ο τύπος πελάτη μπαίνει στο κλειδί: εταιρεία και ιδιώτης γράφουν
 			// σε ΔΙΑΦΟΡΕΤΙΚΑ τμήματα του ίδιου εντύπου (volton_fa, «when»).
-			var builtKey = d.template + '|' + (state.customer_type === 'company' ? 'c' : 'p');
+			// (484) Και τα επόμενα φύλλα: άλλο πρόγραμμα, άλλη σελ. 3 (ΔΕΗ Fiber).
+			var builtKey = d.template + '|' + (d.sheets || []).map(function (s) { return s.template; }).join(',')
+				+ '|' + (state.customer_type === 'company' ? 'c' : 'p');
 			if (docOverlayBuilt !== builtKey) {
 				buildDocOverlay(d);
 				docOverlayBuilt = builtKey;
@@ -1434,7 +1586,7 @@ import { openDialog } from '@energy-crm/dialog';
 
 			// (423) Κανένα κουτί δεν μπήκε (π.χ. έντυπο μόνο με κουκκίδες
 			// επιλογής): ο διακόπτης θα άνοιγε άδειο χαρτί.
-			if (!docSpots.length) {
+			if (!docSpots.length && !docChecks.length) {
 				sw.hidden = true;
 				docShowView('classic');
 			}

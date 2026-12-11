@@ -3486,3 +3486,12 @@
 	.ecrm-app[data-ui="signature"] .ecrm-fiber__plan { grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; }
 	.ecrm-app[data-ui="signature"] .ecrm-fiber__plan small, .ecrm-app[data-ui="signature"] .ecrm-fiber__plan b { grid-column: 1 / -1; }
 }
+
+/* ---- (484) «Πάνω στο έντυπο»: τετραγωνάκια και λίστες πάνω στο χαρτί ---- */
+.ecrm-app[data-ui="signature"] .ecrm-doccheck { position: absolute; z-index: 2; width: 2.1%; aspect-ratio: 1; padding: 0; transform: translate(-50%, -50%); display: grid; place-items: center; border: 1.5px solid var(--sig-blue); border-radius: 3px; background: var(--sig-blue-t); color: var(--sig-ink); font: inherit; font-size: var(--fs-12); font-weight: 800; line-height: 1; cursor: pointer; transition: background .12s, box-shadow .12s; }
+.ecrm-app[data-ui="signature"] .ecrm-doccheck:hover { box-shadow: 0 0 0 3px var(--sig-blue-t); }
+.ecrm-app[data-ui="signature"] .ecrm-doccheck:focus-visible { outline: 2px solid var(--sig-blue); outline-offset: 1px; }
+.ecrm-app[data-ui="signature"] .ecrm-doccheck.is-on { background: var(--sig-solid); border-color: var(--sig-green); }
+.ecrm-app[data-ui="signature"] .ecrm-doccheck.is-on::after { content: "X"; color: var(--sig-ink); }
+.ecrm-app[data-ui="signature"] .ecrm-doccheck.is-fixed { cursor: default; border-style: dashed; border-color: var(--sig-ink-3); background: transparent; }
+.ecrm-app[data-ui="signature"] select.ecrm-docfld__i { padding-right: 2px; }

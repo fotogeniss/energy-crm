@@ -64,6 +64,7 @@ final class TeamActivityRepository
         $rows = $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT partner_user_id uid,
+                        SUM( status <> 'cancelled' ) total,
                         SUM( DATE(created_at) = %s ) today,
                         SUM( created_at >= %s ) month,
                         SUM( status IN ('presale', 'registration') ) presale,

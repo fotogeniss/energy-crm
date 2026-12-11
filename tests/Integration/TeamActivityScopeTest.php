@@ -83,6 +83,34 @@ final class TeamActivityScopeTest extends IntegrationTestCase
         self::assertSame(3, $data['totals']['active']);
     }
 
+    /**
+     * (485) Ο μεγάλος αριθμός είναι όλες οι αιτήσεις του μέλους, όχι μόνο της
+     * ημέρας· οι ακυρωμένες δεν μετρούν. Ο ιδιοκτήτης έβλεπε «0» στον
+     * Μερκούρη που είχε αιτήσεις από τον προηγούμενο μήνα.
+     */
+    public function testEachMemberShowsAllTheirContractsButTheCancelled(): void
+    {
+        global $wpdb;
+
+        $manager = $this->makeCrmUser(Roles::PARTNER);
+
+        $old = $this->activeContractFor($manager, '55500000011');
+        $this->activeContractFor($manager, '55500000012');
+        $cancelled = $this->activeContractFor($manager, '55500000013');
+
+        $table = \EnergyCRM\Persistence\Tables::name(\EnergyCRM\Persistence\Tables::CONTRACTS);
+        $wpdb->update($table, ['created_at' => '2026-10-15 10:00:00'], ['id' => $old]);
+        $wpdb->update($table, ['status' => 'cancelled'], ['id' => $cancelled]);
+
+        wp_set_current_user($manager);
+        $data = $this->live()->get_data();
+        $row  = array_values(array_filter($data['members'], static fn (array $m): bool => $m['id'] === $manager))[0];
+
+        self::assertSame(2, $row['total']);
+        self::assertSame(2, $row['month']);
+        self::assertSame($data['totals']['total'], array_sum(array_column($data['members'], 'total')));
+    }
+
     public function testTheActingManagerIsFlaggedAsSelf(): void
     {
         $manager = $this->makeCrmUser(Roles::PARTNER);
