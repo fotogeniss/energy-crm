@@ -133,6 +133,11 @@ class ECRM_FormFill {
 			// (424) Με την ώρα υπογραφής: ό,τι υπογράφηκε στο παλιό έντυπο, εκεί.
 			return \EnergyCRM\Domain\Forms\DeiCatalogue::application( $program, $kva, $signed_at );
 		}
+		// (482) ΔΕΗ Fiber: πρώτο φύλλο οι σελ. 1-2· τα υπόλοιπα από το template_keys().
+		if ( ( $p === 'δεη' || $p === 'dei' || $has( 'δεη ' ) || $has( 'ppc' ) ) && $e === \EnergyCRM\Domain\Forms\DeiFiber::ENERGY
+			&& \EnergyCRM\Domain\Forms\DeiFiber::has( $program ) ) {
+			return \EnergyCRM\Domain\Forms\DeiFiber::SHEET_FRONT;
+		}
 		// (405) ΔΕΗ φυσικό αέριο: η μία αίτηση αερίου, και οι Ειδικοί Όροι του
 		// προγράμματος από το template_keys().
 		if ( ( $p === 'δεη' || $p === 'dei' || $has( 'δεη ' ) || $has( 'ppc' ) ) && $e === 'gas' ) {
@@ -338,7 +343,12 @@ class ECRM_FormFill {
 			}
 		}
 
-		return $mobile + [
+		// (482) ΔΕΗ Fiber: μόνο κλειδιά fiber_*, άρα δεν συγκρούονται με τα παρακάτω.
+		$fiber = ( $c['energy_type'] ?? '' ) === \EnergyCRM\Domain\Forms\DeiFiber::ENERGY
+			? \EnergyCRM\Domain\Forms\DeiFiberFill::values( $x, $c )
+			: [];
+
+		return $mobile + $fiber + [
 			'onomateponymo_pelati'    => $name,
 			'eponymo_pelati'          => (string) ( $c['last_name'] ?? '' ),
 			'onoma_pelati'            => (string) ( $c['first_name'] ?? '' ),
@@ -756,6 +766,17 @@ class ECRM_FormFill {
 
 		// (380) ΔΕΗ: αίτηση (έως / πάνω από 25 kVA), Ειδικοί Όροι του
 		// προγράμματος, Γενικοί Όροι, και στα δυναμικά η Προσυμβατική.
+		// (482) ΔΕΗ Fiber: ένα από τα 24 έντυπα, από πρόγραμμα, Στατική IP και Repeater.
+		if ( $key === \EnergyCRM\Domain\Forms\DeiFiber::SHEET_FRONT ) {
+			$x = self::extras( $c );
+
+			return \EnergyCRM\Domain\Forms\DeiFiber::paperwork(
+				(string) ( $c['program_code'] ?? '' ),
+				( $x['fiber_static'] ?? '' ) === 'yes',
+				( $x['fiber_repeater'] ?? '' ) === 'yes'
+			);
+		}
+
 		if ( \EnergyCRM\Domain\Forms\FormTemplates::provider( $key ) === \EnergyCRM\Domain\Forms\DeiCatalogue::SLUG ) {
 			$x = self::extras( $c );
 

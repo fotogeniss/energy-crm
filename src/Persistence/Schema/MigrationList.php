@@ -63,6 +63,7 @@ use EnergyCRM\Persistence\Schema\Migrations\PauseProtergiaHomeAwaitingSheets;
 use EnergyCRM\Persistence\Schema\Migrations\PriceVoltonBlueFlat24mHome;
 use EnergyCRM\Persistence\Schema\Migrations\PurgeOrphanFiles;
 use EnergyCRM\Persistence\Schema\Migrations\RefreshDeiCatalogueNovember2026;
+use EnergyCRM\Persistence\Schema\Migrations\SeedDeiFiber;
 use EnergyCRM\Persistence\Schema\Migrations\RehashCustomerPhone;
 use EnergyCRM\Persistence\Schema\Migrations\RevokeApplicationPasswords;
 use EnergyCRM\Persistence\Schema\Migrations\ReplaceProtergiaNovember2026;
@@ -167,6 +168,7 @@ final class MigrationList
             new AddVoltonBlueNovember2026(),
             new UpdateVoltonBlueHomeNovember2026(),
             new PriceVoltonBlueFlat24mHome(),
+            new SeedDeiFiber(),
         ];
     }
 }

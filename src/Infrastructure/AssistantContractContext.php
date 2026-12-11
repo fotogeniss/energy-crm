@@ -45,6 +45,7 @@ final class AssistantContractContext
         StatusTrack::POWER  => 'Ρεύμα',
         StatusTrack::GAS    => 'Αέριο',
         StatusTrack::MOBILE => 'Κινητή',
+        StatusTrack::INTERNET => 'Internet',
     ];
 
     public function __construct(

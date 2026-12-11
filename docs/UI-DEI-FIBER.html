@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>(481) ΔΕΗ Fiber στη Νέα αίτηση</title>
+<style>
+:root{--canvas:#eef0ed;--solid:#fff;--hair:#141e1417;--hair2:#141e140d;--fill:#141e140f;--ink:#1b1d1a;--ink2:#5f635d;--ink3:#9a9e97;--green:#16c217;--green-ink:#0a6b1d;--green-t:#16c2171f;--blue:#2f7cf6;--blue-t:#2f7cf61f;--teal:#00a99a;--lift:0 1px 1px rgba(16,24,16,.04),0 10px 30px -14px rgba(16,24,16,.22)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--canvas);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background-image:radial-gradient(900px 500px at 90% -10%,#b6f59a40,transparent 60%),radial-gradient(800px 500px at -10% 110%,#a8efe640,transparent 60%)}
+.wrap{max-width:980px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:20px;margin:0 0 4px}.lead{color:var(--ink2);margin:0 0 20px}
+.card{background:#ffffffd9;border-radius:22px;padding:20px 22px;box-shadow:var(--lift),0 0 0 1px var(--hair2);margin-bottom:16px}
+.step{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:800;margin:0 0 14px}
+.step i{font-style:normal;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:var(--green-t);color:var(--green-ink);font-size:13px}
+.lbl{font-size:12px;color:var(--ink3);margin:0 0 6px;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:0;border-radius:99px;padding:8px 14px;background:var(--solid);box-shadow:0 0 0 1px var(--hair);font:600 13px inherit;font-family:inherit;color:var(--ink)}
+.chip.on{background:var(--ink);color:#fff;box-shadow:none}
+.chip .new{font-size:10px;margin-left:6px;padding:1px 6px;border-radius:99px;background:var(--green);color:#fff}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.plan{padding:14px;border-radius:16px;background:var(--solid);box-shadow:0 0 0 1px var(--hair)}
+.plan.on{box-shadow:0 0 0 2px var(--green);background:linear-gradient(#fff,#f5fff4)}
+.plan small{display:block;font-size:11px;color:var(--ink3);text-transform:uppercase;letter-spacing:.06em}
+.plan b{display:block;font-size:15px;margin:2px 0 6px}
+.plan .p{font-size:22px;font-weight:800;letter-spacing:-.02em}.plan .p span{font-size:12px;font-weight:600;color:var(--ink3)}
+.plan .after{font-size:11.5px;color:var(--ink3)}
+.speed{display:inline-flex;background:var(--fill);border-radius:99px;padding:3px;margin-bottom:12px}
+.speed button{border:0;background:transparent;border-radius:99px;padding:6px 14px;font:700 12.5px inherit;font-family:inherit;color:var(--ink2)}
+.speed button.on{background:var(--solid);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) 34px;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--solid);box-shadow:0 0 0 1px var(--hair2)}
+.opt.on{box-shadow:0 0 0 1.5px var(--green)}
+.opt b{font-size:13.5px}.opt small{display:block;font-size:12px;color:var(--ink3)}
+.sw{width:34px;height:20px;border-radius:99px;background:#d6d9d4;position:relative}.sw:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.on .sw{background:var(--green)}.on .sw:after{left:16px}
+.total{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:12px 16px;border-radius:14px;background:#050505;color:#fff}
+.total small{color:#9be59d}.total b{font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 12px}
+.f{display:grid;gap:6px}.f.s2{grid-column:span 2}.f.s4{grid-column:span 4}
+.in{height:42px;border-radius:12px;background:var(--fill);padding:0 12px;display:flex;align-items:center;color:var(--ink3);font-size:13.5px}
+.sub{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);margin:18px 0 8px;display:flex;align-items:center;gap:8px}.sub:after{content:"";flex:1;height:1px;background:var(--hair)}
+.note{display:flex;gap:8px;padding:9px 11px;border-radius:12px;background:var(--fill);font-size:12px;color:var(--ink2);margin-top:12px}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--blue-t);color:var(--blue)}
+</style>
+</head>
+<body><div class="wrap">
+<h1>(481) ΔΕΗ Fiber στη «Νέα αίτηση»</h1>
+<p class="lead">Πάροχος ΔΕΗ → νέο είδος «Internet». Ό,τι δεν αφορά internet (παροχή, μετρητής, kVA) κρύβεται, όπως στην Κινητή. Στοιχεία πελάτη, ΑΦΜ, ταυτότητα, υπογραφή: όπως σε κάθε αίτηση.</p>
+
+<section class="card">
+	<div class="step"><i>2</i>Είδος &amp; κατηγορία πελάτη</div>
+	<span class="lbl">Είδος</span>
+	<div class="chips"><button class="chip">Ηλεκτρισμός</button><button class="chip">Φυσικό Αέριο</button><button class="chip">Κινητή Τηλεφωνία</button><button class="chip on">Internet<span class="new">νέο</span></button></div>
+	<p class="note">Το «Internet» φαίνεται μόνο σε παρόχους που το πουλάνε (σήμερα: ΔΕΗ).</p>
+</section>
+
+<section class="card">
+	<div class="step"><i>3</i>Πρόγραμμα ΔΕΗ Fiber</div>
+	<div class="speed"><button class="on">500 Mbps</button><button>2,5 Gbps</button></div>
+	<div class="plans">
+		<div class="plan"><small>Μόνο Internet</small><b>ΔΕΗ Fiber 500</b><div class="p">17,90 €<span>/μήνα</span></div><div class="after">24 μήνες · μετά 50 €</div></div>
+		<div class="plan on"><small>+ Τηλεφωνία</small><b>Fiber 500 + Voice</b><div class="p">21,90 €<span>/μήνα</span></div><div class="after">απεριόριστες εθνικές · μετά 54 €</div></div>
+		<div class="plan"><small>+ Τηλεφωνία + Bundle</small><b>Fiber 500 + Voice + Bundle</b><div class="p">31,90 €<span>/μήνα</span></div><div class="after">+1000' διεθνείς · μετά 64 €</div></div>
+	</div>
+	<div class="opts">
+		<div class="opt on"><span><b>Στατική IP</b><small>+3 €/μήνα</small></span><i class="sw"></i></div>
+		<div class="opt"><span><b>Wi-Fi Repeater</b><small>55 € εφάπαξ</small></span><i class="sw"></i></div>
+	</div>
+	<span class="lbl" style="margin-top:14px">Όριο δαπάνης</span>
+	<div class="chips"><button class="chip">80 €/μήνα</button><button class="chip">120 €/μήνα</button><button class="chip">150 €/μήνα</button><button class="chip on">Δεν το θέλω</button></div>
+	<div class="total"><small>Τελική τιμή με ΦΠΑ · 24 μήνες</small><b>24,90 €/μήνα</b></div>
+	<p class="note">Οι τιμές βγαίνουν από τα έντυπα της ΔΕΗ (12/2026). Με την επιλογή, το CRM τυπώνει το σωστό από τα 24 έντυπα.</p>
+</section>
+
+<section class="card">
+	<div class="step"><i>4</i>Εγκατάσταση οπτικής ίνας</div>
+	<div class="grid">
+		<label class="f s2"><span class="lbl">Οδός</span><span class="in">π.χ. Ερμού</span></label>
+		<label class="f"><span class="lbl">Αριθμός</span><span class="in"></span></label>
+		<label class="f"><span class="lbl">Τ.Κ.</span><span class="in"></span></label>
+		<label class="f"><span class="lbl">Οικισμός</span><span class="in"></span></label>
+		<label class="f"><span class="lbl">Όροφος</span><span class="in"></span></label>
+		<label class="f"><span class="lbl">Αρ. διαμερίσματος</span><span class="in"></span></label>
+		<label class="f"><span class="lbl">Δήμος</span><span class="in"></span></label>
+		<label class="f s2"><span class="lbl">Νομός</span><span class="in"></span></label>
+		<label class="f s2"><span class="lbl">Γεωγραφικό διαμέρισμα</span><span class="in"></span></label>
+	</div>
+	<div class="sub">Διαχειριστής κτιρίου</div>
+	<div class="grid"><label class="f s2"><span class="lbl">Ονοματεπώνυμο / επωνυμία</span><span class="in"></span></label><label class="f s2"><span class="lbl">Τηλέφωνο</span><span class="in"></span></label></div>
+	<div class="sub">Εξοπλισμός</div>
+	<div class="opts" style="margin-top:0"><div class="opt"><span><b>Δικός μου router</b><small>Αντί του ZTE της ΔΕΗ</small></span><i class="sw"></i></div></div>
+</section>
+
+<section class="card">
+	<div class="step"><i>5</i>Τηλεφωνία <span class="tag">μόνο με Voice</span></div>
+	<div class="opts" style="margin-top:0">
+		<div class="opt on"><span><b>Φορητότητα αριθμού</b><small>Κρατά τον σταθερό του</small></span><i class="sw"></i></div>
+		<div class="opt"><span><b>Πλήρης ανάλυση κλήσεων</b><small>αλλιώς συνοπτική</small></span><i class="sw"></i></div>
+	</div>
+	<div class="grid" style="margin-top:12px">
+		<label class="f s2"><span class="lbl">Αριθμός φορητότητας</span><span class="in">2…</span></label>
+		<label class="f s2"><span class="lbl">Υφιστάμενος πάροχος</span><span class="in">π.χ. Cosmote</span></label>
+	</div>
+	<span class="lbl" style="margin-top:12px">Είναι ο κάτοχος του αριθμού;</span>
+	<div class="chips"><button class="chip on">ΝΑΙ</button><button class="chip">ΟΧΙ → στοιχεία κατόχου (όνομα, επώνυμο, ΑΔΤ, ΑΦΜ)</button></div>
+</section>
+
+<section class="card">
+	<div class="step"><i>6</i>Λογαριασμός &amp; συγκαταθέσεις</div>
+	<div class="chips"><button class="chip on">Ηλεκτρονικός λογαριασμός</button><button class="chip">Έντυπος</button></div>
+	<p class="note">Email / κινητό αποστολής, μητρώο άρθρου 11, τηλεφωνικοί κατάλογοι, διαφημιστικά μηνύματα και υπαναχώρηση: οι ερωτήσεις των σελίδων 5–6 του εντύπου, με τις ίδιες απαντήσεις «ΝΑΙ/ΟΧΙ» που ήδη ρωτά η φόρμα όπου ταιριάζουν.</p>
+</section>
+</div></body></html>

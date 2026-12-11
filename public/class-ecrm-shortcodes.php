@@ -483,6 +483,8 @@ class ECRM_Shortcodes {
 						<button type="button" class="ecrm-chip is-on" data-val="power">Ηλεκτρισμός</button>
 						<button type="button" class="ecrm-chip" data-val="gas">Φυσικό Αέριο</button>
 						<button type="button" class="ecrm-chip" data-val="mobile">Κινητή Τηλεφωνία</button>
+						<?php // (481) ΔΕΗ Fiber. Φαίνεται μόνο σε πάροχο με «internet» στα energy_types (limitEnergyToProvider). ?>
+						<button type="button" class="ecrm-chip" data-val="internet">Internet</button>
 					</div>
 				</div>
 
@@ -536,9 +538,45 @@ class ECRM_Shortcodes {
 					</div>
 				</div>
 
-				<div class="ecrm-row">
+				<?php // (481) Σε internet το πρόγραμμα το διαλέγουν οι κάρτες ΔΕΗ Fiber παρακάτω· το select μένει ως φορέας. ?>
+				<div class="ecrm-row" data-when-energy="power,gas,mobile">
 					<span class="ecrm-row__label">Πρόγραμμα</span>
 					<select class="ecrm-select" data-program data-field="program_id"><option value="">—</option></select>
+				</div>
+				<?php
+				// (481) ΔΕΗ Fiber: ταχύτητα → κάρτα προγράμματος → επιλογές → τελική
+				// τιμή. Οι κάρτες γεμίζουν από το fiber_pricing (DeiFiber) και
+				// γράφουν στο ίδιο data-program select. Μακέτα docs/UI-DEI-FIBER.html.
+				?>
+				<div class="ecrm-fiber" data-when-energy="internet" data-fiber>
+					<div class="ecrm-fiber__speed" role="tablist" aria-label="Ταχύτητα">
+						<button type="button" class="ecrm-fiber__sp is-on" data-fiber-speed="500">500 Mbps</button>
+						<button type="button" class="ecrm-fiber__sp" data-fiber-speed="2500">2,5 Gbps</button>
+					</div>
+					<div class="ecrm-fiber__plans" data-fiber-plans></div>
+					<div class="ecrm-fiber__opts">
+						<button type="button" class="ecrm-fiber__opt" data-fiber-toggle="fiber_static" aria-pressed="false">
+							<span><b>Στατική IP</b><small>+3 €/μήνα</small></span><i class="ecrm-fiber__sw" aria-hidden="true"></i>
+						</button>
+						<button type="button" class="ecrm-fiber__opt" data-fiber-toggle="fiber_repeater" aria-pressed="false">
+							<span><b>Wi-Fi Repeater</b><small>55 € εφάπαξ</small></span><i class="ecrm-fiber__sw" aria-hidden="true"></i>
+						</button>
+					</div>
+					<span class="ecrm-row__label">Όριο δαπάνης</span>
+					<div class="ecrm-fiber__caps" data-fiber-caps>
+						<?php foreach ( \EnergyCRM\Domain\Forms\DeiFiber::CAPS as $v => $l ) : ?>
+							<button type="button" class="ecrm-fiber__cap" data-fiber-cap="<?php echo esc_attr( (string) $v ); ?>"><?php echo esc_html( $l ); ?></button>
+						<?php endforeach; ?>
+					</div>
+					<div class="ecrm-fiber__total" data-fiber-total hidden>
+						<span><small>Τελική τιμή με ΦΠΑ · 24 μήνες</small><span data-fiber-total-after></span></span>
+						<b data-fiber-total-price></b>
+					</div>
+					<input type="hidden" name="fiber_static" class="ecrm-input" data-extra="1">
+					<input type="hidden" name="fiber_repeater" class="ecrm-input" data-extra="1">
+					<input type="hidden" name="fiber_cap" class="ecrm-input" data-extra="1">
+					<input type="hidden" name="fiber_price" class="ecrm-input" data-extra="1">
+					<input type="hidden" name="fiber_price_after" class="ecrm-input" data-extra="1">
 				</div>
 				<?php // (380) Προϋπόθεση του παρόχου για το πρόγραμμα (ΔΕΗ) -- ecrm-form.js (showProgramNote). ?>
 				<p class="ecrm-hint ecrm-prognote" data-program-note hidden></p>
@@ -1344,6 +1382,70 @@ class ECRM_Shortcodes {
 				</div>
 			</section>
 
+			<?php
+			// (481) ΔΕΗ Fiber: ό,τι ρωτούν οι σελίδες 1-2 και 5 της Συνοπτικής
+			// Σύμβασης. Όλα στο extra_json (data-extra) -- κανένα δεν είναι
+			// στήλη, και κανένα δεν έχει νόημα σε ρεύμα/αέριο.
+			?>
+			<section class="ecrm-card" data-when-energy="internet">
+				<div class="ecrm-step"><span class="ecrm-step__n">6γ</span> Εγκατάσταση οπτικής ίνας</div>
+				<button type="button" class="ecrm-fiber__same" data-fiber-same>Ίδια με τη διεύθυνση του πελάτη</button>
+				<div class="ecrm-grid">
+					<?php $ecrm_field( 'fiber_street', 'Οδός', 'text', true ); ?>
+					<?php $ecrm_field( 'fiber_street_no', 'Αριθμός', 'text', true ); ?>
+					<?php $ecrm_field( 'fiber_postal_code', 'Τ.Κ.', 'text', true ); ?>
+					<?php $ecrm_field( 'fiber_settlement', 'Οικισμός', 'text', true ); ?>
+					<?php $ecrm_field( 'fiber_floor', 'Όροφος', 'text', true ); ?>
+					<?php $ecrm_field( 'fiber_apartment', 'Αρ. διαμερίσματος', 'text', true ); ?>
+					<?php $ecrm_field( 'fiber_city', 'Δήμος', 'text', true ); ?>
+					<?php $ecrm_field( 'fiber_region', 'Νομός', 'text', true ); ?>
+					<?php $ecrm_field( 'fiber_geo', 'Γεωγραφικό διαμέρισμα', 'text', true ); ?>
+				</div>
+				<div class="ecrm-fiber__sub">ΔΙΑΧΕΙΡΙΣΤΗΣ ΚΤΙΡΙΟΥ</div>
+				<div class="ecrm-grid">
+					<?php $ecrm_field( 'fiber_manager_name', 'Ονοματεπώνυμο / επωνυμία', 'text', true ); ?>
+					<?php $ecrm_field( 'fiber_manager_phone', 'Τηλέφωνο', 'tel', true ); ?>
+				</div>
+				<div class="ecrm-fiber__sub">ΕΞΟΠΛΙΣΜΟΣ</div>
+				<div class="ecrm-grid">
+					<?php $ecrm_yesno( 'fiber_own_router', 'Δικός του router (αντί του ZTE της ΔΕΗ)' ); ?>
+				</div>
+			</section>
+
+			<?php // Χωρίς data-when-energy: το hidden το αποφασίζει το applyFiber() (internet ΚΑΙ Voice). ?>
+			<section class="ecrm-card" data-fiber-voice hidden>
+				<div class="ecrm-step"><span class="ecrm-step__n">6δ</span> Τηλεφωνία</div>
+				<div class="ecrm-grid">
+					<?php $ecrm_yesno( 'fiber_call_detail', 'Πλήρης ανάλυση κλήσεων' ); ?>
+					<?php $ecrm_yesno( 'fiber_port', 'Φορητότητα αριθμού (κρατά τον σταθερό του)' ); ?>
+				</div>
+				<div class="ecrm-grid" data-fiber-port hidden>
+					<?php $ecrm_field( 'fiber_port_number', 'Αριθμός φορητότητας', 'tel', true, '2…' ); ?>
+					<?php $ecrm_field( 'fiber_port_provider', 'Υφιστάμενος πάροχος', 'text', true, 'π.χ. Cosmote' ); ?>
+					<?php $ecrm_yesno( 'fiber_port_owner', 'Είναι ο κάτοχος του αριθμού;' ); ?>
+				</div>
+				<div class="ecrm-grid" data-fiber-owner hidden>
+					<?php $ecrm_field( 'fiber_owner_first', 'Όνομα κατόχου', 'text', true ); ?>
+					<?php $ecrm_field( 'fiber_owner_last', 'Επώνυμο κατόχου', 'text', true ); ?>
+					<?php $ecrm_field( 'fiber_owner_adt', 'ΑΔΤ κατόχου', 'text', true ); ?>
+					<?php $ecrm_field( 'fiber_owner_afm', 'ΑΦΜ κατόχου', 'text', true ); ?>
+				</div>
+			</section>
+
+			<?php
+			// (482) Χωρίς ερώτηση για διαφημιστικά: στο έντυπο (σελ. 5 Β) τα τέσσερα
+			// κανάλια έρχονται ήδη τσεκαρισμένα από τη ΔΕΗ και ο πελάτης τα ξετσεκάρει
+			// με το χέρι. Ερώτηση που δεν τυπώνεται δεν μπαίνει (K7).
+			?>
+			<section class="ecrm-card" data-when-energy="internet">
+				<div class="ecrm-step"><span class="ecrm-step__n">6ε</span> Συγκαταθέσεις ΔΕΗ Fiber</div>
+				<div class="ecrm-grid">
+					<?php $ecrm_yesno( 'fiber_art11', 'Εγγραφή στο μητρώο του άρθρου 11' ); ?>
+					<?php $ecrm_yesno( 'fiber_directories', 'Καταχώριση σε τηλεφωνικούς καταλόγους' ); ?>
+					<?php $ecrm_yesno( 'fiber_group_consent', 'Συγκατάθεση για τον Όμιλο ΔΕΗ' ); ?>
+				</div>
+			</section>
+
 			<!-- Στοιχεία Τιμολόγησης -->
 			<section class="ecrm-card">
 				<div class="ecrm-step"><span class="ecrm-step__n">7</span> Στοιχεία Τιμολόγησης</div>
@@ -1359,7 +1461,7 @@ class ECRM_Shortcodes {
 							<option value="">—</option><option value="standing_order">Πάγια Εντολή</option><option value="manual">Μετρητά</option>
 						</select>
 					</label>
-					<label class="ecrm-field" data-for="bill_delivery" data-when-energy="power,gas,mobile">
+					<label class="ecrm-field" data-for="bill_delivery" data-when-energy="power,gas,mobile,internet">
 						<span class="ecrm-field__label">Τρόπος Αποστολής Λογαριασμού</span>
 						<select name="bill_delivery" class="ecrm-input" data-extra="1">
 							<option value="">—</option><option value="email">Email</option><option value="post">Ταχυδρομικώς</option><option value="both">Και τα δύο</option>

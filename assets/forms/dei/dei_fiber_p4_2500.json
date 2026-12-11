@@ -1,0 +1,76 @@
+{
+ "page_w": 210.0,
+ "page_h": 297.0,
+ "fields": {
+  "fiber_own_router": {
+   "page": 1,
+   "x": 10.4,
+   "y": 96.3,
+   "check": true,
+   "size": 9
+  },
+  "fiber_port": {
+   "page": 1,
+   "x": 10.4,
+   "y": 126.4,
+   "check": true,
+   "size": 9
+  },
+  "fiber_port_number": {
+   "page": 1,
+   "x": 90.5,
+   "y": 137.0,
+   "maxw": 76,
+   "size": 8.5
+  },
+  "fiber_port_provider": {
+   "page": 1,
+   "x": 90.5,
+   "y": 144.6,
+   "maxw": 76,
+   "size": 8.5
+  },
+  "fiber_owner_nai": {
+   "page": 1,
+   "x": 78.3,
+   "y": 153.3,
+   "check": true,
+   "size": 9
+  },
+  "fiber_owner_oxi": {
+   "page": 1,
+   "x": 97.6,
+   "y": 153.3,
+   "check": true,
+   "size": 9
+  },
+  "fiber_owner_first": {
+   "page": 1,
+   "x": 24.7,
+   "y": 194.9,
+   "maxw": 76,
+   "size": 8.5
+  },
+  "fiber_owner_last": {
+   "page": 1,
+   "x": 121.6,
+   "y": 194.2,
+   "maxw": 78,
+   "size": 8.5
+  },
+  "fiber_owner_adt": {
+   "page": 1,
+   "x": 66.0,
+   "y": 201.8,
+   "maxw": 35,
+   "size": 8.5
+  },
+  "fiber_owner_afm": {
+   "page": 1,
+   "x": 121.6,
+   "y": 201.8,
+   "maxw": 78,
+   "size": 8.5
+  }
+ }
+}

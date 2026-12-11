@@ -129,7 +129,7 @@ enum ContractStatus: string
     /**
      * Ανήκει η κατάσταση στη λίστα αυτού του είδους αίτησης;
      *
-     * @param string $track `StatusTrack::POWER`, `GAS` ή `MOBILE`.
+     * @param string $track `StatusTrack::POWER`, `GAS`, `MOBILE` ή `INTERNET`.
      */
     public function appliesTo(string $track): bool
     {

@@ -76,7 +76,7 @@ final class QuoteController implements Controller
                 'energy'        => [
                     'type'    => 'string',
                     'default' => 'power',
-                    'enum'    => ['power', 'gas', 'mobile'],
+                    'enum'    => ['power', 'gas', 'mobile', 'internet'],
                 ],
                 // (376) Για το «Προς» και τον πίνακα της πρότασης.
                 'category'      => [

@@ -119,6 +119,17 @@ final class ProviderFormFields
         // orizon_combo τυπωνονται στην ιδια αιτηση, κοινο ονομα με αλλο
         // νοημα θα τυπωνε σιωπηλα λαθος προσωπο.
         'onomateponymo_kinitou', 'adt_kinitou', 'afm_kinitou', 'doy_kinitou',
+        // (482) ΔΕΗ Fiber: όλα από πεδία της κύριας φόρμας (κάρτες 6γ-6ε και πελάτης).
+        'fiber_tilefono', 'fiber_gen_d', 'fiber_gen_m', 'fiber_gen_y', 'fiber_rep_first', 'fiber_rep_last',
+        'fiber_rep_phone', 'fiber_rep_adt', 'fiber_rep_gen_d', 'fiber_rep_gen_m', 'fiber_rep_gen_y',
+        'fiber_street', 'fiber_street_no', 'fiber_settlement', 'fiber_floor', 'fiber_apartment',
+        'fiber_postal_code', 'fiber_city', 'fiber_region', 'fiber_geo', 'fiber_manager_name',
+        'fiber_manager_phone', 'fiber_own_router', 'fiber_port', 'fiber_port_number', 'fiber_port_provider',
+        'fiber_owner_first', 'fiber_owner_last', 'fiber_owner_adt', 'fiber_owner_afm',
+        'fiber_analysi_synoptiki', 'fiber_analysi_pliris', 'fiber_cap_80', 'fiber_cap_120', 'fiber_cap_150',
+        'fiber_cap_none', 'fiber_owner_nai', 'fiber_owner_oxi', 'fiber_group', 'fiber_art11_nai',
+        'fiber_art11_oxi', 'fiber_no_directory', 'fiber_ypanaxorisi', 'fiber_imera', 'fiber_minas',
+        'fiber_etos',
     ];
 
     /**
@@ -417,6 +428,53 @@ final class ProviderFormFields
         'afm_kinitou'                    => ['combo_mobile_afm'],
         'adt_kinitou'                    => ['combo_mobile_adt'],
         'doy_kinitou'                    => ['combo_mobile_doy'],
+        // (482) ΔΕΗ Fiber. Η υπαναχώρηση και η ημερομηνία δεν πληκτρολογούνται.
+        'fiber_tilefono'                 => ['mobile', 'phone'],
+        'fiber_gen_d'                    => ['birth_date'],
+        'fiber_gen_m'                    => ['birth_date'],
+        'fiber_gen_y'                    => ['birth_date'],
+        'fiber_rep_first'                => ['rep_first_name'],
+        'fiber_rep_last'                 => ['rep_last_name'],
+        'fiber_rep_phone'                => ['rep_mobile', 'rep_phone'],
+        'fiber_rep_adt'                  => ['rep_id'],
+        'fiber_rep_gen_d'                => ['rep_birth_date'],
+        'fiber_rep_gen_m'                => ['rep_birth_date'],
+        'fiber_rep_gen_y'                => ['rep_birth_date'],
+        'fiber_street'                   => ['fiber_street'],
+        'fiber_street_no'                => ['fiber_street_no'],
+        'fiber_settlement'               => ['fiber_settlement'],
+        'fiber_floor'                    => ['fiber_floor'],
+        'fiber_apartment'                => ['fiber_apartment'],
+        'fiber_postal_code'              => ['fiber_postal_code'],
+        'fiber_city'                     => ['fiber_city'],
+        'fiber_region'                   => ['fiber_region'],
+        'fiber_geo'                      => ['fiber_geo'],
+        'fiber_manager_name'             => ['fiber_manager_name'],
+        'fiber_manager_phone'            => ['fiber_manager_phone'],
+        'fiber_own_router'               => ['fiber_own_router'],
+        'fiber_port'                     => ['fiber_port'],
+        'fiber_port_number'              => ['fiber_port_number'],
+        'fiber_port_provider'            => ['fiber_port_provider'],
+        'fiber_owner_first'              => ['fiber_owner_first'],
+        'fiber_owner_last'               => ['fiber_owner_last'],
+        'fiber_owner_adt'                => ['fiber_owner_adt'],
+        'fiber_owner_afm'                => ['fiber_owner_afm'],
+        'fiber_analysi_synoptiki'        => ['fiber_call_detail'],
+        'fiber_analysi_pliris'           => ['fiber_call_detail'],
+        'fiber_cap_80'                   => ['fiber_cap'],
+        'fiber_cap_120'                  => ['fiber_cap'],
+        'fiber_cap_150'                  => ['fiber_cap'],
+        'fiber_cap_none'                 => ['fiber_cap'],
+        'fiber_owner_nai'                => ['fiber_port_owner'],
+        'fiber_owner_oxi'                => ['fiber_port_owner'],
+        'fiber_group'                    => ['fiber_group_consent'],
+        'fiber_art11_nai'                => ['fiber_art11'],
+        'fiber_art11_oxi'                => ['fiber_art11'],
+        'fiber_no_directory'             => ['fiber_directories'],
+        'fiber_ypanaxorisi'              => [],
+        'fiber_imera'                    => [],
+        'fiber_minas'                    => [],
+        'fiber_etos'                     => [],
     ];
 
     /**
@@ -667,6 +725,28 @@ final class ProviderFormFields
 
         foreach (array_keys(is_array($map['fields'] ?? null) ? $map['fields'] : []) as $fillKey) {
             foreach (self::COLUMN_INPUTS[$fillKey] ?? [] as $input) {
+                $out[$input] = true;
+            }
+        }
+
+        return array_keys($out);
+    }
+
+    /**
+     * (482) Το ίδιο για αίτηση που τυπώνεται σε πολλά φύλλα (ΔΕΗ Fiber): η
+     * ένωσή τους, με τη σειρά των φύλλων. Ένα άγνωστο φύλλο δεν κρύβει τίποτα
+     * από τα υπόλοιπα.
+     *
+     * @param list<string> $keys
+     *
+     * @return list<string>
+     */
+    public static function mainFormInputsForTemplates(array $keys, string $formsDir): array
+    {
+        $out = [];
+
+        foreach ($keys as $key) {
+            foreach (self::mainFormInputsForTemplate($key, $formsDir) as $input) {
                 $out[$input] = true;
             }
         }

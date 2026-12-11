@@ -100,7 +100,8 @@ class ECRM_Docs {
 		$at  = (string) $activation_type;
 		$req = $map[ $at ] ?? [ 'id_card', 'provider_bill' ];
 
-		if ( 'mobile' === (string) $energy_type ) {
+		// (481) Internet: όπως η κινητή, χωρίς Ε9 (δεν υπάρχει ακίνητο-παροχή).
+		if ( in_array( (string) $energy_type, [ 'mobile', 'internet' ], true ) ) {
 			$req = array_values( array_diff( $req, [ 'e9' ] ) );
 		}
 

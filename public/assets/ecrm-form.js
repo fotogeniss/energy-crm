@@ -76,6 +76,9 @@ import { openDialog } from '@energy-crm/dialog';
 		var programNotes = {};
 		var providersCache = [];
 		var mobilePricing = {};
+		// (481) ΔΕΗ Fiber: κωδικός => {label, speed, variant, offer, after} σε λεπτά (DeiFiber).
+		var fiberPricing = {};
+		var fiberSpeed = '500';
 		var providersLoaded = false;
 		var pendingProvider = null;
 		// (279) η αρχική λίστα του /providers μπορεί να «φαρδύνει» προσωρινά
@@ -272,6 +275,7 @@ import { openDialog } from '@energy-crm/dialog';
 		// a stairwell; Φορητότητα only exists on a phone number).
 		function applyEnergyType() {
 			applyChipScope('data-when-energy', state.energy_type || 'power');
+			renderFiber();
 			applyComboFromVolton();
 			applyCompanionAvailability();
 		}
@@ -1510,7 +1514,7 @@ import { openDialog } from '@energy-crm/dialog';
 		fetch(api('/providers'), { headers: headers() })
 			.then(function (r) { return r.json(); })
 			.then(function (d) {
-				programsCache = d.programs || []; providersCache = d.providers || []; mobilePricing = d.mobile_pricing || {}; programNotes = d.program_notes || {}; renderProviders(d.providers || []); providersLoaded = true; renderVoltonPrograms();
+				programsCache = d.programs || []; providersCache = d.providers || []; mobilePricing = d.mobile_pricing || {}; fiberPricing = d.fiber_pricing || {}; programNotes = d.program_notes || {}; renderProviders(d.providers || []); providersLoaded = true; renderVoltonPrograms();
 				// Επεξεργασία υπάρχουσας αίτησης: το applyEdit() καλεί selectProviderForEdit(c.provider_id)
 				// ΠΡΙΝ προλάβει να απαντήσει αυτό εδώ το fetch -- selectProvider() το βλέπει και
 				// απλώς αποθηκεύει pendingProvider, χωρίς state.provider_id/κλάση is-on ακόμα.
@@ -1708,6 +1712,8 @@ import { openDialog } from '@energy-crm/dialog';
 		// applyPriceTypeChips), δείχνοντας πάλι και τα τέσσερα χρώματα.
 		function categoryMatches(pr) {
 			if (state.energy_type === 'gas' && isProtergiaProvider()) return true;
+			// (481) Τα έντυπα ΔΕΗ Fiber είναι ίδια για οικιακό και επαγγελματικό.
+			if (state.energy_type === 'internet') return true;
 			return !(state.category && pr.category && pr.category !== state.category);
 		}
 
@@ -1790,9 +1796,158 @@ import { openDialog } from '@energy-crm/dialog';
 				refreshGuaranteeSuggestion();
 				updateMobilePricing();
 				showProgramNote();
+				renderFiber();
 			};
 			showProgramNote();
+			renderFiber();
 		}
+
+		// ---- (481) ΔΕΗ Fiber: ταχύτητα → κάρτα → επιλογές → τελική τιμή ----
+		// Οι κάρτες γράφουν στο ίδιο data-program select (ένας φορέας για το
+		// program_id). Οι επιλογές ζουν σε hidden .ecrm-input με data-extra,
+		// ώστε το collect()/applyEdit() να τις κρατούν χωρίς ειδικό κώδικα.
+		// Κεφαλαία χωρίς τόνους, γραμμένα έτοιμα (όχι text-transform, που κρατά τους τόνους).
+		var FIBER_VARIANT = { only: 'ΜΟΝΟ INTERNET', voice: '+ ΤΗΛΕΦΩΝΙΑ', bundle: '+ ΤΗΛΕΦΩΝΙΑ + BUNDLE' };
+		var FIBER_EXTRAS = ['fiber_static', 'fiber_repeater', 'fiber_cap', 'fiber_price', 'fiber_price_after'];
+
+		function fiberEl(name) { return root.querySelector('.ecrm-input[name="' + name + '"]'); }
+		function fiberEuro(cents) { return (cents / 100).toFixed(2).replace('.', ',') + ' €'; }
+
+		function fiberCode() {
+			var pr = programsCache.filter(function (p) { return parseInt(p.id, 10) === state.program_id; })[0];
+			return pr && pr.code && fiberPricing[pr.code] ? pr.code : '';
+		}
+
+		function fiberPlans(speed) {
+			return programsMatching().filter(function (pr) {
+				return pr.code && fiberPricing[pr.code] && (!speed || fiberPricing[pr.code].speed === speed);
+			});
+		}
+
+		function pickFiberProgram(id) {
+			var sel = q('[data-program]');
+			if (!sel) return;
+			sel.value = String(id);
+			if (sel.onchange) sel.onchange.call(sel);
+		}
+
+		function renderFiber() {
+			var box = q('[data-fiber]');
+			if (!box) return;
+			var on = state.energy_type === 'internet';
+			var voice = q('[data-fiber-voice]');
+
+			if (!on) {
+				if (voice) voice.hidden = true;
+				// Μια επιλογή fiber που έμεινε από πριν δεν ταξιδεύει σε αίτηση ρεύματος.
+				(FIBER_EXTRAS || []).forEach(function (n) { var el = fiberEl(n); if (el && !el.getAttribute('data-loaded')) el.value = ''; });
+				return;
+			}
+
+			var code = fiberCode();
+			if (code) fiberSpeed = fiberPricing[code].speed;
+			qa('[data-fiber-speed]').forEach(function (b) {
+				var is = b.getAttribute('data-fiber-speed') === fiberSpeed;
+				b.classList.toggle('is-on', is);
+				b.setAttribute('aria-selected', is ? 'true' : 'false');
+			});
+
+			var staticOn = (fiberEl('fiber_static') || {}).value === 'yes';
+			var list = q('[data-fiber-plans]');
+			if (list) {
+				var plans = fiberPlans(fiberSpeed);
+				list.innerHTML = plans.length ? plans.map(function (pr) {
+					var f = fiberPricing[pr.code];
+					var picked = parseInt(pr.id, 10) === state.program_id;
+					return '<button type="button" class="ecrm-fiber__plan' + (picked ? ' is-on' : '') + '" data-fiber-plan="' + esc(String(pr.id)) + '" aria-pressed="' + (picked ? 'true' : 'false') + '">' +
+						'<small>' + esc((FIBER_VARIANT || {})[f.variant] || '') + '</small>' +
+						'<b>' + esc(pr.name) + '</b>' +
+						'<span class="ecrm-fiber__p">' + esc(fiberEuro(f.offer)) + '<span> /μήνα</span></span>' +
+						'<span class="ecrm-fiber__after">24 μήνες · μετά ' + esc(fiberEuro(f.after)) + '</span>' +
+					'</button>';
+				}).join('') : '<p class="ecrm-hint">Δεν υπάρχουν ενεργά προγράμματα ΔΕΗ Fiber.</p>';
+			}
+
+			qa('[data-fiber-toggle]').forEach(function (b) {
+				var el = fiberEl(b.getAttribute('data-fiber-toggle'));
+				var is = !!el && el.value === 'yes';
+				b.classList.toggle('is-on', is);
+				b.setAttribute('aria-pressed', is ? 'true' : 'false');
+			});
+			var cap = (fiberEl('fiber_cap') || {}).value || '';
+			qa('[data-fiber-cap]').forEach(function (b) { b.classList.toggle('is-on', b.getAttribute('data-fiber-cap') === cap); });
+
+			// Τελική τιμή: ίδιος κανόνας με το DeiFiber::offer()/after() (+3 € η Στατική IP).
+			var total = q('[data-fiber-total]');
+			var price = fiberEl('fiber_price'), after = fiberEl('fiber_price_after');
+			if (code) {
+				var add = staticOn ? 300 : 0;
+				var f = fiberPricing[code];
+				if (price) price.value = fiberEuro(f.offer + add);
+				if (after) after.value = fiberEuro(f.after + add);
+				if (total) {
+					total.hidden = false;
+					q('[data-fiber-total-price]').textContent = fiberEuro(f.offer + add) + '/μήνα';
+					q('[data-fiber-total-after]').textContent = 'μετά τη λήξη ' + fiberEuro(f.after + add);
+				}
+			} else if (total) {
+				total.hidden = true;
+			}
+
+			if (voice) voice.hidden = !code || fiberPricing[code].variant === 'only';
+			applyFiberPort();
+		}
+
+		function applyFiberPort() {
+			var port = q('[data-fiber-port]'), owner = q('[data-fiber-owner]');
+			var porting = (fiberEl('fiber_port') || {}).value === 'yes';
+			if (port) port.hidden = !porting;
+			if (owner) owner.hidden = !(porting && (fiberEl('fiber_port_owner') || {}).value === 'no');
+		}
+
+		(function wireFiber() {
+			var box = q('[data-fiber]');
+			if (!box) return;
+			box.addEventListener('click', function (e) {
+				var t = e.target.closest('button');
+				if (!t || !box.contains(t)) return;
+				if (t.hasAttribute('data-fiber-speed')) {
+					var was = fiberCode();
+					fiberSpeed = t.getAttribute('data-fiber-speed');
+					// Ίδιο είδος (μόνο / Voice / Bundle) στη νέα ταχύτητα.
+					if (was && fiberPricing[was].speed !== fiberSpeed) {
+						var same = fiberPlans(fiberSpeed).filter(function (pr) { return fiberPricing[pr.code].variant === fiberPricing[was].variant; })[0];
+						if (same) { pickFiberProgram(same.id); return; }
+					}
+					renderFiber();
+				} else if (t.hasAttribute('data-fiber-plan')) {
+					pickFiberProgram(t.getAttribute('data-fiber-plan'));
+				} else if (t.hasAttribute('data-fiber-toggle')) {
+					var el = fiberEl(t.getAttribute('data-fiber-toggle'));
+					if (el) el.value = el.value === 'yes' ? 'no' : 'yes';
+					dirty = true;
+					renderFiber();
+				} else if (t.hasAttribute('data-fiber-cap')) {
+					var c = fiberEl('fiber_cap');
+					if (c) c.value = t.getAttribute('data-fiber-cap');
+					dirty = true;
+					renderFiber();
+				}
+			});
+			['fiber_port', 'fiber_port_owner'].forEach(function (n) {
+				var el = root.querySelector('[name="' + n + '"]');
+				if (el) el.addEventListener('change', applyFiberPort);
+			});
+			var same = q('[data-fiber-same]');
+			if (same) same.addEventListener('click', function () {
+				[['street', 'fiber_street'], ['street_no', 'fiber_street_no'], ['postal_code', 'fiber_postal_code'],
+					['city', 'fiber_city'], ['region', 'fiber_region']].forEach(function (pair) {
+					var from = root.querySelector('.ecrm-input[name="' + pair[0] + '"]');
+					var to = root.querySelector('.ecrm-input[name="' + pair[1] + '"]');
+					if (from && to && from.value) { to.value = from.value; dirty = true; }
+				});
+			});
+		})();
 
 		// (380) Η προϋπόθεση του παρόχου για το επιλεγμένο πρόγραμμα («Μόνο με
 		// τηλεμετρούμενο μετρητή»), ή τίποτα. Κείμενο, όχι HTML.
@@ -2282,6 +2437,7 @@ import { openDialog } from '@energy-crm/dialog';
 			// place; this also recomputes the read-only price boxes.
 			applyMobileOffer();
 			applyComboMobileOffer();
+			renderFiber(); // (481) οι επιλογές fiber ήρθαν μόλις από το extra
 			// Το setField() ψάχνει .ecrm-input και γράφει .value -- ένα checkbox
 			// δεν έχει ούτε το ένα ούτε νόημα το άλλο, οπότε χωρίς αυτό εδώ μια
 			// αίτηση με δεύτερο πρόσωπο θα ξανάνοιγε δηλώνοντας «ίδιο πρόσωπο»

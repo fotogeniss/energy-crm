@@ -20,6 +20,15 @@ final class SupplyLabelsTest extends TestCase
         );
     }
 
+    /** (481) ΔΕΗ Fiber: «ΔΕΗ · Internet». */
+    public function testInternetShowsItsProviderToo(): void
+    {
+        self::assertSame(
+            [['kind' => 'power', 'provider' => 'ΔΕΗ'], ['kind' => 'internet', 'provider' => 'ΔΕΗ']],
+            SupplyLabels::parse('power:ΔΕΗ|internet:ΔΕΗ')
+        );
+    }
+
     public function testNothingUsableGivesAnEmptyList(): void
     {
         self::assertSame([], SupplyLabels::parse(null));

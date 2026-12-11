@@ -19,7 +19,8 @@ export function up(str) {
 }
 
 export function energyLabel(t) {
-	return t === 'gas' ? 'Φυσικό Αέριο' : (t === 'mobile' ? 'Κινητή Τηλεφωνία' : 'Ηλεκτρισμός');
+	// (481) Internet: ΔΕΗ Fiber.
+	return t === 'gas' ? 'Φυσικό Αέριο' : (t === 'mobile' ? 'Κινητή Τηλεφωνία' : (t === 'internet' ? 'Internet' : 'Ηλεκτρισμός'));
 }
 
 /**

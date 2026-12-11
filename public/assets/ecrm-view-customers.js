@@ -258,7 +258,7 @@ function snooze(view, customerId, want) {
 // (377) «Signature»: πελάτες σε πυκνό πίνακα με σελίδες
 // ---------------------------------------------------------------------
 
-var SUPPLY = { power: 'Ρεύμα', gas: 'Αέριο' };
+var SUPPLY = { power: 'Ρεύμα', gas: 'Αέριο', internet: 'Internet' };
 
 function loadSigCustomers(view) {
 	var st = customersState;

@@ -19,6 +19,7 @@ final class StatusTrack
     public const POWER  = 'power';
     public const GAS    = 'gas';
     public const MOBILE = 'mobile';
+    public const INTERNET = 'internet';
 
     private function __construct()
     {
@@ -34,7 +35,13 @@ final class StatusTrack
             return self::MOBILE;
         }
 
-        return (string) ($contract['energy_type'] ?? '') === 'gas' ? self::GAS : self::POWER;
+        // (481) Το internet έχει τη δική του λίστα: χωρίς τα βήματα του
+        // ΔΕΔΔΗΕ (Thalis) και χωρίς τα βήματα της SIM.
+        return match ((string) ($contract['energy_type'] ?? '')) {
+            'gas'          => self::GAS,
+            self::INTERNET => self::INTERNET,
+            default        => self::POWER,
+        };
     }
 
     /**
@@ -58,6 +65,7 @@ final class StatusTrack
     {
         return match ($track) {
             self::MOBILE => 'κινητής τηλεφωνίας',
+            self::INTERNET => 'internet',
             self::GAS    => 'φυσικού αερίου',
             default      => 'ρεύματος',
         };

@@ -732,7 +732,7 @@ class ECRM_DB {
 
 	/** Greek label for an energy/service type. */
 	public static function energy_label( string $t ): string {
-		$m = [ 'power' => 'Ηλεκτρισμός', 'gas' => 'Φυσικό Αέριο', 'mobile' => 'Κινητή Τηλεφωνία' ];
+		$m = [ 'power' => 'Ηλεκτρισμός', 'gas' => 'Φυσικό Αέριο', 'mobile' => 'Κινητή Τηλεφωνία', 'internet' => 'Internet' ];
 		return $m[ $t ] ?? 'Ηλεκτρισμός';
 	}
 

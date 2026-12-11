@@ -60,7 +60,7 @@ final class GuaranteeSuggestController implements Controller
                 'energy_type' => [
                     'type'    => 'string',
                     'default' => 'power',
-                    'enum'    => ['power', 'gas', 'mobile'],
+                    'enum'    => ['power', 'gas', 'mobile', 'internet'],
                 ],
                 'category' => [
                     'type'    => 'string',

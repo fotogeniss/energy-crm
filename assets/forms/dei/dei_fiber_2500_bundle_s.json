@@ -1,0 +1,34 @@
+{
+ "page_w": 210.0,
+ "page_h": 297.0,
+ "fields": {
+  "fiber_cap_80": {
+   "page": 1,
+   "x": 10.4,
+   "y": 105.8,
+   "check": true,
+   "size": 9
+  },
+  "fiber_cap_120": {
+   "page": 1,
+   "x": 59.4,
+   "y": 105.8,
+   "check": true,
+   "size": 9
+  },
+  "fiber_cap_150": {
+   "page": 1,
+   "x": 108.4,
+   "y": 105.8,
+   "check": true,
+   "size": 9
+  },
+  "fiber_cap_none": {
+   "page": 1,
+   "x": 157.5,
+   "y": 105.8,
+   "check": true,
+   "size": 9
+  }
+ }
+}

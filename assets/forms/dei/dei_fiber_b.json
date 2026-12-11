@@ -1,0 +1,118 @@
+{
+ "page_w": 210.0,
+ "page_h": 297.0,
+ "sigs": [
+  {
+   "page": 2,
+   "x": 146.0,
+   "y": 244.6,
+   "w": 52,
+   "h": 0,
+   "fit_h": 11.5
+  }
+ ],
+ "fields": {
+  "fiber_group": [
+   {
+    "page": 1,
+    "x": 10.4,
+    "y": 111.0,
+    "check": true,
+    "size": 9
+   },
+   {
+    "page": 1,
+    "x": 16.5,
+    "y": 125.8,
+    "check": true,
+    "size": 9
+   },
+   {
+    "page": 1,
+    "x": 69.4,
+    "y": 125.8,
+    "check": true,
+    "size": 9
+   },
+   {
+    "page": 1,
+    "x": 115.7,
+    "y": 125.8,
+    "check": true,
+    "size": 9
+   },
+   {
+    "page": 1,
+    "x": 169.6,
+    "y": 125.8,
+    "check": true,
+    "size": 9
+   }
+  ],
+  "fiber_art11_nai": {
+   "page": 1,
+   "x": 10.4,
+   "y": 180.4,
+   "check": true,
+   "size": 9
+  },
+  "fiber_art11_oxi": {
+   "page": 1,
+   "x": 69.4,
+   "y": 180.4,
+   "check": true,
+   "size": 9
+  },
+  "fiber_no_directory": [
+   {
+    "page": 1,
+    "x": 10.4,
+    "y": 213.4,
+    "check": true,
+    "size": 9
+   },
+   {
+    "page": 1,
+    "x": 10.4,
+    "y": 223.3,
+    "check": true,
+    "size": 9
+   }
+  ],
+  "fiber_ypanaxorisi": {
+   "page": 2,
+   "x": 10.4,
+   "y": 66.2,
+   "check": true,
+   "size": 9
+  },
+  "topos_aitisis": {
+   "page": 2,
+   "x": 33.4,
+   "y": 249.2,
+   "maxw": 69,
+   "size": 8.5
+  },
+  "fiber_imera": {
+   "page": 2,
+   "x": 33.6,
+   "y": 255.2,
+   "maxw": 8.5,
+   "size": 8.5
+  },
+  "fiber_minas": {
+   "page": 2,
+   "x": 45.1,
+   "y": 255.2,
+   "maxw": 8.5,
+   "size": 8.5
+  },
+  "fiber_etos": {
+   "page": 2,
+   "x": 56.4,
+   "y": 255.2,
+   "maxw": 9,
+   "size": 8.5
+  }
+ }
+}

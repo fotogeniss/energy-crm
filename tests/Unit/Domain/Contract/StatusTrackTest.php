@@ -20,6 +20,18 @@ final class StatusTrackTest extends TestCase
         self::assertSame(StatusTrack::POWER, StatusTrack::of(['energy_type' => 'power', 'extra_json' => '']));
         self::assertSame(StatusTrack::GAS, StatusTrack::of(['energy_type' => 'gas', 'extra_json' => '']));
         self::assertSame(StatusTrack::MOBILE, StatusTrack::of(['energy_type' => 'mobile', 'extra_json' => '']));
+        self::assertSame(StatusTrack::INTERNET, StatusTrack::of(['energy_type' => 'internet', 'extra_json' => '']));
+    }
+
+    /** (481) Το internet δεν περνά από ΔΕΔΔΗΕ (Thalis) ούτε από SIM. */
+    public function testInternetHasNeitherTheGridNorTheSimSteps(): void
+    {
+        $list = ContractStatus::forTrack(StatusTrack::INTERNET);
+
+        self::assertNotContains(ContractStatus::ThalisConfirmed, $list);
+        self::assertNotContains(ContractStatus::AwaitingSim, $list);
+        self::assertContains(ContractStatus::ToFinalisation, $list);
+        self::assertSame('internet', StatusTrack::label(StatusTrack::INTERNET));
     }
 
     /** COMBO με κινητή περνάει από SIM, οπότε παίρνει τη λίστα της κινητής. */

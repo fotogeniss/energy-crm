@@ -41,7 +41,7 @@ final class SupplyLabels
 
             $key = $kind . ':' . $provider;
 
-            if (! in_array($kind, ['power', 'gas'], true) || $provider === '' || isset($seen[$key])) {
+            if (! in_array($kind, ['power', 'gas', 'internet'], true) || $provider === '' || isset($seen[$key])) {
                 continue;
             }
 

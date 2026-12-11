@@ -71,7 +71,7 @@ function renderLeads(view, d) {
 
 	var ed = leadsState.editing || {};
 	var opts = function (map, sel) { return '<option value="">—</option>' + Object.keys(map).map(function (k) { return '<option value="' + esc(k) + '"' + (sel === k ? ' selected' : '') + '>' + esc(map[k]) + '</option>'; }).join(''); };
-	var energyMap = { power: 'Ρεύμα', gas: 'Αέριο', mobile: 'Κινητή' };
+	var energyMap = { power: 'Ρεύμα', gas: 'Αέριο', mobile: 'Κινητή', internet: 'Internet' };
 
 	var form = !leadsState.showForm ? '' :
 		'<div class="ecrm-card ecrm-leadform">' +
@@ -402,7 +402,7 @@ function handoffUsualBlock(usual, catalogue) {
 		});
 	}
 
-	var kind = { power: 'Ηλεκτρισμός', gas: 'Φυσικό Αέριο', mobile: 'Κινητή Τηλεφωνία' }[usual.energy_type] || '';
+	var kind = { power: 'Ηλεκτρισμός', gas: 'Φυσικό Αέριο', mobile: 'Κινητή Τηλεφωνία', internet: 'Internet' }[usual.energy_type] || '';
 
 	return '<div class="ecrm-handoff ecrm-handoff--usual">' +
 		'<div class="ecrm-handoff__hd"><span class="ecrm-handoff__dot ecrm-handoff__dot--ok">✓</span> Η συνήθειά σου</div>' +
@@ -597,7 +597,7 @@ var SIG_SRC_ICON = {
 	phone: '<path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>'
 };
 var SIG_TEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a12 12 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg>';
-var SIG_ENERGY = { power: 'Ρεύμα', gas: 'Αέριο', mobile: 'Κινητή' };
+var SIG_ENERGY = { power: 'Ρεύμα', gas: 'Αέριο', mobile: 'Κινητή', internet: 'Internet' };
 
 function sigLeadTint(name) {
 	var h = 0, s = String(name || '');

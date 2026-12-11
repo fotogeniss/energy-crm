@@ -1,0 +1,351 @@
+{
+ "page_w": 210.0,
+ "page_h": 297.0,
+ "fields": {
+  "typos_pelati_idiotis": {
+   "page": 1,
+   "x": 52.4,
+   "y": 68.5,
+   "check": true,
+   "size": 9
+  },
+  "typos_pelati_atomiki": {
+   "page": 1,
+   "x": 52.4,
+   "y": 68.5,
+   "check": true,
+   "size": 9
+  },
+  "typos_pelati_etaireia": {
+   "page": 1,
+   "x": 107.2,
+   "y": 68.5,
+   "check": true,
+   "size": 9
+  },
+  "onoma_pelati": {
+   "page": 1,
+   "x": 25.5,
+   "y": 92.2,
+   "maxw": 77,
+   "size": 8.5,
+   "when": "not_company"
+  },
+  "patronymo_pelati": {
+   "page": 1,
+   "x": 131.0,
+   "y": 92.2,
+   "maxw": 68,
+   "size": 8.5,
+   "when": "not_company"
+  },
+  "eponymo_pelati": {
+   "page": 1,
+   "x": 29.0,
+   "y": 101.3,
+   "maxw": 74,
+   "size": 8.5,
+   "when": "not_company"
+  },
+  "afm_pelati": {
+   "page": 1,
+   "x": 120.5,
+   "y": 101.3,
+   "maxw": 78,
+   "size": 8.5,
+   "when": "not_company"
+  },
+  "adt_pelati": {
+   "page": 1,
+   "x": 68.0,
+   "y": 110.6,
+   "maxw": 35,
+   "size": 8.5,
+   "when": "not_company"
+  },
+  "epaggelma_pelati": {
+   "page": 1,
+   "x": 32.5,
+   "y": 119.3,
+   "maxw": 70,
+   "size": 8.5,
+   "when": "not_company"
+  },
+  "fiber_gen_d": {
+   "page": 1,
+   "x": 147.0,
+   "y": 119.6,
+   "maxw": 9,
+   "size": 8.5,
+   "when": "not_company"
+  },
+  "fiber_gen_m": {
+   "page": 1,
+   "x": 158.4,
+   "y": 119.6,
+   "maxw": 9,
+   "size": 8.5,
+   "when": "not_company"
+  },
+  "fiber_gen_y": {
+   "page": 1,
+   "x": 169.6,
+   "y": 119.6,
+   "maxw": 9.5,
+   "size": 8.5,
+   "when": "not_company"
+  },
+  "fiber_tilefono": [
+   {
+    "page": 1,
+    "x": 54.0,
+    "y": 128.5,
+    "maxw": 49,
+    "size": 8.5,
+    "when": "not_company"
+   },
+   {
+    "page": 1,
+    "x": 151.0,
+    "y": 172.7,
+    "maxw": 48,
+    "size": 8.5,
+    "when": "company"
+   }
+  ],
+  "email_pelati": [
+   {
+    "page": 1,
+    "x": 121.0,
+    "y": 128.5,
+    "maxw": 78,
+    "size": 8.5,
+    "when": "not_company"
+   },
+   {
+    "page": 1,
+    "x": 24.5,
+    "y": 181.8,
+    "maxw": 78,
+    "size": 8.5,
+    "when": "company"
+   },
+   {
+    "page": 2,
+    "x": 24.0,
+    "y": 158.2,
+    "maxw": 94,
+    "size": 8.5
+   }
+  ],
+  "dieuthynsi_katoikias": [
+   {
+    "page": 1,
+    "x": 48.5,
+    "y": 137.7,
+    "maxw": 150,
+    "size": 8.5,
+    "when": "not_company"
+   },
+   {
+    "page": 1,
+    "x": 43.0,
+    "y": 190.7,
+    "maxw": 156,
+    "size": 8.5,
+    "when": "company"
+   }
+  ],
+  "eponymia_etaireias": {
+   "page": 1,
+   "x": 47.8,
+   "y": 172.8,
+   "maxw": 55,
+   "size": 8.5,
+   "when": "company"
+  },
+  "afm_etaireias": {
+   "page": 1,
+   "x": 137.4,
+   "y": 181.4,
+   "maxw": 62,
+   "size": 8.5,
+   "when": "company"
+  },
+  "fiber_rep_first": {
+   "page": 1,
+   "x": 64.0,
+   "y": 200.3,
+   "maxw": 135,
+   "size": 8.5,
+   "when": "company"
+  },
+  "fiber_rep_last": {
+   "page": 1,
+   "x": 68.7,
+   "y": 208.9,
+   "maxw": 130,
+   "size": 8.5,
+   "when": "company"
+  },
+  "fiber_rep_phone": {
+   "page": 1,
+   "x": 93.6,
+   "y": 218.2,
+   "maxw": 105,
+   "size": 8.5,
+   "when": "company"
+  },
+  "fiber_rep_adt": {
+   "page": 1,
+   "x": 68.0,
+   "y": 227.4,
+   "maxw": 35,
+   "size": 8.5,
+   "when": "company"
+  },
+  "fiber_rep_gen_d": {
+   "page": 1,
+   "x": 147.0,
+   "y": 227.3,
+   "maxw": 9,
+   "size": 8.5,
+   "when": "company"
+  },
+  "fiber_rep_gen_m": {
+   "page": 1,
+   "x": 158.4,
+   "y": 227.3,
+   "maxw": 9,
+   "size": 8.5,
+   "when": "company"
+  },
+  "fiber_rep_gen_y": {
+   "page": 1,
+   "x": 169.8,
+   "y": 227.3,
+   "maxw": 9.5,
+   "size": 8.5,
+   "when": "company"
+  },
+  "fiber_street": {
+   "page": 2,
+   "x": 22.2,
+   "y": 30.6,
+   "maxw": 143,
+   "size": 8.5
+  },
+  "fiber_street_no": {
+   "page": 2,
+   "x": 186.0,
+   "y": 30.6,
+   "maxw": 13.5,
+   "size": 8.5
+  },
+  "fiber_settlement": {
+   "page": 2,
+   "x": 28.5,
+   "y": 40.0,
+   "maxw": 71,
+   "size": 8.5
+  },
+  "fiber_floor": {
+   "page": 2,
+   "x": 118.8,
+   "y": 40.0,
+   "maxw": 9.5,
+   "size": 8.5
+  },
+  "fiber_apartment": {
+   "page": 2,
+   "x": 163.9,
+   "y": 40.0,
+   "maxw": 11.5,
+   "size": 8.5
+  },
+  "fiber_postal_code": {
+   "page": 2,
+   "x": 185.4,
+   "y": 40.0,
+   "maxw": 14,
+   "size": 8.5
+  },
+  "fiber_city": {
+   "page": 2,
+   "x": 49.4,
+   "y": 48.9,
+   "maxw": 56,
+   "size": 8.5
+  },
+  "fiber_region": {
+   "page": 2,
+   "x": 146.4,
+   "y": 48.9,
+   "maxw": 53,
+   "size": 8.5
+  },
+  "fiber_geo": {
+   "page": 2,
+   "x": 80.3,
+   "y": 57.8,
+   "maxw": 61,
+   "size": 8.5
+  },
+  "fiber_manager_name": {
+   "page": 2,
+   "x": 62.7,
+   "y": 79.8,
+   "maxw": 137,
+   "size": 8.5
+  },
+  "fiber_manager_phone": {
+   "page": 2,
+   "x": 54.7,
+   "y": 89.0,
+   "maxw": 48,
+   "size": 8.5
+  },
+  "dieuthynsi_apostolis": {
+   "page": 2,
+   "x": 51.6,
+   "y": 110.2,
+   "maxw": 148,
+   "size": 8.5
+  },
+  "apostoli_logariasmou_entypo": {
+   "page": 2,
+   "x": 139.1,
+   "y": 135.5,
+   "check": true,
+   "size": 9
+  },
+  "apostoli_logariasmou_email": {
+   "page": 2,
+   "x": 139.1,
+   "y": 142.2,
+   "check": true,
+   "size": 9
+  },
+  "fiber_analysi_synoptiki": {
+   "page": 2,
+   "x": 10.7,
+   "y": 185.2,
+   "check": true,
+   "size": 9
+  },
+  "fiber_analysi_pliris": {
+   "page": 2,
+   "x": 10.7,
+   "y": 193.2,
+   "check": true,
+   "size": 9
+  },
+  "kinito_pelati": {
+   "page": 2,
+   "x": 151.8,
+   "y": 157.8,
+   "maxw": 48,
+   "size": 8.5
+  }
+ }
+}

@@ -16,6 +16,7 @@ namespace EnergyCRM\Http;
 
 use ECRM_FormFill;
 use EnergyCRM\Domain\Forms\DeiCatalogue;
+use EnergyCRM\Domain\Forms\DeiFiber;
 use EnergyCRM\Domain\Forms\FormTemplates;
 use EnergyCRM\Domain\Forms\ProviderFormFields;
 use EnergyCRM\Plugin;
@@ -39,7 +40,7 @@ final class ProviderFormController implements Controller
                 'energy' => [
                     'type'    => 'string',
                     'default' => 'power',
-                    'enum'    => ['power', 'gas', 'mobile'],
+                    'enum'    => ['power', 'gas', 'mobile', 'internet'],
                 ],
                 'customer_type' => [
                     'type'    => 'string',
@@ -115,7 +116,14 @@ final class ProviderFormController implements Controller
             // καταλήγουν στο χαρτί. Ταξιδεύει στο ίδιο αίτημα επίτηδες — η JS
             // το ζητάει ήδη σε κάθε αλλαγή παρόχου, προγράμματος ή τύπου
             // πελάτη, που είναι ακριβώς οι στιγμές που αλλάζει η απάντηση.
-            'main_inputs' => ProviderFormFields::mainFormInputsForTemplate($template, $dir),
+            // (482) ΔΕΗ Fiber: τα πεδία ΟΛΩΝ των φύλλων, όχι μόνο των σελ. 1-2·
+            // αλλιώς η φορητότητα και οι συγκαταθέσεις θα κρύβονταν στο «Περισσότερα».
+            'main_inputs' => $template === DeiFiber::SHEET_FRONT
+                ? ProviderFormFields::mainFormInputsForTemplates(
+                    DeiFiber::paperwork((string) $request['program'], false, false),
+                    $dir
+                )
+                : ProviderFormFields::mainFormInputsForTemplate($template, $dir),
 
             // «Πάνω στο έντυπο» (30/08): οι συντεταγμένες του ΙΔΙΟΥ template.json
             // που ήδη εμπιστεύεται η εκτύπωση (class-ecrm-formfill.php), ώστε η

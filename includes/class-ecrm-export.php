@@ -89,7 +89,7 @@ class ECRM_Export {
 		];
 
 		$months  = [ 1 => 'ΙΑΝΟΥΑΡΙΟΣ', 'ΦΕΒΡΟΥΑΡΙΟΣ', 'ΜΑΡΤΙΟΣ', 'ΑΠΡΙΛΙΟΣ', 'ΜΑΪΟΣ', 'ΙΟΥΝΙΟΣ', 'ΙΟΥΛΙΟΣ', 'ΑΥΓΟΥΣΤΟΣ', 'ΣΕΠΤΕΜΒΡΙΟΣ', 'ΟΚΤΩΒΡΙΟΣ', 'ΝΟΕΜΒΡΙΟΣ', 'ΔΕΚΕΜΒΡΙΟΣ' ];
-		$energy  = [ 'power' => 'EL', 'gas' => 'ΦΑ', 'mobile' => 'ΚΙΝ' ];
+		$energy  = [ 'power' => 'EL', 'gas' => 'ΦΑ', 'mobile' => 'ΚΙΝ', 'internet' => 'NET' ];
 		$cats    = [ 'home' => 'ΟΙΚΙΑΚΟΣ', 'business' => 'ΕΠΑΓΓΕΛΜΑΤΙΚΟΣ' ];
 		$partner = class_exists( 'ECRM_Admin' ) ? (string) ECRM_Admin::get( 'company_name' ) : '';
 		$names   = []; // partner_user_id -> display name cache

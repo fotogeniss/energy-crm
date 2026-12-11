@@ -21,6 +21,7 @@ use EnergyCRM\Access\ProviderVisibility;
 use EnergyCRM\Access\ScopeResolver;
 use EnergyCRM\Access\UserScope;
 use EnergyCRM\Domain\Forms\DeiCatalogue;
+use EnergyCRM\Domain\Forms\DeiFiber;
 use EnergyCRM\Domain\Forms\MobilePlans;
 use EnergyCRM\Persistence\ContractQueries;
 use EnergyCRM\Persistence\ContractRepository;
@@ -111,6 +112,8 @@ final class CatalogueController implements Controller
             // (380) Προϋποθέσεις παρόχου ανά πρόγραμμα (κωδικός => κείμενο),
             // κάτω από το πρόγραμμα στη «Νέα αίτηση». Σταθερό κείμενο, όχι βάση.
             'program_notes'    => DeiCatalogue::notes(),
+            // (481) ΔΕΗ Fiber: κάρτες προγραμμάτων και τελική τιμή στη φόρμα.
+            'fiber_pricing'    => DeiFiber::pricingTable(),
             // Τι βάζει συνήθως ΑΥΤΟΣ ο πωλητής -- ταξιδεύει εδώ και όχι σε δική
             // του διαδρομή επειδή η φόρμα ζητά ούτως ή άλλως τον κατάλογο στο
             // άνοιγμα: δεύτερη κλήση θα ήταν δεύτερη αναμονή σε κινητό, για ένα

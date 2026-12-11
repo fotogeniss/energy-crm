@@ -49,7 +49,12 @@ final class CustomerHistory
         'cross_sell_gas' => 'Πρόταση αερίου', 'cross_sell_power' => 'Πρόταση ρεύματος',
     ];
 
-    private const ENERGY_LABELS = ['power' => 'Ρεύμα', 'gas' => 'Αέριο', 'mobile' => 'Κινητή'];
+    private const ENERGY_LABELS = [
+        'power'    => 'Ρεύμα',
+        'gas'      => 'Αέριο',
+        'mobile'   => 'Κινητή',
+        'internet' => 'Internet',
+    ];
 
     /** Μέσα στο ίδιο δευτερόλεπτο: η αρχή πάει κάτω, ό,τι ακολούθησε πάνω. */
     private const WEIGHT_LEAD    = 0;

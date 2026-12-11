@@ -18,7 +18,7 @@ class ECRM_Providers {
 	 */
 	private static function defaults(): array {
 		return [
-			[ 'slug' => 'dei',       'name' => 'ΔΕΗ',          'energy_types' => 'power,gas',        'logo_url' => 'https://www.dei.gr/media/ik1eyjgg/deh-darkmode-80px.svg', 'brand_color' => '#2c56c4' ],
+			[ 'slug' => 'dei',       'name' => 'ΔΕΗ',          'energy_types' => 'power,gas,internet', 'logo_url' => 'https://www.dei.gr/media/ik1eyjgg/deh-darkmode-80px.svg', 'brand_color' => '#2c56c4' ],
 			[ 'slug' => 'protergia', 'name' => 'PROTERGIA',    'energy_types' => 'power,gas',        'logo_url' => 'https://www.protergia.gr/assets/images/icons/protergia_logo.png', 'brand_color' => '#e67e00' ],
 			[ 'slug' => 'heron',     'name' => 'ΗΡΩΝ',         'energy_types' => 'power,gas',        'logo_url' => 'https://heron.gr/media/myeprd3l/heron-logo-header-bg.svg', 'brand_color' => '#22306b' ],
 			[ 'slug' => 'nrg',       'name' => 'NRG',          'energy_types' => 'power,gas',        'logo_url' => 'https://www.nrg.gr/themes/custom/nrg/media/logo2021-vertical.svg', 'brand_color' => '#1786e8' ],
@@ -169,6 +169,12 @@ class ECRM_Providers {
 					}
 				} elseif ( str_contains( $row['energy_types'], 'power' ) ) {
 					$starters[] = [ 'Σταθερό Οικιακό', '', 'power' ];
+				}
+				if ( $row['slug'] === \EnergyCRM\Domain\Forms\DeiCatalogue::SLUG ) {
+					// (481) ΔΕΗ Fiber: τα έξι προγράμματα internet. Τιμές στο DeiFiber.
+					foreach ( \EnergyCRM\Domain\Forms\DeiFiber::all() as $code => $plan ) {
+						$starters[] = [ $plan['label'], $code, \EnergyCRM\Domain\Forms\DeiFiber::ENERGY, 'fixed' ];
+					}
 				}
 				if ( str_contains( $row['energy_types'], 'mobile' ) ) {
 					// Τα τέσσερα πραγματικά πλάνα, με το code που διαβάζει το
