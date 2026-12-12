@@ -2665,7 +2665,7 @@
 .ecrm-app[data-ui="signature"] .sig-tlboard__key .is-today::before { background: var(--sig-green); }
 .ecrm-app[data-ui="signature"] .sig-tlboard__key .is-month::before { background: var(--sig-ink-3); opacity: .45; }
 .ecrm-app[data-ui="signature"] .sig-tlrow {
-	display: grid; grid-template-columns: 40px minmax(0, 1.3fr) minmax(0, 2fr) 96px 110px; align-items: center; gap: 14px;
+	display: grid; grid-template-columns: 40px minmax(0, 1.3fr) minmax(0, 2fr) 150px 110px; align-items: center; gap: 14px;
 	padding: 12px 18px; border-top: 1px solid var(--sig-hair-2);
 }
 .ecrm-app[data-ui="signature"] .sig-tlboard__key + .sig-tlrow { border-top: 0; }
@@ -2679,7 +2679,8 @@
 .ecrm-app[data-ui="signature"] .sig-tlrow__bars .is-month i { background: var(--sig-ink-3); opacity: .45; }
 .ecrm-app[data-ui="signature"] .sig-tlrow__n { text-align: right; }
 .ecrm-app[data-ui="signature"] .sig-tlrow__n b { display: block; font-size: var(--fs-22); font-weight: 800; letter-spacing: -.03em; color: var(--sig-ink); }
-.ecrm-app[data-ui="signature"] .sig-tlrow__n span { font-size: var(--fs-11-5); color: var(--sig-ink-3); }
+/* (486) «Χ τον μήνα · Χ σήμερα» σε μία γραμμή, στοιχισμένο δεξιά κάτω από τον αριθμό. */
+.ecrm-app[data-ui="signature"] .sig-tlrow__n span { display: block; white-space: nowrap; font-size: var(--fs-11-5); color: var(--sig-ink-3); }
 .ecrm-app[data-ui="signature"] .sig-tlrow__last { text-align: right; font-size: var(--fs-12-5); color: var(--sig-ink-3); }
 .ecrm-app[data-ui="signature"] .sig-tlrow.is-on .sig-tlrow__last { color: var(--sig-green-ink); font-weight: 700; }
 
