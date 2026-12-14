@@ -51,6 +51,9 @@ final class Roles
 {
     public const PARTNER    = 'ecrm_partner';
     public const SELLER     = 'ecrm_seller';
+
+    /** (491) Το όνομα του πωλητή μέσα στο «Κάτω δίκτυο» ενός συνεργάτη. */
+    public const SUBPARTNER_LABEL = 'Υποσυνεργάτης';
     public const BACKOFFICE = 'ecrm_backoffice';
 
     /** (467) Supervisor: ίδια δικαιώματα με το Back office (απόφαση ιδιοκτήτη 02/12). */
@@ -260,5 +263,21 @@ final class Roles
         }
 
         self::sync();
+    }
+
+    /**
+     * (491) Ο ρόλος όπως φαίνεται στο «Κάτω δίκτυο» ενός μέλους.
+     *
+     * Ιδιοκτήτης 14/12/2026: «όποιος είναι κάτω από συνεργάτη γίνεται
+     * υποσυνεργάτης». Μόνο εκεί· ο ρόλος παντού αλλού λέγεται ακόμα «Πωλητής»
+     * (ρητή απόφαση: «μόνο στο Κάτω δίκτυο»). Δεν αλλάζει δικαιώματα ή δεδομένα.
+     */
+    public static function labelInDownline(string $role): string
+    {
+        if ($role === self::SELLER) {
+            return self::SUBPARTNER_LABEL;
+        }
+
+        return self::matrix()[$role]['label'] ?? '';
     }
 }

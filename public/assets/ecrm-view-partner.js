@@ -636,15 +636,15 @@ function belowToolsHTML(sellers) {
 			'<button type="button" class="sig-mrow__add" data-below-addid="' + s.id + '">Προσθήκη</button></div>';
 	}).join('');
 	return '<div class="sig-tiles">' +
-			'<button type="button" class="sig-tile" data-below-toggle="add" aria-expanded="false"><span class="sig-srow__ic">' + I_MOVE + '</span><b>Υπάρχων πωλητής</b><small>Μεταφορά από άλλη ομάδα</small></button>' +
-			'<button type="button" class="sig-tile" data-below-toggle="new" aria-expanded="false"><span class="sig-srow__ic is-blue">' + I_PLUS + '</span><b>Νέος πωλητής</b><small>Λογαριασμός με πρόσκληση</small></button>' +
+			'<button type="button" class="sig-tile" data-below-toggle="add" aria-expanded="false"><span class="sig-srow__ic">' + I_MOVE + '</span><b>Υπάρχων υποσυνεργάτης</b><small>Μεταφορά από άλλη ομάδα</small></button>' +
+			'<button type="button" class="sig-tile" data-below-toggle="new" aria-expanded="false"><span class="sig-srow__ic is-blue">' + I_PLUS + '</span><b>Νέος υποσυνεργάτης</b><small>Λογαριασμός με πρόσκληση</small></button>' +
 		'</div>' +
 		'<div class="sig-edit" data-below-pane="add" hidden>' +
 			(sellers.length
-				? '<label class="sig-edit__search">' + I_SEARCH + '<input class="sig-edit__in" data-below-q placeholder="Αναζήτηση πωλητή" aria-label="Αναζήτηση πωλητή"></label>' +
+				? '<label class="sig-edit__search">' + I_SEARCH + '<input class="sig-edit__in" data-below-q placeholder="Αναζήτηση" aria-label="Αναζήτηση υποσυνεργάτη"></label>' +
 					'<div class="sig-mlist">' + rows + '</div>' +
 					'<p class="sig-edit__note">' + I_INFO + 'Οι αιτήσεις και οι προμήθειές του μένουν δικές του.</p>'
-				: '<p class="sig-edit__note">' + I_INFO + 'Δεν υπάρχει άλλος πωλητής.</p>') +
+				: '<p class="sig-edit__note">' + I_INFO + 'Δεν υπάρχει άλλος υποσυνεργάτης.</p>') +
 		'</div>' +
 		'<div class="sig-edit" data-below-pane="new" hidden>' +
 			'<label class="sig-edit__l" for="sig-bn-name">Ονοματεπώνυμο</label><input id="sig-bn-name" class="sig-edit__in" data-below-f="name">' +
@@ -653,7 +653,7 @@ function belowToolsHTML(sellers) {
 			'<p class="sig-edit__note">' + I_INFO + 'Θα βλέπει όσους παρόχους έχει ο συνεργάτης. Θα του σταλεί email για να ορίσει κωδικό.</p>' +
 			'<div class="ecrm-ai-status" data-below-msg></div>' +
 			'<div class="sig-edit__acts"><button type="button" class="sig-edit__no" data-below-toggle="new">Άκυρο</button>' +
-			'<button type="button" class="sig-edit__ok" data-below-new>Δημιουργία πωλητή</button></div>' +
+			'<button type="button" class="sig-edit__ok" data-below-new>Δημιουργία υποσυνεργάτη</button></div>' +
 		'</div>';
 }
 
@@ -817,7 +817,7 @@ function sigPartnerHTML(d, prov) {
 				'<span><b>' + esc(x.name) + '</b><small>' + esc(String(x.contracts)) + (x.contracts === 1 ? ' σύμβαση' : ' συμβάσεις') + '</small></span>' +
 				(x.role_label ? '<em class="sig-mrow__role">' + esc(x.role_label) + '</em>' : '') + '</div>';
 		}).join('') + '</div>'
-		: '<div class="sig-dempty"><span class="sig-dempty__orb">' + I_TEAM + '</span><b>Κανένας πωλητής από κάτω του</b>' +
+		: '<div class="sig-dempty"><span class="sig-dempty__orb">' + I_TEAM + '</span><b>Κανένας υποσυνεργάτης από κάτω του</b>' +
 			(m.can_add_below ? '<small>Πρόσθεσε έναν υπάρχοντα ή φτιάξε νέο.</small>' : '') + '</div>';
 
 	var sub = [m.company, m.role_label, m.joined ? 'μέλος από ' + fmtDate(m.joined) : ''].filter(Boolean).join(' · ');
