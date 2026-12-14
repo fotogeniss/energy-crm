@@ -20,6 +20,7 @@ namespace EnergyCRM\Http;
 use ECRM_Docs;
 use EnergyCRM\Access\NotAuthenticated;
 use EnergyCRM\Access\ScopeResolver;
+use EnergyCRM\Domain\Document\DeiFiberDocs;
 use EnergyCRM\Domain\Document\ProtergiaDocs;
 use EnergyCRM\Domain\Forms\DeiCatalogue;
 use EnergyCRM\Persistence\ContractRepository;
@@ -116,6 +117,12 @@ final class RequiredDocsController implements Controller
             'required' => array_map(
                 static fn (string $kind): array => ['kind' => $kind, 'label' => ECRM_Docs::label($kind)],
                 array_values($required)
+            ),
+            // (489) ΔΕΗ Fiber επαγγελματικό: υπενθύμιση, όχι απαίτηση.
+            'remind'   => DeiFiberDocs::lines(
+                $energy,
+                (string) $request['category'],
+                (string) $request['customer_type']
             ),
             'present'  => array_values($present),
         ], 200);

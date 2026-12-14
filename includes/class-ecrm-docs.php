@@ -213,7 +213,38 @@ class ECRM_Docs {
 			$items[] = [ 'kind' => $slug, 'label' => self::label( $slug ), 'ok' => $ok ];
 			if ( ! $ok ) { $missing[] = $slug; }
 		}
-		return [ 'items' => $items, 'missing' => $missing, 'complete' => empty( $missing ) ];
+		$out = [ 'items' => $items, 'missing' => $missing, 'complete' => empty( $missing ) ];
+
+		// (489) ΔΕΗ Fiber επαγγελματικό: καταστατικό/ΓΕΜΗ και έναρξη, ως
+		// υπενθύμιση (δεν μετρούν στο «λείπουν»). Η πλήρης ανάγνωση της αίτησης
+		// μόνο για internet.
+		$fiber = self::fiber_reminders( $contract_id, (string) $energy_type, $present );
+		if ( $fiber ) {
+			$out['reminders'] = $fiber;
+		}
+		return $out;
+	}
+
+	/**
+	 * (489) Υπενθυμίσεις ΔΕΗ Fiber για αυτή την αίτηση (κενό αν δεν ισχύουν).
+	 *
+	 * @param list<string> $present
+	 * @return list<string>
+	 */
+	private static function fiber_reminders( int $contract_id, string $energy_type, array $present ): array {
+		if ( $contract_id <= 0 || \EnergyCRM\Domain\Forms\DeiFiber::ENERGY !== $energy_type ) {
+			return [];
+		}
+		$full = \EnergyCRM\Services::contractDetails()->forDocument( $contract_id );
+		if ( null === $full ) {
+			return [];
+		}
+		return \EnergyCRM\Domain\Document\DeiFiberDocs::reminders(
+			$energy_type,
+			(string) ( $full['category'] ?? '' ),
+			(string) ( $full['customer_type'] ?? '' ),
+			$present
+		);
 	}
 
 	/**
