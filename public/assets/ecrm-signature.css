@@ -218,7 +218,7 @@
 
 /* ── Κάτω μπάρα κινητού: αιωρούμενο γυάλινο χάπι ── */
 @media (max-width: 767px) {
-	.ecrm-app[data-ui="signature"] .ecrm-content { padding: 16px 14px 110px; }
+	.ecrm-app[data-ui="signature"] .ecrm-content { padding: 16px 14px 96px; }
 	.ecrm-app[data-ui="signature"] .ecrm-topbar { padding: 10px 14px; }
 	.ecrm-app[data-ui="signature"] .ecrm-botnav {
 		left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
@@ -236,38 +236,39 @@
 	 * σβήνει πριν φτάσει στη μπάρα. Πέντε στήλες με σταθερή μεσαία, ώστε το
 	 * «+» να μένει πάντα στο κέντρο ό,τι κι αν είναι ενεργό. */
 	.ecrm-app[data-ui="signature"] .ecrm-botnav {
-		display: grid; grid-template-columns: 1fr 1fr 76px 1fr 1fr; align-items: center;
-		left: 14px; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom));
-		height: 58px; padding: 0 6px; border-radius: 29px;
+		display: grid; grid-template-columns: 1fr 1fr 64px 1fr 1fr; align-items: center;
+		left: 14px; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom));
+		height: 50px; padding: 0 5px; border-radius: 25px;
 	}
 	/* Το σβήσιμο ζει στο ::after της εφαρμογής, όχι στη μπάρα: το backdrop-filter
 	 * της μπάρας θα το έκλεινε μέσα της. Κάτω από τη μπάρα (45), πάνω από το περιεχόμενο. */
 	.ecrm-app[data-ui="signature"]::after {
 		content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: 44; pointer-events: none;
-		height: calc(110px + env(safe-area-inset-bottom));
-		background: linear-gradient(180deg, transparent, var(--sig-canvas) 70%);
+		height: calc(90px + env(safe-area-inset-bottom));
+		background: linear-gradient(180deg, transparent, var(--sig-canvas) 38%);
 	}
 	.ecrm-app[data-ui="signature"] .ecrm-botnav__item {
-		min-height: 48px; height: 48px; margin: 0 3px; padding: 0; gap: 1px; border-radius: 20px;
-		color: var(--sig-ink-2); font-size: var(--fs-10-5); font-weight: 700;
+		min-height: 40px; height: 40px; margin: 0 3px; padding: 0; gap: 0; border-radius: 18px;
+		color: var(--sig-ink-2); font-size: var(--fs-10); font-weight: 700;
 	}
-	.ecrm-app[data-ui="signature"] .ecrm-botnav__item .ecrm-nav__icon { position: relative; }
+	.ecrm-app[data-ui="signature"] .ecrm-botnav__item .ecrm-nav__icon { position: relative; width: 20px; height: 20px; flex-basis: 20px; }
+	.ecrm-app[data-ui="signature"] .ecrm-botnav__item .ecrm-nav__icon svg { width: 19px; height: 19px; }
 	.ecrm-app[data-ui="signature"] .ecrm-botnav__txt { display: none; }
 	.ecrm-app[data-ui="signature"] .ecrm-botnav__item.is-active .ecrm-botnav__txt { display: block; }
-	.ecrm-app[data-ui="signature"] .ecrm-botnav__item.is-active .ecrm-nav__icon svg { width: 19px; height: 19px; }
+	.ecrm-app[data-ui="signature"] .ecrm-botnav__item.is-active .ecrm-nav__icon svg { width: 17px; height: 17px; }
 	.ecrm-app[data-ui="signature"] .ecrm-botnav__badge {
-		position: absolute; top: -6px; left: 13px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box;
+		position: absolute; top: -6px; left: 11px; min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box;
 		border-radius: 8px; display: grid; place-items: center;
 		background: var(--sig-rose); color: var(--sig-on-btn); font-size: var(--fs-10); font-weight: 700; line-height: 1;
 	}
 	.ecrm-app[data-ui="signature"] .ecrm-botnav__item[data-go="new-contract"] {
-		justify-self: center; width: 62px; height: 62px; min-height: 62px; margin: -30px 0 0; border-radius: 50%;
-		border: 4px solid var(--sig-canvas); color: var(--sig-on-btn);
+		justify-self: center; width: 50px; height: 50px; min-height: 50px; margin: -22px 0 0; border-radius: 50%;
+		border: 3px solid var(--sig-canvas); color: var(--sig-on-btn);
 		background: linear-gradient(180deg, var(--sig-btn-top), var(--sig-btn-bottom));
-		box-shadow: 0 10px 22px -8px var(--sig-btn-bottom);
+		box-shadow: 0 8px 16px -8px var(--sig-btn-bottom);
 	}
 	.ecrm-app[data-ui="signature"] .ecrm-botnav__item[data-go="new-contract"] .ecrm-botnav__txt { display: none; }
-	.ecrm-app[data-ui="signature"] .ecrm-botnav__item[data-go="new-contract"] .ecrm-nav__icon svg { width: 28px; height: 28px; stroke-width: 2.6; }
+	.ecrm-app[data-ui="signature"] .ecrm-botnav__item[data-go="new-contract"] .ecrm-nav__icon svg { width: 22px; height: 22px; stroke-width: 2.4; }
 
 	.ecrm-app[data-ui="signature"][data-view="new-contract"]::after { content: none; }
 	/* (488) Μέσα στη «Νέα αίτηση» η μπάρα φεύγει· στη θέση της η λωρίδα
@@ -285,31 +286,32 @@
 	.ecrm-app[data-ui="signature"][data-view="new-contract"] .ecrm-foot__actions [data-save-changes] { display: none; }
 	.ecrm-app[data-ui="signature"][data-view="new-contract"] .sig-wbar {
 		display: flex; align-items: center; gap: 8px; position: fixed; z-index: 45;
-		left: 14px; right: 14px; bottom: calc(16px + env(safe-area-inset-bottom));
+		left: 14px; right: 14px; bottom: calc(12px + env(safe-area-inset-bottom));
 	}
 	.ecrm-app[data-ui="signature"][data-view="new-contract"] .sig-wbar::before {
 		content: ""; position: fixed; left: 0; right: 0; bottom: 0; z-index: -1; pointer-events: none;
-		height: calc(110px + env(safe-area-inset-bottom));
-		background: linear-gradient(180deg, transparent, var(--sig-canvas) 70%);
+		height: calc(90px + env(safe-area-inset-bottom));
+		background: linear-gradient(180deg, transparent, var(--sig-canvas) 38%);
 	}
 	.ecrm-app[data-ui="signature"] .sig-wbar__back,
 	.ecrm-app[data-ui="signature"] .sig-wbar__next {
-		height: 52px; border-radius: 26px; border: 0; cursor: pointer; font: inherit;
+		height: 42px; border-radius: 21px; border: 0; cursor: pointer; font: inherit;
 		display: flex; align-items: center; justify-content: center; gap: 6px;
 	}
 	.ecrm-app[data-ui="signature"] .sig-wbar__back {
-		flex: 0 0 52px; background: var(--sig-glass-strong); border: 1px solid var(--sig-hair); color: var(--sig-ink); box-shadow: var(--sig-float);
+		flex: 0 0 42px; background: var(--sig-glass-strong); border: 1px solid var(--sig-hair); color: var(--sig-ink); box-shadow: var(--sig-float);
 	}
-	.ecrm-app[data-ui="signature"] .sig-wbar__back:disabled { opacity: .4; cursor: default; }
+	/* (490) Όχι opacity: με διαφάνεια φαινόταν το κείμενο από πίσω (live 14/12). */
+	.ecrm-app[data-ui="signature"] .sig-wbar__back:disabled { color: var(--sig-ink-3); cursor: default; }
 	.ecrm-app[data-ui="signature"] .sig-wbar__step { flex: 0 0 auto; padding: 0 4px; font-size: var(--fs-12); font-weight: 600; color: var(--sig-ink-2); white-space: nowrap; }
 	.ecrm-app[data-ui="signature"] .sig-wbar__next {
-		flex: 1 1 auto; min-width: 0; padding: 0 16px; font-size: var(--fs-15); font-weight: 700; color: var(--sig-on-btn);
+		flex: 1 1 auto; min-width: 0; padding: 0 14px; font-size: var(--fs-14); font-weight: 700; color: var(--sig-on-btn);
 		background: linear-gradient(180deg, var(--sig-btn-top), var(--sig-btn-bottom));
-		box-shadow: 0 10px 22px -8px var(--sig-btn-bottom);
+		box-shadow: 0 8px 16px -8px var(--sig-btn-bottom);
 	}
 	.ecrm-app[data-ui="signature"] .sig-wbar__next[hidden] { display: none; }
 	.ecrm-app[data-ui="signature"] .sig-wbar__next span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-	.ecrm-app[data-ui="signature"] .sig-wbar .ecrm-i { width: 20px; height: 20px; flex: 0 0 20px; }
+	.ecrm-app[data-ui="signature"] .sig-wbar .ecrm-i { width: 17px; height: 17px; flex: 0 0 17px; }
 }
 /* (488) Η λωρίδα βημάτων υπάρχει μόνο στο κινητό. */
 .ecrm-app[data-ui="signature"] .sig-wbar { display: none; }
