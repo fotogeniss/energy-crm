@@ -474,6 +474,12 @@ class ECRM_App {
 						<?php if ( 'signature' === $ui ) : ?>
 						<?php // (353g) Λειτουργία εστίασης: χωρίς μενού, ✕ για έξοδο. docs/UI-REDESIGN-NEW-SKELETON.html ?>
 						<div class="sig-focus"><button type="button" class="sig-focus__x" data-go="dashboard" aria-label="Έξοδος από την αίτηση">✕</button></div>
+						<?php // (488) Κινητό: αντί για την κάτω μπάρα, «‹ · Βήμα Ν από 4 · Επόμενο ›». Γεμίζει το ecrm-form.js paintFoot(). ?>
+						<div class="sig-wbar" data-sig-wbar>
+							<button type="button" class="sig-wbar__back" data-sig-wbar-back aria-label="Πίσω"><svg class="ecrm-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+							<span class="sig-wbar__step" data-sig-wbar-step></span>
+							<button type="button" class="sig-wbar__next" data-sig-wbar-next><span data-sig-wbar-label>Επόμενο</span> <svg class="ecrm-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+						</div>
 						<?php endif; ?>
 						<?php echo ECRM_Shortcodes::form_inner_html(); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 					</section>
@@ -563,16 +569,21 @@ class ECRM_App {
 			 */
 			$botnav = [
 				[ 'view' => 'dashboard',    'label' => 'Αρχική',   'icon' => 'dashboard' ],
-				[ 'view' => 'contracts',    'label' => 'Συμβάσεις', 'icon' => 'contracts' ],
+				[ 'view' => 'contracts',    'label' => 'Συμβάσεις', 'icon' => 'contracts', 'badge' => $pending_ct ],
 				[ 'view' => 'new-contract', 'label' => 'Νέα αίτηση', 'icon' => 'new' ],
-				[ 'view' => 'tasks',        'label' => 'Εργασίες',  'icon' => 'tasks' ],
+				[ 'view' => 'tasks',        'label' => 'Εργασίες',  'icon' => 'tasks', 'badge' => $tasks_ct ],
 				[ 'view' => 'customers',    'label' => 'Πελάτες',   'icon' => 'customers' ],
 			];
 			?>
 			<nav class="ecrm-botnav" aria-label="Κύρια πλοήγηση">
 				<?php foreach ( $botnav as $item ) : ?>
 					<button type="button" class="ecrm-nav__item ecrm-botnav__item<?php echo $item['view'] === 'dashboard' ? ' is-active' : ''; ?>" data-go="<?php echo esc_attr( $item['view'] ); ?>">
-						<span class="ecrm-nav__icon"><?php echo self::icon( $item['icon'] ); // phpcs:ignore ?></span>
+						<?php
+						// (488) Στη νέα εμφάνιση το εικονίδιο δείχνει πόσα περιμένουν
+						// (εκκρεμότητες, εργασίες) — οι ίδιοι μετρητές με το πλαϊνό.
+						$badge = 'signature' === $ui ? (int) ( $item['badge'] ?? 0 ) : 0;
+						?>
+						<span class="ecrm-nav__icon"><?php echo self::icon( $item['icon'] ); // phpcs:ignore ?><?php if ( $badge > 0 ) : ?><span class="ecrm-nav__badge ecrm-botnav__badge"><?php echo (int) $badge; ?></span><?php endif; ?></span>
 						<span class="ecrm-botnav__txt"><?php echo esc_html( $item['label'] ); ?></span>
 					</button>
 				<?php endforeach; ?>

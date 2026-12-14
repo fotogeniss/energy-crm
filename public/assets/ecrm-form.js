@@ -3431,6 +3431,42 @@ import { openDialog } from '@energy-crm/dialog';
 			if (saveBtn) saveBtn.hidden = !(!stageable && last);
 			if (prevBtn) prevBtn.hidden = state.wstep === 1;
 			if (nextBtn) nextBtn.hidden = last;
+			paintWbar();
+		}
+
+		/* (488) Κάτω λωρίδα κινητού στη νέα εμφάνιση: «‹ · Βήμα Ν από 4 ·
+		 * Επόμενο ›». Δεν έχει δικούς της κανόνες: δείχνει και πατάει τα ΙΔΙΑ
+		 * κουμπιά του υποσέλιδου, άρα ό,τι ελέγχει το υποσέλιδο ισχύει κι εδώ.
+		 * Στο τελευταίο βήμα γίνεται το κουμπί που φαίνεται (Οριστικοποίηση
+		 * ή Αποθήκευση Αλλαγών). */
+		function wbarTarget() {
+			var ids = ['[data-wnext]', '[data-finalize]', '[data-save-changes]'];
+			for (var i = 0; i < ids.length; i++) {
+				var b = q(ids[i]);
+				if (b && !b.hidden) return b;
+			}
+			return null;
+		}
+		function paintWbar() {
+			var view = root.closest ? root.closest('[data-view="new-contract"]') : null;
+			var bar = view ? view.querySelector('[data-sig-wbar]') : null;
+			if (!bar) return;
+			var step = bar.querySelector('[data-sig-wbar-step]');
+			if (step) step.textContent = '\u0392\u03ae\u03bc\u03b1 ' + state.wstep + ' \u03b1\u03c0\u03cc ' + WSTEPS;
+			var back = bar.querySelector('[data-sig-wbar-back]');
+			if (back) back.disabled = state.wstep === 1;
+			var next = bar.querySelector('[data-sig-wbar-next]');
+			var target = wbarTarget();
+			if (next) {
+				next.hidden = !target;
+				var label = next.querySelector('[data-sig-wbar-label]');
+				if (label && target) label.textContent = target.hasAttribute('data-wnext') ? '\u0395\u03c0\u03cc\u03bc\u03b5\u03bd\u03bf' : target.textContent.trim();
+			}
+			if (!bar.hasAttribute('data-bound')) {
+				bar.setAttribute('data-bound', '1');
+				if (back) back.addEventListener('click', function () { goStep(state.wstep - 1, false); });
+				if (next) next.addEventListener('click', function () { var t = wbarTarget(); if (t) t.click(); });
+			}
 		}
 
 		function setStage(status) {
@@ -3843,12 +3879,19 @@ import { openDialog } from '@energy-crm/dialog';
 					// Σε κινητή, «λογαριασμός παρόχου» είναι ο λογαριασμός τηλεφωνίας (ECRM_Docs::checklist).
 					if (state.energy_type === 'mobile' && have.indexOf('telecom_bill') > -1) have.push('provider_bill');
 					// (432) Γραμμή «ένα από»: αρκεί ένα είδος, ή το πεδίο της (ενδείξεις).
-					return (d.required || []).map(function (r) {
+					var rows = (d.required || []).map(function (r) {
 						var kinds = r.kinds || [r.kind];
 						var ok = kinds.some(function (k) { return have.indexOf(k) > -1; }) || !!(r.field && fieldVal(r.field).trim())
 							|| (r.unless || []).some(function (k) { return have.indexOf(k) > -1; });
 						return { label: r.label, ok: ok };
 					});
+					// (489) ΔΕΗ Fiber επαγγελματικό: υπενθύμιση. Φαίνεται με «!» και
+					// φεύγει μόλις ανέβει έγγραφο του είδους της.
+					(d.remind || []).forEach(function (r) {
+						var ok = (r.kinds || []).some(function (k) { return have.indexOf(k) > -1; });
+						rows.push({ label: r.label, ok: ok, remind: true });
+					});
+					return rows;
 				})
 				// Χωρίς σύνδεση η λίστα δεν ξέρει τι απαιτείται: δεν λέει τίποτα.
 				.catch(function () { return []; });
@@ -3886,7 +3929,8 @@ import { openDialog } from '@energy-crm/dialog';
 				var body = '';
 				if (missingDocs.length) {
 					body += '<div class="ecrm-pf__grp"><b>Δικαιολογητικά</b><ul>' + docs.map(function (d) {
-						return d.ok ? row('✓', 'is-ok', d.label) : row('✕', 'is-bad', d.label, drop, 'Πρόσθεσε');
+						if (d.ok) return row('✓', 'is-ok', d.label);
+						return d.remind ? row('!', 'is-warn', d.label, drop, 'Πρόσθεσε') : row('✕', 'is-bad', d.label, drop, 'Πρόσθεσε');
 					}).join('') + '</ul></div>';
 				}
 				if (fields.length) {
