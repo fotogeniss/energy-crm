@@ -64,6 +64,12 @@ class ECRM_FormFill {
 
 		$has = static function ( $needle ) use ( $p ) { return strpos( $p, $needle ) !== false; };
 
+		// (499) ΗΡΩΝ: κάθε πρόγραμμα ρεύματος και αερίου έχει το δικό του έντυπο, με τους
+		// Γενικούς Όρους της οικογένειας (BASIC / BLUE) ως `tail`. Πρόγραμμα
+		// εκτός καταλόγου δεν τυπώνει τίποτα -- ποτέ λάθος τιμολόγιο.
+		if ( ( $has( 'heron' ) || $has( 'ηρων' ) ) && in_array( $e, [ 'power', 'gas' ], true ) ) {
+			return \EnergyCRM\Domain\Forms\HeronPlans::templateKey( $program );
+		}
 		if ( $has( 'volton' ) && $e === 'power' )                         { return 'volton_he'; }
 		if ( $has( 'volton' ) && $e === 'gas' )                           { return 'volton_fa'; }
 		// (283) Τα τρία επαγγελματικά τιμολόγια: το πρόγραμμα αποφασίζει το
@@ -486,6 +492,9 @@ class ECRM_FormFill {
 			// e-mail» / «Έντυπος» -- 'both' τσεκάρει και τα δύο.
 			'apostoli_logariasmou_email'  => ( in_array( $xg( 'bill_delivery' ), [ 'email', 'both' ], true ) ? 'X' : '' ),
 			'apostoli_logariasmou_entypo' => ( in_array( $xg( 'bill_delivery' ), [ 'post', 'both' ], true ) ? 'X' : '' ),
+			// (499) ΗΡΩΝ: δύο ξεχωριστά κουτάκια -- «μόνο έντυπα» και «και τα δύο».
+			'heron_logariasmos_mono_entypo' => ( $xg( 'bill_delivery' ) === 'post' ? 'X' : '' ),
+			'heron_logariasmos_kai_entypo'  => ( $xg( 'bill_delivery' ) === 'both' ? 'X' : '' ),
 
 			// Communication contact (Υπεύθυνος Επικοινωνίας).
 			'onomateponymo_epikoinonias' => $contact_name,

@@ -167,6 +167,14 @@ class ECRM_Providers {
 							$plan['fixedCharge'], $plan['priceKwh'], $plan['category'],
 						];
 					}
+				} elseif ( $row['slug'] === \EnergyCRM\Domain\Forms\HeronPlans::SLUG ) {
+					// (499) Τα 26 προγράμματα του ΗΡΩΝ (ρεύμα και αέριο), καθένα με το έντυπό του.
+					foreach ( \EnergyCRM\Domain\Forms\HeronPlans::all() as $code => $plan ) {
+						$starters[] = [
+							$plan['label'], $code, $plan['energyType'], $plan['priceType'],
+							$plan['fixedCharge'], $plan['priceKwh'], $plan['category'],
+						];
+					}
 				} elseif ( str_contains( $row['energy_types'], 'power' ) ) {
 					$starters[] = [ 'Σταθερό Οικιακό', '', 'power' ];
 				}

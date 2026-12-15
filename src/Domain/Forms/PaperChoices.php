@@ -49,6 +49,8 @@ final class PaperChoices
         'energopoiisi_epanasyndesi'        => ['chip' => 'activation_type', 'value' => 'reconnection'],
         'energopoiisi_ananeosi'            => ['chip' => 'activation_type', 'value' => 'renewal'],
         'energopoiisi_foritotita'          => ['chip' => 'activation_type', 'value' => 'portability'],
+        // (499) ΗΡΩΝ αέριο: «ΔΙΑΔΟΧΗ/ΜΕΤΑΒΙΒΑΣΗ».
+        'energopoiisi_diadoxi'             => ['chip' => 'activation_type', 'value' => 'succession'],
         'energopoiisi_apaiteitai'          => [
             'chip'   => 'activation_type',
             'values' => ['new_connection', 'reconnection'],
@@ -62,6 +64,9 @@ final class PaperChoices
         'apostoli_logariasmou_email'   => ['input' => 'bill_delivery', 'flag' => 'email'],
         'apostoli_logariasmou_entypo'  => ['input' => 'bill_delivery', 'flag' => 'post'],
         'fa_logariasmos_email'         => ['input' => 'bill_delivery', 'value' => 'email'],
+        // (499) ΗΡΩΝ: «μόνο έντυπα» και «και τα δύο» είναι χωριστά κουτιά.
+        'heron_logariasmos_mono_entypo' => ['input' => 'bill_delivery', 'value' => 'post'],
+        'heron_logariasmos_kai_entypo'  => ['input' => 'bill_delivery', 'value' => 'both'],
         'idia_diefthynsi_apostolis'        => ['addr' => 'billing', 'same' => true],
         'diaforetiki_diefthynsi_apostolis' => ['addr' => 'billing', 'same' => false],
 

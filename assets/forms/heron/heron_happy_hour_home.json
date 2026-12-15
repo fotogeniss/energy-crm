@@ -1,0 +1,413 @@
+{
+ "page_w": 210.0,
+ "page_h": 297.0,
+ "tail": "heron_go_happy_hour",
+ "fields": {
+  "kodikos_synergati": [
+   {
+    "page": 1,
+    "x": 165.9,
+    "y": 11.5,
+    "maxw": 33.0,
+    "size": 8.5
+   }
+  ],
+  "onomateponymo_politi": [
+   {
+    "page": 1,
+    "x": 165.9,
+    "y": 17.1,
+    "maxw": 33.0,
+    "size": 8.5
+   }
+  ],
+  "onomateponymo_pelati": [
+   {
+    "page": 1,
+    "x": 30.7,
+    "y": 37.0,
+    "maxw": 71.1,
+    "size": 8.5,
+    "when": "not_company"
+   }
+  ],
+  "eponymia_etaireias": [
+   {
+    "page": 1,
+    "x": 30.7,
+    "y": 37.0,
+    "maxw": 71.1,
+    "size": 8.5,
+    "when": "company"
+   }
+  ],
+  "kad": [
+   {
+    "page": 1,
+    "x": 28.0,
+    "y": 43.2,
+    "maxw": 73.9,
+    "size": 8.5
+   },
+   {
+    "page": 1,
+    "x": 77.1,
+    "y": 144.4,
+    "maxw": 25.0,
+    "size": 8.5
+   }
+  ],
+  "odos_arithmos_katoikias": [
+   {
+    "page": 1,
+    "x": 19.4,
+    "y": 53.8,
+    "maxw": 65.3,
+    "size": 8.5
+   }
+  ],
+  "tk_katoikias": [
+   {
+    "page": 1,
+    "x": 91.9,
+    "y": 53.9,
+    "maxw": 10.1,
+    "size": 8.5
+   }
+  ],
+  "poli_katoikias": [
+   {
+    "page": 1,
+    "x": 26.9,
+    "y": 60.3,
+    "maxw": 28.7,
+    "size": 8.5
+   }
+  ],
+  "nomos_katoikias": [
+   {
+    "page": 1,
+    "x": 65.8,
+    "y": 60.3,
+    "maxw": 35.9,
+    "size": 8.5
+   }
+  ],
+  "adt_pelati": [
+   {
+    "page": 1,
+    "x": 28.0,
+    "y": 70.9,
+    "maxw": 17.0,
+    "size": 8.5
+   }
+  ],
+  "afm_pelati": [
+   {
+    "page": 1,
+    "x": 53.8,
+    "y": 70.9,
+    "maxw": 13.7,
+    "size": 8.5
+   }
+  ],
+  "doy_pelati": [
+   {
+    "page": 1,
+    "x": 75.3,
+    "y": 70.9,
+    "maxw": 26.5,
+    "size": 8.5
+   }
+  ],
+  "tilefono_pelati": [
+   {
+    "page": 1,
+    "x": 24.1,
+    "y": 81.6,
+    "maxw": 31.7,
+    "size": 8.5
+   },
+   {
+    "page": 2,
+    "x": 24.4,
+    "y": 225.2,
+    "maxw": 31.7,
+    "size": 8.5,
+    "when": "company"
+   }
+  ],
+  "kinito_pelati": [
+   {
+    "page": 1,
+    "x": 66.0,
+    "y": 81.6,
+    "maxw": 35.9,
+    "size": 8.5
+   },
+   {
+    "page": 1,
+    "x": 84.4,
+    "y": 98.6,
+    "maxw": 17.1,
+    "size": 8.5
+   },
+   {
+    "page": 2,
+    "x": 65.9,
+    "y": 225.2,
+    "maxw": 35.9,
+    "size": 8.5,
+    "when": "company"
+   }
+  ],
+  "email_pelati": [
+   {
+    "page": 1,
+    "x": 19.7,
+    "y": 88.0,
+    "maxw": 82.0,
+    "size": 8.5
+   },
+   {
+    "page": 1,
+    "x": 19.9,
+    "y": 98.4,
+    "maxw": 43.8,
+    "size": 8.5
+   },
+   {
+    "page": 2,
+    "x": 20.0,
+    "y": 231.2,
+    "maxw": 82.0,
+    "size": 8.5,
+    "when": "company"
+   }
+  ],
+  "arithmos_paroxis": [
+   {
+    "page": 1,
+    "x": 30.0,
+    "y": 112.5,
+    "maxw": 26.5,
+    "size": 8.5
+   }
+  ],
+  "dieuthynsi_paroxis": [
+   {
+    "page": 1,
+    "x": 50.5,
+    "y": 119.0,
+    "maxw": 51.6,
+    "size": 8.5
+   }
+  ],
+  "isxis_paroxis": [
+   {
+    "page": 1,
+    "x": 76.6,
+    "y": 125.3,
+    "maxw": 25.5,
+    "size": 8.5
+   }
+  ],
+  "teleftaia_endeixi_metriti": [
+   {
+    "page": 1,
+    "x": 37.3,
+    "y": 131.7,
+    "maxw": 16.4,
+    "size": 8.5
+   }
+  ],
+  "ipistamenos_promitheftis": [
+   {
+    "page": 1,
+    "x": 35.0,
+    "y": 138.2,
+    "maxw": 35.8,
+    "size": 8.5
+   }
+  ],
+  "imerominia_aitisis": [
+   {
+    "page": 1,
+    "x": 25.2,
+    "y": 158.7,
+    "maxw": 12.8,
+    "size": 8.5
+   }
+  ],
+  "diarkeia_symvasis": [
+   {
+    "page": 1,
+    "x": 33.0,
+    "y": 234.6,
+    "maxw": 14.2,
+    "size": 8.5
+   }
+  ],
+  "poso_eggiisis": [
+   {
+    "page": 1,
+    "x": 22.9,
+    "y": 247.2,
+    "maxw": 23.6,
+    "size": 8.5
+   }
+  ],
+  "odos_arithmos_apostolis": [
+   {
+    "page": 2,
+    "x": 117.7,
+    "y": 59.6,
+    "maxw": 62.6,
+    "size": 8.5
+   }
+  ],
+  "tk_apostolis": [
+   {
+    "page": 2,
+    "x": 187.6,
+    "y": 59.7,
+    "maxw": 10.1,
+    "size": 8.5
+   }
+  ],
+  "poli_apostolis": [
+   {
+    "page": 2,
+    "x": 125.0,
+    "y": 66.2,
+    "maxw": 28.7,
+    "size": 8.5
+   }
+  ],
+  "nomos_apostolis": [
+   {
+    "page": 2,
+    "x": 164.3,
+    "y": 66.2,
+    "maxw": 33.0,
+    "size": 8.5
+   }
+  ],
+  "heron_logariasmos_mono_entypo": [
+   {
+    "page": 2,
+    "x": 195.1,
+    "y": 37.8,
+    "check": true,
+    "size": 10
+   }
+  ],
+  "heron_logariasmos_kai_entypo": [
+   {
+    "page": 2,
+    "x": 195.3,
+    "y": 46.3,
+    "check": true,
+    "size": 10
+   }
+  ],
+  "onomateponymo_epikoinonias": [
+   {
+    "page": 2,
+    "x": 30.9,
+    "y": 186.8,
+    "maxw": 71.1,
+    "size": 8.5
+   }
+  ],
+  "tilefono_epikoinonias": [
+   {
+    "page": 2,
+    "x": 24.2,
+    "y": 192.9,
+    "maxw": 31.7,
+    "size": 8.5
+   }
+  ],
+  "kinito_epikoinonias": [
+   {
+    "page": 2,
+    "x": 66.1,
+    "y": 192.9,
+    "maxw": 35.9,
+    "size": 8.5
+   }
+  ],
+  "email_epikoinonias": [
+   {
+    "page": 2,
+    "x": 19.8,
+    "y": 199.0,
+    "maxw": 82.0,
+    "size": 8.5
+   }
+  ],
+  "onomateponymo_ekprosopou": [
+   {
+    "page": 2,
+    "x": 31.1,
+    "y": 213.0,
+    "maxw": 71.1,
+    "size": 8.5,
+    "when": "company"
+   }
+  ],
+  "adt_ekprosopou": [
+   {
+    "page": 2,
+    "x": 28.0,
+    "y": 218.9,
+    "maxw": 17.0,
+    "size": 8.5,
+    "when": "company"
+   }
+  ]
+ },
+ "sigs": [
+  {
+   "page": 1,
+   "x": 112.0,
+   "y": 252.6,
+   "w": 60,
+   "h": 0,
+   "fit_h": 12.7
+  },
+  {
+   "page": 2,
+   "x": 113.8,
+   "y": 103.4,
+   "w": 60,
+   "h": 0,
+   "fit_h": 15.5
+  },
+  {
+   "page": 2,
+   "x": 112.8,
+   "y": 197.3,
+   "w": 60,
+   "h": 0,
+   "fit_h": 16.3
+  },
+  {
+   "page": 4,
+   "x": 110.8,
+   "y": 267.8,
+   "w": 60,
+   "h": 0,
+   "fit_h": 16.3
+  },
+  {
+   "page": 7,
+   "x": 111.4,
+   "y": 267.0,
+   "w": 60,
+   "h": 0,
+   "fit_h": 16.6
+  }
+ ]
+}
