@@ -97,9 +97,17 @@ final class WordPressScopeResolver implements ScopeResolver
      */
     private function supervisor(int $userId): UserScope
     {
+        $groups    = $this->groups?->all() ?? [];
         $hidden    = $this->hidden?->of($userId) ?? [];
         $providers = $this->grants !== null && $this->grants->has($userId) ? $this->grants->grantsOf($userId) : null;
-        $visible   = array_values(array_diff(Groups::visibleTo($this->groups?->all() ?? [], $userId), $hidden));
+        $visible   = array_values(array_diff(Groups::visibleTo($groups, $userId), $hidden));
+
+        // (496) Και οι πάροχοι των ομάδων του: τομή με τη δική του λίστα.
+        $ofGroups = Groups::providersOfSupervisor($groups, $userId);
+
+        if ($ofGroups !== null) {
+            $providers = $providers === null ? $ofGroups : array_values(array_intersect($providers, $ofGroups));
+        }
 
         return UserScope::forCompanyWithLimits($userId, $visible, $providers);
     }

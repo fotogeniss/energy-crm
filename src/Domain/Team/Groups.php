@@ -15,6 +15,10 @@
  *
  * Ένα μέλος ανήκει σε μία ομάδα· ένας Supervisor μπορεί να έχει πολλές.
  *
+ * (496) Πάροχοι ανά ομάδα (ιδιοκτήτης 15/12: «ποιες εταιρείες μπορούν να
+ * βλέπουν στο κάθε group»). Κενή λίστα = όλοι. Ισχύει για τα μέλη (βλέπουν
+ * και πουλάνε μόνο αυτούς, σε τομή με ό,τι έχουν ήδη) και για τον Supervisor.
+ *
  * Χωρίς WordPress, tested.
  *
  * @package EnergyCRM
@@ -25,7 +29,9 @@ declare(strict_types=1);
 namespace EnergyCRM\Domain\Team;
 
 /**
- * @phpstan-type Group array{id: int, name: string, note: string, supervisors: list<int>, members: list<int>}
+ * @phpstan-type Group array{
+ *   id: int, name: string, note: string, supervisors: list<int>, members: list<int>, providers: list<int>
+ * }
  */
 final class Groups
 {
@@ -85,10 +91,60 @@ final class Groups
                 'note'        => self::clip((string) ($g['note'] ?? ''), self::NOTE_MAX),
                 'supervisors' => $supervisors,
                 'members'     => $members,
+                'providers'   => self::ids($g['providers'] ?? []),
             ];
         }
 
         return $out;
+    }
+
+    /**
+     * (496) Οι πάροχοι της ομάδας του μέλους· null = χωρίς περιορισμό (καμία
+     * ομάδα, ή ομάδα με όλους).
+     *
+     * @param list<Group> $groups
+     * @return list<int>|null
+     */
+    public static function providersOfMember(array $groups, int $memberId): ?array
+    {
+        foreach ($groups as $g) {
+            if (in_array($memberId, $g['members'], true)) {
+                return $g['providers'] === [] ? null : $g['providers'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * (496) Οι πάροχοι που βλέπει ο Supervisor από τις ομάδες του: η ένωσή
+     * τους. null = χωρίς περιορισμό (καμία ομάδα, ή μία ομάδα του με όλους).
+     *
+     * @param list<Group> $groups
+     * @return list<int>|null
+     */
+    public static function providersOfSupervisor(array $groups, int $supervisorId): ?array
+    {
+        $led = self::ledBy($groups, $supervisorId);
+
+        if ($led === []) {
+            return null;
+        }
+
+        $ids = [];
+
+        foreach ($led as $g) {
+            if ($g['providers'] === []) {
+                return null;
+            }
+
+            array_push($ids, ...$g['providers']);
+        }
+
+        $ids = array_values(array_unique($ids));
+        sort($ids);
+
+        return $ids;
     }
 
     /**
@@ -150,6 +206,7 @@ final class Groups
      * @param list<Group> $groups
      * @param list<int>   $supervisors
      * @param list<int>   $members
+     * @param list<int>   $providers κενή = όλοι οι πάροχοι
      * @return array{groups: list<Group>, id: int}
      */
     public static function save(
@@ -159,6 +216,7 @@ final class Groups
         string $note,
         array $supervisors,
         array $members,
+        array $providers = [],
     ): array {
         $name = self::clip($name, self::NAME_MAX);
 
@@ -168,6 +226,8 @@ final class Groups
 
         $supervisors = self::ids($supervisors);
         $members     = array_values(array_diff(self::ids($members), $supervisors));
+        $providers   = self::ids($providers);
+        sort($providers);
 
         if ($id <= 0) {
             $id = 1 + array_reduce($groups, static fn (int $max, array $g): int => max($max, $g['id']), 0);
@@ -181,7 +241,7 @@ final class Groups
         foreach ($groups as $g) {
             if ($g['id'] === $id) {
                 $g     = ['id' => $id, 'name' => $name, 'note' => self::clip($note, self::NOTE_MAX),
-                    'supervisors' => $supervisors, 'members' => $members];
+                    'supervisors' => $supervisors, 'members' => $members, 'providers' => $providers];
                 $found = true;
             } else {
                 $g['members'] = array_values(array_diff($g['members'], $members));
@@ -192,7 +252,7 @@ final class Groups
 
         if (! $found) {
             $out[] = ['id' => $id, 'name' => $name, 'note' => self::clip($note, self::NOTE_MAX),
-                'supervisors' => $supervisors, 'members' => $members];
+                'supervisors' => $supervisors, 'members' => $members, 'providers' => $providers];
         }
 
         return ['groups' => $out, 'id' => $id];

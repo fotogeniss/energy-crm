@@ -88,7 +88,8 @@ final class TeamController implements Controller
                     'role' => [
                         'type'    => 'string',
                         'default' => Roles::SELLER,
-                        'enum'    => [Roles::SELLER, Roles::PARTNER],
+                        // (496) Supervisor: μόνο ο διαχειριστής, από τις «Ομάδες».
+                        'enum'    => [Roles::SELLER, Roles::PARTNER, Roles::SUPERVISOR],
                     ],
                     // Ποιους παρόχους θα βλέπει (278). Προαιρετικό: χωρίς
                     // αυτό παίρνει όσους βλέπει αυτός που τον φτιάχνει -- ίδια
@@ -521,6 +522,13 @@ final class TeamController implements Controller
     {
         $email = (string) $request['email'];
 
+        // (496) Νέος Supervisor (από τις «Ομάδες»): μόνο ο διαχειριστής.
+        $supervisor = (string) $request['role'] === Roles::SUPERVISOR;
+
+        if ($supervisor && ! current_user_can('manage_options')) {
+            return new WP_REST_Response(['ok' => false, 'error' => 'Supervisor φτιάχνει μόνο ο διαχειριστής.'], 403);
+        }
+
         if (email_exists($email)) {
             return new WP_REST_Response(
                 ['ok' => false, 'error' => 'Υπάρχει ήδη χρήστης με αυτό το email.'],
@@ -591,7 +599,12 @@ final class TeamController implements Controller
         }
 
         $this->team->attach($userId, $manager);
-        $this->grants->set($userId, $requested);
+
+        // (496) Ο Supervisor δεν πουλά: τι βλέπει το ορίζουν η ομάδα του και η
+        // λίστα «Πάροχοι που βλέπει» (468), όχι λίστα πώλησης.
+        if (! $supervisor) {
+            $this->grants->set($userId, $requested);
+        }
 
         // (458) Επωνυμία μόνο από διαχειριστή· από άλλον αγνοείται σιωπηλά
         // (η φόρμα του δεν έχει καν το πεδίο).

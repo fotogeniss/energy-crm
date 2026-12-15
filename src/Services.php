@@ -408,6 +408,7 @@ final class Services
             self::providerGrants(),
             self::providers(),
             self::viewProviders(),
+            self::groups(),
         );
     }
 

@@ -106,6 +106,40 @@ final class CompanyViewLimitsTest extends IntegrationTestCase
         self::assertSame(404, $card->get_status(), 'Άνοιξε η καρτέλα αίτησης άλλης ομάδας.');
     }
 
+    /** (496) Πάροχοι της ομάδας: ο Supervisor βλέπει μόνο αυτούς. */
+    public function testTheGroupsProvidersLimitTheSupervisor(): void
+    {
+        Services::groups()->replace([
+            ['id' => 1, 'name' => 'Call center', 'note' => '', 'supervisors' => [$this->supervisor],
+                'members' => [$this->partnerA, $this->partnerB], 'providers' => [$this->providerOne]],
+        ]);
+        wp_set_current_user($this->supervisor);
+
+        $ids = $this->listed();
+        self::assertContains($this->contracts['a'], $ids);
+        self::assertNotContains($this->contracts['c'], $ids, 'Φάνηκε αίτηση παρόχου εκτός ομάδας.');
+    }
+
+    /** (496) Νέος Supervisor από τις «Ομάδες»: μόνο ο διαχειριστής. */
+    public function testOnlyTheAdministratorCreatesASupervisor(): void
+    {
+        $email = 'sup' . wp_rand() . '@example.test';
+        $body  = ['name' => 'Νέος Υπεύθυνος', 'email' => $email, 'role' => Roles::SUPERVISOR];
+
+        wp_set_current_user($this->partnerA);
+        $request = new WP_REST_Request('POST', '/ecrm/v1/team');
+        $request->set_body_params($body);
+        self::assertSame(403, rest_do_request($request)->get_status());
+
+        wp_set_current_user($this->administrator());
+        $response = rest_do_request($request);
+        self::assertSame(200, $response->get_status(), (string) ($response->get_data()['error'] ?? ''));
+
+        $user = get_userdata((int) $response->get_data()['id']);
+        self::assertNotFalse($user);
+        self::assertSame([Roles::SUPERVISOR], array_values((array) $user->roles));
+    }
+
     /** (495) Supervisor χωρίς ομάδα: μόνο τα δικά του. */
     public function testASupervisorWithoutAGroupSeesNoOnesApplications(): void
     {

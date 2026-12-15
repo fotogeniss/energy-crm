@@ -23,6 +23,7 @@ use EnergyCRM\Access\Roles;
 use EnergyCRM\Domain\Team\Groups;
 use EnergyCRM\Infrastructure\UserProfile;
 use EnergyCRM\Persistence\GroupRepository;
+use EnergyCRM\Persistence\ProviderRepository;
 use InvalidArgumentException;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -33,8 +34,10 @@ use WP_User;
  */
 final class GroupsController implements Controller
 {
-    public function __construct(private readonly GroupRepository $groups)
-    {
+    public function __construct(
+        private readonly GroupRepository $groups,
+        private readonly ?ProviderRepository $providers = null,
+    ) {
     }
 
     public function routes(): void
@@ -57,6 +60,8 @@ final class GroupsController implements Controller
                     'note'        => ['type' => 'string', 'default' => ''],
                     'supervisors' => ['type' => 'array', 'default' => [], 'items' => ['type' => 'integer']],
                     'members'     => ['type' => 'array', 'default' => [], 'items' => ['type' => 'integer']],
+                    // (496) Πάροχοι της ομάδας· κενό = όλοι.
+                    'providers'   => ['type' => 'array', 'default' => [], 'items' => ['type' => 'integer']],
                 ],
             ],
         ]);
@@ -98,7 +103,8 @@ final class GroupsController implements Controller
                 (string) $request['name'],
                 (string) $request['note'],
                 $supervisors,
-                $members
+                $members,
+                $this->knownProviders(array_map('intval', (array) $request['providers']))
             );
         } catch (InvalidArgumentException $e) {
             return self::error($e->getMessage());
@@ -120,7 +126,8 @@ final class GroupsController implements Controller
      * @return array{
      *   groups: list<array<string, mixed>>,
      *   people: list<array<string, mixed>>,
-     *   supervisors: list<array<string, mixed>>
+     *   supervisors: list<array<string, mixed>>,
+     *   providers: list<array{id: int, name: string, logo: string}>
      * }
      */
     private function payload(): array
@@ -146,6 +153,7 @@ final class GroupsController implements Controller
                     'name'       => (string) $user->display_name,
                     'company'    => UserProfile::company($id),
                     'role_label' => self::roleLabel($user),
+                    'partner'    => in_array(Roles::PARTNER, (array) $user->roles, true),
                     'group'      => Groups::groupOf($all, $id),
                 ];
             }
@@ -185,10 +193,35 @@ final class GroupsController implements Controller
                 ),
                 'month'       => $month,
                 'active'      => $active,
+                'providers'   => $g['providers'],
             ];
         }
 
-        return ['groups' => $groups, 'people' => $people, 'supervisors' => $sups];
+        $catalogue = array_map(
+            static fn (array $p): array => [
+                'id'   => (int) $p['id'],
+                'name' => (string) $p['name'],
+                'logo' => (string) ($p['logo_url'] ?? ''),
+            ],
+            $this->providers?->active() ?? []
+        );
+
+        return ['groups' => $groups, 'people' => $people, 'supervisors' => $sups, 'providers' => $catalogue];
+    }
+
+    /**
+     * Μόνο ενεργοί πάροχοι· όλοι μαζί = κανένας περιορισμός (κενή λίστα), ώστε
+     * ένας νέος πάροχος αύριο να φαίνεται και σε ομάδα που «είχε όλους».
+     *
+     * @param list<int> $requested
+     * @return list<int>
+     */
+    private function knownProviders(array $requested): array
+    {
+        $active = array_map(static fn (array $p): int => (int) $p['id'], $this->providers?->active() ?? []);
+        $chosen = array_values(array_intersect($requested, $active));
+
+        return $active !== [] && array_diff($active, $chosen) === [] ? [] : $chosen;
     }
 
     private static function isSupervisor(int $userId): bool

@@ -26,6 +26,8 @@ declare(strict_types=1);
 
 namespace EnergyCRM\Access;
 
+use EnergyCRM\Domain\Team\Groups;
+use EnergyCRM\Persistence\GroupRepository;
 use EnergyCRM\Persistence\NetworkRepository;
 use EnergyCRM\Persistence\ProviderRepository;
 use EnergyCRM\Providers\Domain\ProviderAccess;
@@ -38,6 +40,7 @@ final class ProviderVisibility
         private readonly ProviderGrantRepository $grants,
         private readonly ProviderRepository $providers,
         private readonly ?ProviderGrantRepository $viewProviders = null,
+        private readonly ?GroupRepository $groups = null,
     ) {
     }
 
@@ -62,10 +65,23 @@ final class ProviderVisibility
             return ProviderAccess::unrestricted();
         }
 
+        // (496) Οι πάροχοι της ομάδας: του Supervisor (ένωση των ομάδων του) ή
+        // του μέλους (η ομάδα του). null = χωρίς περιορισμό από ομάδα.
+        $groups   = $this->groups?->all() ?? [];
+        $ofGroups = user_can($userId, Capability::VIEW_ALL)
+            ? Groups::providersOfSupervisor($groups, $userId)
+            : Groups::providersOfMember($groups, $userId);
+
         if (user_can($userId, Capability::VIEW_ALL)) {
-            return $this->viewProviders !== null && $this->viewProviders->has($userId)
-                ? ProviderAccess::only($this->viewProviders->grantsOf($userId))
-                : ProviderAccess::unrestricted();
+            $own = $this->viewProviders !== null && $this->viewProviders->has($userId)
+                ? $this->viewProviders->grantsOf($userId)
+                : null;
+
+            if ($ofGroups === null) {
+                return $own === null ? ProviderAccess::unrestricted() : ProviderAccess::only($own);
+            }
+
+            return $own === null ? ProviderAccess::only($ofGroups) : ProviderAccess::along([$own, $ofGroups]);
         }
 
         $lineage = NetworkPath::ids($this->network->pathFor($userId));
@@ -84,6 +100,10 @@ final class ProviderVisibility
             }
 
             $lists[] = $this->grants->grantsOf($id);
+        }
+
+        if ($ofGroups !== null) {
+            $lists[] = $ofGroups;
         }
 
         return ProviderAccess::along($lists);

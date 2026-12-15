@@ -18,7 +18,11 @@ use PHPUnit\Framework\TestCase;
 
 final class GroupsTest extends TestCase
 {
-    /** @return list<array{id: int, name: string, note: string, supervisors: list<int>, members: list<int>}> */
+    /**
+     * @return list<array{
+     *   id: int, name: string, note: string, supervisors: list<int>, members: list<int>, providers: list<int>
+     * }>
+     */
     private static function two(): array
     {
         $g = Groups::save([], 0, 'Call center', '', [10], [1, 2, 3])['groups'];
@@ -98,5 +102,27 @@ final class GroupsTest extends TestCase
     public function testRemovingAGroupLeavesTheOthers(): void
     {
         self::assertSame([2], array_column(Groups::remove(self::two(), 1), 'id'));
+    }
+
+    /** (496) Πάροχοι ανά ομάδα: κενή λίστα = όλοι. */
+    public function testEachGroupMayLimitItsProviders(): void
+    {
+        $groups = Groups::save(self::two(), 2, 'D2D', '', [20], [4, 5], [7, 3])['groups'];
+
+        self::assertSame([3, 7], Groups::find($groups, 2)['providers'] ?? null);
+        self::assertSame([3, 7], Groups::providersOfMember($groups, 4));
+        self::assertNull(Groups::providersOfMember($groups, 1), 'Ομάδα με όλους: κανένας περιορισμός.');
+        self::assertNull(Groups::providersOfMember($groups, 99), 'Χωρίς ομάδα: κανένας περιορισμός.');
+        self::assertSame([3, 7], Groups::providersOfSupervisor($groups, 20));
+        self::assertNull(Groups::providersOfSupervisor($groups, 10));
+        self::assertNull(Groups::providersOfSupervisor($groups, 30));
+    }
+
+    public function testASupervisorOfSeveralGroupsSeesTheirProvidersTogether(): void
+    {
+        $groups = Groups::save(self::two(), 1, 'Call center', '', [20], [1, 2, 3], [5])['groups'];
+        $groups = Groups::save($groups, 2, 'D2D', '', [20], [4, 5], [3, 5])['groups'];
+
+        self::assertSame([3, 5], Groups::providersOfSupervisor($groups, 20));
     }
 }
