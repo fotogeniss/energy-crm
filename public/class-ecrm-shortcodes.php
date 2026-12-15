@@ -156,7 +156,7 @@ class ECRM_Shortcodes {
 		'@energy-crm/view-network'     => [ '@energy-crm/util', '@energy-crm/format', '@energy-crm/navigate' ],
 		'@energy-crm/view-partner'     => [ '@energy-crm/util', '@energy-crm/format', '@energy-crm/navigate' ],
 		'@energy-crm/view-team'        => [ '@energy-crm/util', '@energy-crm/format', '@energy-crm/navigate' ],
-		'@energy-crm/view-team-live'   => [ '@energy-crm/util', '@energy-crm/format' ],
+		'@energy-crm/view-team-live'   => [ '@energy-crm/util', '@energy-crm/format', '@energy-crm/navigate' ],
 		'@energy-crm/view-groups'      => [ '@energy-crm/util', '@energy-crm/format', '@energy-crm/dialog' ],
 		'@energy-crm/view-escalations' => [ '@energy-crm/util', '@energy-crm/navigate', '@energy-crm/status-menu' ],
 		'@energy-crm/tickets'          => [

@@ -5,6 +5,7 @@
 
 import { api, banner, can, checkedProviderIds, esc, failureText, fetch, H, postJson, providerMark, toast, viewEl } from '@energy-crm/util';
 import { initials, timeAgo, tint } from '@energy-crm/format';
+import { openPartner } from '@energy-crm/navigate';
 
 var teamLiveTimer = null;
 /* (479) Όσο η κάρτα «Νέο μέλος» είναι ανοιχτή, η ανανέωση των 30″ δεν
@@ -69,12 +70,15 @@ function sigTeamLiveHTML(d) {
 		var total = Number(m.total) || 0;
 		var pt = topToday ? Math.round(today / topToday * 100) : 0;
 		var pm = topMonth ? Math.round(month / topMonth * 100) : 0;
-		return '<div class="sig-tlrow' + (m.online ? ' is-on' : '') + '">' +
+		// (497) Κλικ στη γραμμή ανοίγει την καρτέλα του μέλους (πάροχοι, ομάδα,
+		// στοιχεία). Όχι για τον εαυτό του: εκείνος έχει το «Το προφίλ μου».
+		var open = !m.is_self && m.id ? ' data-member="' + esc(String(m.id)) + '" role="button" tabindex="0" title="Άνοιγμα καρτέλας"' : '';
+		return '<div class="sig-tlrow' + (m.online ? ' is-on' : '') + (open ? ' is-link' : '') + '"' + open + '>' +
 			sigAv(m) +
 			'<div class="sig-tlrow__who"><b>' + esc(m.name) + '</b><small>' + esc(m.role || '') + (m.is_self ? ' · εσύ' : '') + '</small></div>' +
 			'<div class="sig-tlrow__bars" aria-hidden="true"><span class="is-today"><i style="width:' + pt + '%"></i></span><span class="is-month"><i style="width:' + pm + '%"></i></span></div>' +
 			// (485) Μεγάλος αριθμός: όλες οι αιτήσεις του (χωρίς ακυρωμένες).
-			'<div class="sig-tlrow__n"><b title="Αιτήσεις συνολικά">' + total + '</b><span>' + month + ' τον μήνα · ' + today + ' σήμερα</span></div>' +
+			'<div class="sig-tlrow__n"><b title="Αιτήσεις συνολικά">' + total + '</b><span>' + month + ' τον μήνα · ' + today + ' νέες σήμερα</span></div>' +
 			'<div class="sig-tlrow__last">' + (m.online ? 'online' : (m.last ? esc(timeAgo(m.last)) : '—')) + '</div>' +
 		'</div>';
 	}).join('');
@@ -96,12 +100,22 @@ function sigTeamLiveHTML(d) {
 			'<div class="sig-tlhelp"><h3>Θέλουν προσοχή</h3>' + needsHTML + '</div>' +
 		'</div>' +
 		(members.length
-			? '<div class="sig-tlboard"><div class="sig-tlboard__key" aria-hidden="true"><span class="is-today">σήμερα</span><span class="is-month">μήνας</span></div>' + rows + '</div>'
+			? '<div class="sig-tlboard"><div class="sig-tlboard__key" aria-hidden="true"><span class="is-today">νέες σήμερα</span><span class="is-month">μήνας</span></div>' + rows + '</div>'
 			: '<div class="sig-tempty"><b>Δεν υπάρχουν μέλη ομάδας.</b></div>');
 }
 
+/* (497) Η γραμμή μέλους ανοίγει την καρτέλα του: εκεί αλλάζουν οι πάροχοι. */
+function wireRows(view) {
+	view.querySelectorAll('.sig-tlrow[data-member]').forEach(function (row) {
+		row.addEventListener('click', function () { openPartner(row.getAttribute('data-member')); });
+		row.addEventListener('keydown', function (ev) {
+			if ((ev.key === 'Enter' || ev.key === ' ') && ev.target === row) { ev.preventDefault(); openPartner(row.getAttribute('data-member')); }
+		});
+	});
+}
+
 function renderTeamLive(view, d) {
-	if (isSignature()) { view.innerHTML = sigTeamLiveHTML(d); wireNewMember(view); return; }
+	if (isSignature()) { view.innerHTML = sigTeamLiveHTML(d); wireNewMember(view); wireRows(view); return; }
 	var t = d.totals || {};
 	var stat = function (label, val, cls) {
 		return '<div class="ecrm-tlstat ' + (cls || '') + '"><div class="ecrm-tlstat__n">' + val + '</div><div class="ecrm-tlstat__l">' + label + '</div></div>';

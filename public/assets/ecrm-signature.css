@@ -2750,7 +2750,7 @@
 /* (487) Μήνας μπλε, σήμερα πράσινο: να ξεχωρίζουν (ιδιοκτήτης 12/12). */
 .ecrm-app[data-ui="signature"] .sig-tlboard__key .is-month::before { background: var(--sig-blue); }
 .ecrm-app[data-ui="signature"] .sig-tlrow {
-	display: grid; grid-template-columns: 40px minmax(0, 1.3fr) minmax(0, 2fr) 150px 110px; align-items: center; gap: 14px;
+	display: grid; grid-template-columns: 40px minmax(0, 1.3fr) minmax(0, 2fr) 190px 110px; align-items: center; gap: 14px;
 	padding: 12px 18px; border-top: 1px solid var(--sig-hair-2);
 }
 .ecrm-app[data-ui="signature"] .sig-tlboard__key + .sig-tlrow { border-top: 0; }
@@ -3682,3 +3682,7 @@
 	.ecrm-app[data-ui="signature"] .sig-grp__top h2 { font-size: var(--fs-28); }
 	.ecrm-app[data-ui="signature"] .sig-grp__grid { grid-template-columns: 1fr; }
 }
+/* (497) «Ομάδα τώρα»: η γραμμή μέλους ανοίγει την καρτέλα του. */
+.ecrm-app[data-ui="signature"] .sig-tlrow.is-link { cursor: pointer; transition: background .15s; }
+.ecrm-app[data-ui="signature"] .sig-tlrow.is-link:hover { background: var(--sig-green-wash-2); }
+.ecrm-app[data-ui="signature"] .sig-tlrow.is-link:focus-visible { outline: 2px solid var(--sig-green); outline-offset: -2px; }

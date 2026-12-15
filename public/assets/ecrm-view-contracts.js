@@ -334,14 +334,20 @@ function sigDayGroup(updated) {
 	var today = new Date(); today.setHours(0, 0, 0, 0);
 	var day = new Date(t.getTime()); day.setHours(0, 0, 0, 0);
 	var diff = Math.round((today - day) / 86400000);
-	if (diff <= 0) return 'Σήμερα';
-	if (diff === 1) return 'Χθες';
-	if (diff < 7) return 'Αυτή την εβδομάδα';
+	// (498) «Άλλαξαν …»: η ομάδα είναι η τελευταία αλλαγή, όχι η δημιουργία.
+	// Με σκέτο «Σήμερα» διαβαζόταν ως «νέες σήμερα» και δεν ταίριαζε με την
+	// «Ομάδα τώρα», που μετρά όσες φτιάχτηκαν σήμερα (ιδιοκτήτης 15/12/2026).
+	if (diff <= 0) return SIG_TODAY;
+	if (diff === 1) return SIG_YESTERDAY;
+	if (diff < 7) return 'Άλλαξαν αυτή την εβδομάδα';
 	return 'Παλιότερα';
 }
 
+var SIG_TODAY = 'Άλλαξαν σήμερα';
+var SIG_YESTERDAY = 'Άλλαξαν χθες';
+
 function sigWhen(updated, group) {
-	if (group === 'Σήμερα' || group === 'Χθες') {
+	if (group === SIG_TODAY || group === SIG_YESTERDAY) {
 		var t = new Date(String(updated || '').replace(' ', 'T'));
 		var p = function (n) { return (n < 10 ? '0' : '') + n; };
 		return isNaN(t.getTime()) ? '' : p(t.getHours()) + ':' + p(t.getMinutes());
