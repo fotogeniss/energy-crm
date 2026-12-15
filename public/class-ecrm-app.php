@@ -17,6 +17,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 class ECRM_App {
 
+	/**
+	 * (494) Η «Προσφορά» (σύγκριση με τους άλλους παρόχους) κρύβεται για όλους
+	 * (πελάτης D-One, email 15/12/2026· ιδιοκτήτης: «βγάλε προς το παρόν το tab
+	 * Προσφορά, θα το χρειαστούμε αργότερα»). Τίποτα δεν σβήνεται: με `true`
+	 * ξαναγυρίζει όπως ήταν.
+	 */
+	public const OFFER_TAB = false;
+
 	public static function init(): void {
 		add_shortcode( 'energy_crm_app', [ __CLASS__, 'render' ] );
 	}
@@ -127,7 +135,6 @@ class ECRM_App {
 			[ 'view' => 'renewals',     'label' => 'Λήξεις',         'icon' => 'renew' ],
 			[ 'view' => 'network',      'label' => 'Συνεργάτες',     'icon' => 'network' ],
 			[ 'view' => 'team',         'label' => 'Η ομάδα μου',    'icon' => 'team' ],
-			[ 'view' => 'calc',         'label' => 'Προσφορά',       'icon' => 'calc' ],
 			[ 'view' => 'kb',           'label' => 'Βάση Γνώσης',     'icon' => 'book' ],
 			[ 'view' => 'training',     'label' => 'Εκπαίδευση',     'icon' => 'cap' ],
 			// (347) Οδηγός εγκατάστασης στο κινητό, για όλους τους ρόλους.
@@ -144,6 +151,10 @@ class ECRM_App {
 		}
 		if ( current_user_can( \EnergyCRM\Access\Capability::VIEW_COMMISSIONS ) ) {
 			$navMore[] = [ 'view' => 'commissions', 'label' => 'Προμήθειες', 'icon' => 'euro' ];
+		}
+		// (495) Ομάδες Supervisor: τις φτιάχνει και τις βλέπει μόνο ο διαχειριστής.
+		if ( current_user_can( 'manage_options' ) ) {
+			$navMore[] = [ 'view' => 'groups', 'label' => 'Ομάδες', 'icon' => 'team' ];
 		}
 		if ( current_user_can( \EnergyCRM\Access\Capability::MANAGE_TEAM ) ) {
 			// Ήταν 'Ομάδα Live' — «live» έμεινε αμετάφραστο (κανόνας 4).
@@ -169,6 +180,9 @@ class ECRM_App {
 			'icon'  => 'report',
 			'badge' => $tickets_ct,
 		];
+		if ( self::OFFER_TAB ) {
+			$navMore[] = [ 'view' => 'calc', 'label' => 'Προσφορά', 'icon' => 'calc' ];
+		}
 		if ( current_user_can( \EnergyCRM\Access\Capability::VIEW_ANALYTICS ) ) {
 			$navMore[] = [ 'view' => 'analytics', 'label' => 'Στατιστικά', 'icon' => 'analytics' ];
 		}
@@ -187,7 +201,7 @@ class ECRM_App {
 		$railGroups = [
 			'daily' => [ 'Καθημερινά', [ 'pending' => 'r', 'escalations' => 'a', 'calc' => 'g', 'renewals' => 'a' ] ],
 			'docs'  => [ 'Πελάτες και έγγραφα', [ 'documents' => 'n', 'import' => 'b', 'tickets' => 'v' ] ],
-			'team'  => [ 'Ομάδα', [ 'teamlive' => 'g', 'network' => 'g', 'team' => 'g', 'commissions' => 'a', 'analytics' => 'b' ] ],
+			'team'  => [ 'Ομάδα', [ 'teamlive' => 'g', 'network' => 'g', 'team' => 'g', 'groups' => 'v', 'commissions' => 'a', 'analytics' => 'b' ] ],
 			'help'  => [ 'Βοήθεια', [ 'kb' => 'v', 'training' => 'g', 'install' => 'n' ] ],
 		];
 		$railTop  = [ 'dashboard' => 'g', 'leads' => 'a', 'contracts' => 'n', 'tasks' => 'b', 'customers' => 'v' ];
@@ -464,6 +478,25 @@ class ECRM_App {
 				</header>
 
 				<div class="ecrm-content">
+					<?php
+					// (495) Ο Supervisor βλέπει σε ποια ομάδα δουλεύει (μόνο νέα εμφάνιση).
+					$sup_groups = 'signature' === $ui && in_array( \EnergyCRM\Access\Roles::SUPERVISOR, (array) $user->roles, true )
+						? \EnergyCRM\Domain\Team\Groups::ledBy( \EnergyCRM\Services::groups()->all(), (int) $user->ID )
+						: null;
+					if ( null !== $sup_groups ) :
+						$sup_count = count( \EnergyCRM\Domain\Team\Groups::visibleTo( \EnergyCRM\Services::groups()->all(), (int) $user->ID ) ) - 1;
+						?>
+					<div class="sig-groupbar">
+						<?php if ( $sup_groups ) : ?>
+							<?php foreach ( $sup_groups as $sg ) : ?>
+								<span class="sig-groupbar__pill">Ομάδα: <?php echo esc_html( $sg['name'] ); ?></span>
+							<?php endforeach; ?>
+							<span>Βλέπετε μόνο τις αιτήσεις των <?php echo (int) $sup_count; ?> μελών της ομάδας σας.</span>
+						<?php else : ?>
+							<span>Δεν σας έχει οριστεί ομάδα ακόμα· βλέπετε μόνο τις δικές σας αιτήσεις.</span>
+						<?php endif; ?>
+					</div>
+					<?php endif; ?>
 					<!-- Dashboard -->
 					<section class="ecrm-view is-active" data-view="dashboard">
 						<div class="ecrm-loading">Φόρτωση…</div>
@@ -532,11 +565,17 @@ class ECRM_App {
 					<!-- Analytics (managers) -->
 					<section class="ecrm-view" data-view="analytics"><div class="ecrm-loading">Φόρτωση…</div></section>
 					<section class="ecrm-view" data-view="teamlive"><div class="ecrm-loading">Φόρτωση…</div></section>
+					<?php if ( current_user_can( 'manage_options' ) ) : ?>
+					<?php // (495) Ομάδες Supervisor -- ecrm-view-groups.js. ?>
+					<section class="ecrm-view" data-view="groups"><div class="ecrm-loading">Φόρτωση…</div></section>
+					<?php endif; ?>
 					<section class="ecrm-view" data-view="escalations"><div class="ecrm-loading">Φόρτωση…</div></section>
 					<section class="ecrm-view" data-view="tickets"><div class="ecrm-loading">Φόρτωση…</div></section>
 
 					<!-- Προσφορά / Calculator -->
+					<?php if ( self::OFFER_TAB ) : ?>
 					<section class="ecrm-view" data-view="calc"><div class="ecrm-loading">Φόρτωση…</div></section>
+					<?php endif; ?>
 
 					<!-- Βάση Γνώσης -->
 					<section class="ecrm-view" data-view="kb"><div class="ecrm-loading">Φόρτωση…</div></section>

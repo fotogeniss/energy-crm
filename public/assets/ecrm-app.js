@@ -25,6 +25,7 @@ import { loadTeam } from '@energy-crm/view-team';
 import { openPartner } from '@energy-crm/view-partner';
 import { openCustomerCard } from '@energy-crm/view-customer-card';
 import { loadTeamLive } from '@energy-crm/view-team-live';
+import { loadGroups } from '@energy-crm/view-groups';
 import { loadEscalations } from '@energy-crm/view-escalations';
 import { initTickets, loadTickets, openTicket } from '@energy-crm/tickets';
 import { loadProfile } from '@energy-crm/view-profile';
@@ -52,7 +53,7 @@ import { loadProfile } from '@energy-crm/view-profile';
 
 	// ---- routing ----------------------------------------------------------
 	var loaded = {};
-	var VIEWS = ['dashboard','new-contract','leads','contracts','pending','documents','tasks','customers','renewals','network','team','commissions','calc','kb','teamlive','escalations','tickets','analytics','import','profile'];
+	var VIEWS = ['dashboard','new-contract','leads','contracts','pending','documents','tasks','customers','renewals','network','team','commissions','calc','kb','teamlive','groups','escalations','tickets','analytics','import','profile'];
 	var suppressHash = false;
 	// (379) «Το προφίλ μου»: ποια ενότητα ανοίγει (#profile/notifications).
 	var profileSection = '';
@@ -74,6 +75,7 @@ import { loadProfile } from '@energy-crm/view-profile';
 		network: 'Οι Συνεργάτες θέλουν σύνδεση',
 		team: 'Η ομάδα μου θέλει σύνδεση',
 		teamlive: 'Η «Ομάδα τώρα» θέλει σύνδεση',
+		groups: 'Οι «Ομάδες» θέλουν σύνδεση',
 		escalations: 'Οι Κολλημένες αιτήσεις θέλουν σύνδεση',
 		tickets: 'Οι Αναφορές θέλουν σύνδεση',
 		import: 'Η Εισαγωγή Excel θέλει σύνδεση',
@@ -147,6 +149,9 @@ import { loadProfile } from '@energy-crm/view-profile';
 	}
 
 	function go(view) {
+		// (494) Η «Προσφορά» μπορεί να είναι κρυφή (ECRM_App::OFFER_TAB): ένα
+		// παλιό #calc πάει στην Αρχική αντί για άδεια σελίδα.
+		if (view === 'calc' && !app.querySelector('.ecrm-view[data-view="calc"]')) view = 'dashboard';
 		if (needsNet(view)) {
 			if (!suppressHash && VIEWS.indexOf(view) >= 0) {
 				try { if (location.hash.slice(1) !== view) history.pushState({ v: view }, '', '#' + view); } catch (e) {}
@@ -171,6 +176,7 @@ import { loadProfile } from '@energy-crm/view-profile';
 		if (view === 'commissions') loadCommissions();
 		if (view === 'analytics') loadAnalytics();
 		if (view === 'teamlive') loadTeamLive();
+		if (view === 'groups') loadGroups();
 		if (view === 'escalations') loadEscalations();
 		if (view === 'tickets') loadTickets();
 		if (view === 'calc') loadCalc();

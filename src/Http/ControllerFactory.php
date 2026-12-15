@@ -203,6 +203,8 @@ final class ControllerFactory
             ),
             // (468) Τι δεν βλέπει ένας Back office / Supervisor.
             new HiddenOwnersController(Services::hiddenOwners()),
+            // (495) Ομάδες Supervisor (μόνο ο διαχειριστής).
+            new GroupsController(Services::groups()),
             new TeamController(
                 $scope,
                 Services::team(),

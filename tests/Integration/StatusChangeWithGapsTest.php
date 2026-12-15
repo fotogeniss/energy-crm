@@ -19,6 +19,7 @@ use EnergyCRM\Access\UserScope;
 use EnergyCRM\Persistence\ContractRepository;
 use EnergyCRM\Persistence\CustomerRepository;
 use EnergyCRM\Persistence\Tables;
+use EnergyCRM\Services;
 use WP_REST_Request;
 
 final class StatusChangeWithGapsTest extends IntegrationTestCase
@@ -60,7 +61,7 @@ final class StatusChangeWithGapsTest extends IntegrationTestCase
 
     public function testTheSupervisorIsWarnedThenMayGoAhead(): void
     {
-        wp_set_current_user($this->makeCrmUser(Roles::SUPERVISOR));
+        wp_set_current_user($this->supervisorOfTheSeller());
 
         $first = $this->move('active', false);
         self::assertSame(422, $first->get_status());
@@ -97,7 +98,7 @@ final class StatusChangeWithGapsTest extends IntegrationTestCase
 
     public function testTheListOffersEveryStatusOfTheTrack(): void
     {
-        wp_set_current_user($this->makeCrmUser(Roles::SUPERVISOR));
+        wp_set_current_user($this->supervisorOfTheSeller());
 
         $route = '/ecrm/v1/contracts/' . $this->contract;
         $next  = $this->dispatch(new WP_REST_Request('GET', $route))['allowed_next'];
@@ -109,13 +110,24 @@ final class StatusChangeWithGapsTest extends IntegrationTestCase
 
     public function testAnotherKindOfApplicationIsNeverOverridden(): void
     {
-        wp_set_current_user($this->makeCrmUser(Roles::SUPERVISOR));
+        wp_set_current_user($this->supervisorOfTheSeller());
 
         $response = $this->move('awaiting_sim', true);
 
         self::assertSame(422, $response->get_status());
         self::assertArrayNotHasKey('override', $response->get_data());
         self::assertSame('draft', $this->storedStatus());
+    }
+
+    /** (495) Ο Supervisor βλέπει μόνο την ομάδα του: ο πωλητής μπαίνει σε αυτήν. */
+    private function supervisorOfTheSeller(): int
+    {
+        $supervisor = $this->makeCrmUser(Roles::SUPERVISOR);
+        Services::groups()->replace([
+            ['id' => 1, 'name' => 'Ομάδα', 'note' => '', 'supervisors' => [$supervisor], 'members' => [$this->seller]],
+        ]);
+
+        return $supervisor;
     }
 
     private function move(string $to, bool $override): \WP_REST_Response

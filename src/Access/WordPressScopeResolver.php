@@ -14,6 +14,8 @@ declare(strict_types=1);
 
 namespace EnergyCRM\Access;
 
+use EnergyCRM\Domain\Team\Groups;
+use EnergyCRM\Persistence\GroupRepository;
 use EnergyCRM\Persistence\HiddenOwnerRepository;
 use EnergyCRM\Persistence\NetworkRepository;
 use EnergyCRM\Providers\Persistence\ProviderGrantRepository;
@@ -27,6 +29,7 @@ final class WordPressScopeResolver implements ScopeResolver
         private readonly NetworkRepository $network,
         private readonly ?HiddenOwnerRepository $hidden = null,
         private readonly ?ProviderGrantRepository $grants = null,
+        private readonly ?GroupRepository $groups = null,
     ) {
     }
 
@@ -71,6 +74,12 @@ final class WordPressScopeResolver implements ScopeResolver
             return UserScope::forAdministrator($userId);
         }
 
+        // (495) Supervisor: μόνο η ομάδα (ή οι ομάδες) του, με όλα τα
+        // δικαιώματα του Back office μέσα σε αυτήν. Χωρίς ομάδα: μόνο τα δικά του.
+        if ($this->groups !== null && self::isSupervisor($userId)) {
+            return $this->supervisor($userId);
+        }
+
         if (user_can($userId, Capability::VIEW_ALL)) {
             return $this->companyWide($userId);
         }
@@ -80,6 +89,26 @@ final class WordPressScopeResolver implements ScopeResolver
         }
 
         return UserScope::forTeam($userId, $this->network->subtreeIds($userId));
+    }
+
+    /**
+     * (495) Ο Supervisor βλέπει τα μέλη των ομάδων του, εκτός από όσους του
+     * έκρυψε ο διαχειριστής (468), και μόνο τους παρόχους του αν έχουν οριστεί.
+     */
+    private function supervisor(int $userId): UserScope
+    {
+        $hidden    = $this->hidden?->of($userId) ?? [];
+        $providers = $this->grants !== null && $this->grants->has($userId) ? $this->grants->grantsOf($userId) : null;
+        $visible   = array_values(array_diff(Groups::visibleTo($this->groups?->all() ?? [], $userId), $hidden));
+
+        return UserScope::forCompanyWithLimits($userId, $visible, $providers);
+    }
+
+    private static function isSupervisor(int $userId): bool
+    {
+        $user = get_userdata($userId);
+
+        return $user !== false && in_array(Roles::SUPERVISOR, (array) $user->roles, true);
     }
 
     /**

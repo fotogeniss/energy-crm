@@ -73,6 +73,7 @@ use EnergyCRM\Persistence\StatusDwellRepository;
 use EnergyCRM\Persistence\DocumentStorage;
 use EnergyCRM\Persistence\FileRepository;
 use EnergyCRM\Persistence\LeadRepository;
+use EnergyCRM\Persistence\GroupRepository;
 use EnergyCRM\Persistence\HiddenOwnerRepository;
 use EnergyCRM\Persistence\NetworkRepository;
 use EnergyCRM\Persistence\NotificationRepository;
@@ -140,6 +141,8 @@ final class Services
     private static ?ProviderGrantRepository $viewProviders = null;
 
     private static ?HiddenOwnerRepository $hiddenOwners = null;
+
+    private static ?GroupRepository $groups = null;
 
     private static ?ProviderVisibility $providerVisibility = null;
 
@@ -210,7 +213,14 @@ final class Services
             self::network(),
             self::hiddenOwners(),
             self::viewProviders(),
+            self::groups(),
         );
+    }
+
+    /** (495) Ομάδες Supervisor. */
+    public static function groups(): GroupRepository
+    {
+        return self::$groups ??= new GroupRepository();
     }
 
     public static function network(): NetworkRepository

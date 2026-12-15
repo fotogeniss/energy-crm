@@ -3,7 +3,8 @@
 /**
  * (468) Τι βλέπει ένας Back office / Supervisor: κρυφοί συνεργάτες και
  * επιτρεπόμενοι πάροχοι, παντού (λίστα, καρτέλα, πελάτες), και ότι τα ορίζει
- * μόνο ο διαχειριστής.
+ * μόνο ο διαχειριστής. (495) Ο Supervisor βλέπει μόνο την ομάδα του: εδώ οι
+ * δύο συνεργάτες είναι στην ομάδα του, ένας τρίτος όχι.
  *
  * @kanonas K10
  * @package EnergyCRM
@@ -19,6 +20,7 @@ use EnergyCRM\Persistence\ContractRepository;
 use EnergyCRM\Persistence\CustomerRepository;
 use EnergyCRM\Persistence\HiddenOwnerRepository;
 use EnergyCRM\Persistence\Tables;
+use EnergyCRM\Services;
 use EnergyCRM\Providers\Persistence\ProviderGrantRepository;
 use WP_REST_Request;
 use WP_User;
@@ -35,7 +37,9 @@ final class CompanyViewLimitsTest extends IntegrationTestCase
 
     private int $providerTwo;
 
-    /** @var array{a: int, b: int, c: int} */
+    private int $partnerC;
+
+    /** @var array{a: int, b: int, c: int, d: int} */
     private array $contracts;
 
     protected function setUp(): void
@@ -47,6 +51,13 @@ final class CompanyViewLimitsTest extends IntegrationTestCase
         $this->partnerA   = $this->makeCrmUser(Roles::PARTNER);
         $this->partnerB   = $this->makeCrmUser(Roles::PARTNER);
         $this->supervisor = $this->makeCrmUser(Roles::SUPERVISOR);
+        $this->partnerC   = $this->makeCrmUser(Roles::PARTNER);
+
+        Services::groups()->replace([
+            ['id' => 1, 'name' => 'Call center', 'note' => '', 'supervisors' => [$this->supervisor],
+                'members' => [$this->partnerA, $this->partnerB]],
+            ['id' => 2, 'name' => 'D2D', 'note' => '', 'supervisors' => [], 'members' => [$this->partnerC]],
+        ]);
 
         $providers = Tables::name(Tables::PROVIDERS);
         $wpdb->insert($providers, ['slug' => 'vis-one-' . wp_rand(), 'name' => 'Πάροχος Ένα', 'active' => 1]);
@@ -67,6 +78,7 @@ final class CompanyViewLimitsTest extends IntegrationTestCase
             'a' => $make($this->partnerA, $this->providerOne, '090003373'),
             'b' => $make($this->partnerB, $this->providerOne, '094014201'),
             'c' => $make($this->partnerB, $this->providerTwo, '099999999'),
+            'd' => $make($this->partnerC, $this->providerOne, '094019245'),
         ];
     }
 
@@ -77,15 +89,66 @@ final class CompanyViewLimitsTest extends IntegrationTestCase
         parent::tearDown();
     }
 
-    public function testTheSupervisorRoleExistsAndSeesEveryoneWithoutLimits(): void
+    /** (495) Όλη η ομάδα του, τίποτα έξω από αυτήν. */
+    public function testTheSupervisorSeesHisWholeGroupAndNothingElse(): void
     {
         wp_set_current_user($this->supervisor);
 
         $ids = $this->listed();
 
-        foreach ($this->contracts as $key => $id) {
-            self::assertContains($id, $ids, 'Χωρίς περιορισμούς λείπει η ' . $key);
+        foreach (['a', 'b', 'c'] as $key) {
+            self::assertContains($this->contracts[$key], $ids, 'Λείπει η ' . $key . ' της ομάδας του.');
         }
+
+        self::assertNotContains($this->contracts['d'], $ids, 'Φάνηκε αίτηση άλλης ομάδας.');
+
+        $card = rest_do_request(new WP_REST_Request('GET', '/ecrm/v1/contracts/' . $this->contracts['d']));
+        self::assertSame(404, $card->get_status(), 'Άνοιξε η καρτέλα αίτησης άλλης ομάδας.');
+    }
+
+    /** (495) Supervisor χωρίς ομάδα: μόνο τα δικά του. */
+    public function testASupervisorWithoutAGroupSeesNoOnesApplications(): void
+    {
+        wp_set_current_user($this->makeCrmUser(Roles::SUPERVISOR));
+
+        $ids = $this->listed();
+
+        foreach ($this->contracts as $key => $id) {
+            self::assertNotContains($id, $ids, 'Χωρίς ομάδα φάνηκε η ' . $key);
+        }
+    }
+
+    /** (495) Το Back office βλέπει ακόμα όλη την εταιρεία. */
+    public function testTheBackOfficeStillSeesTheWholeCompany(): void
+    {
+        wp_set_current_user($this->makeCrmUser(Roles::BACKOFFICE));
+
+        $ids = $this->listed();
+
+        foreach ($this->contracts as $key => $id) {
+            self::assertContains($id, $ids, 'Λείπει η ' . $key);
+        }
+    }
+
+    /** (495) Τις ομάδες τις βλέπει και τις αλλάζει μόνο ο διαχειριστής. */
+    public function testOnlyTheAdministratorManagesTheGroups(): void
+    {
+        wp_set_current_user($this->supervisor);
+        self::assertSame(403, rest_do_request(new WP_REST_Request('GET', '/ecrm/v1/groups'))->get_status());
+
+        wp_set_current_user($this->administrator());
+
+        $save = new WP_REST_Request('POST', '/ecrm/v1/groups');
+        $save->set_body_params([
+            'id' => 2, 'name' => 'D2D', 'supervisors' => [$this->supervisor], 'members' => [$this->partnerC],
+        ]);
+        $data = rest_do_request($save)->get_data();
+        self::assertTrue($data['ok']);
+        self::assertSame(['Call center', 'D2D'], array_column($data['groups'], 'name'));
+
+        $wrong = new WP_REST_Request('POST', '/ecrm/v1/groups');
+        $wrong->set_body_params(['name' => 'Χ', 'supervisors' => [$this->partnerA]]);
+        self::assertSame(422, rest_do_request($wrong)->get_status(), 'Supervisor χωρίς τον ρόλο.');
     }
 
     public function testAHiddenPartnerDisappearsFromListCardAndCustomers(): void

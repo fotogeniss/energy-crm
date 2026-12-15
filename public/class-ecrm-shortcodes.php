@@ -60,6 +60,7 @@ class ECRM_Shortcodes {
 		'@energy-crm/view-partner'     => 'ecrm-view-partner.js',
 		'@energy-crm/view-team'        => 'ecrm-view-team.js',
 		'@energy-crm/view-team-live'   => 'ecrm-view-team-live.js',
+		'@energy-crm/view-groups'      => 'ecrm-view-groups.js',
 		'@energy-crm/view-escalations' => 'ecrm-view-escalations.js',
 		'@energy-crm/tickets'          => 'ecrm-tickets.js',
 		'@energy-crm/photo-check'      => 'ecrm-photo-check.js',
@@ -156,6 +157,7 @@ class ECRM_Shortcodes {
 		'@energy-crm/view-partner'     => [ '@energy-crm/util', '@energy-crm/format', '@energy-crm/navigate' ],
 		'@energy-crm/view-team'        => [ '@energy-crm/util', '@energy-crm/format', '@energy-crm/navigate' ],
 		'@energy-crm/view-team-live'   => [ '@energy-crm/util', '@energy-crm/format' ],
+		'@energy-crm/view-groups'      => [ '@energy-crm/util', '@energy-crm/format', '@energy-crm/dialog' ],
 		'@energy-crm/view-escalations' => [ '@energy-crm/util', '@energy-crm/navigate', '@energy-crm/status-menu' ],
 		'@energy-crm/tickets'          => [
 			'@energy-crm/util',
@@ -214,6 +216,7 @@ class ECRM_Shortcodes {
 			'@energy-crm/view-team',
 			'@energy-crm/view-partner',
 			'@energy-crm/view-team-live',
+			'@energy-crm/view-groups',
 			'@energy-crm/view-escalations',
 			'@energy-crm/tickets',
 			'@energy-crm/view-profile',
