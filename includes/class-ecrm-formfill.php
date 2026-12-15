@@ -141,7 +141,8 @@ class ECRM_FormFill {
 		// (405) ΔΕΗ φυσικό αέριο: η μία αίτηση αερίου, και οι Ειδικοί Όροι του
 		// προγράμματος από το template_keys().
 		if ( ( $p === 'δεη' || $p === 'dei' || $has( 'δεη ' ) || $has( 'ppc' ) ) && $e === 'gas' ) {
-			return \EnergyCRM\Domain\Forms\DeiCatalogue::APP_GAS;
+			// (492) Η νέα αίτηση, ή η παλιά για ό,τι υπογράφηκε πάνω της (K1).
+			return \EnergyCRM\Domain\Forms\DeiCatalogue::gasApplication( $signed_at );
 		}
 		// Η Orizon είναι κινητή τηλεφωνία: ένα συμβόλαιο, πολλά έντυπα. Εδώ
 		// επιστρέφεται μόνο η σύμβαση — ποια φύλλα τη συνοδεύουν το αποφασίζει
@@ -785,7 +786,7 @@ class ECRM_FormFill {
 
 			// (405) Αέριο ΔΕΗ με πρόγραμμα εκτός καταλόγου: μόνο η αίτηση, ποτέ
 			// οι Γενικοί Όροι ρεύματος.
-			if ( $key === \EnergyCRM\Domain\Forms\DeiCatalogue::APP_GAS
+			if ( \EnergyCRM\Domain\Forms\DeiCatalogue::isGasApplication( $key )
 				&& ! \EnergyCRM\Domain\Forms\DeiCatalogue::isGas( (string) ( $c['program_code'] ?? '' ) ) ) {
 				return [ $key ];
 			}

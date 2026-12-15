@@ -110,11 +110,11 @@ final class DeiCatalogueTest extends TestCase
         // (424) Ακριβώς τα πακέτα του ιδιοκτήτη (19/11): Αίτηση/Σύμβαση, Green
         // Pass στα οικιακά, Ειδικοί Όροι.
         self::assertSame(
-            ['dei_symvasi_mikrou', 'dei_greenpass', 'dei_eo_myhome_enter'],
+            ['dei_symvasi_mikrou', 'dei_greenpass_v2', 'dei_eo_myhome_enter'],
             DeiCatalogue::paperwork('dei_myhome_enter', 8.0)
         );
         self::assertSame(
-            ['dei_symvasi_megalou', 'dei_greenpass', 'dei_eo_myhome_4all'],
+            ['dei_symvasi_megalou', 'dei_greenpass_v2', 'dei_eo_myhome_4all'],
             DeiCatalogue::paperwork('dei_myhome_4all', 40.0)
         );
         self::assertSame(
@@ -187,7 +187,7 @@ final class DeiCatalogueTest extends TestCase
             DeiCatalogue::application('dei_mybusiness_enter', 40.0, '2026-11-18 23:59:59')
         );
         self::assertSame(
-            ['dei_symvasi_mikrou_v1', 'dei_greenpass', 'dei_eo_myhome_enter'],
+            ['dei_symvasi_mikrou_v1', DeiCatalogue::GREEN_PASS_V1, 'dei_eo_myhome_enter'],
             DeiCatalogue::paperwork('dei_myhome_enter', 8.0, '2026-11-19 09:00:00')
         );
         // Ανυπόγραφη: το πακέτο.
@@ -224,7 +224,7 @@ final class DeiCatalogueTest extends TestCase
         self::assertArrayHasKey('eggiisi_arithmos', self::map(DeiCatalogue::CONTRACT_SMALL)['fields']);
         self::assertArrayHasKey('eggiisi_evro', self::map(DeiCatalogue::CONTRACT_LARGE)['fields']);
 
-        $green = self::map(DeiCatalogue::GREEN_PASS);
+        $green = self::map(DeiCatalogue::GREEN_PASS_V1);
         foreach (['arithmos_paroxis', 'dieuthynsi_paroxis', 'afm_pelati', 'topos_imerominia_aitisis'] as $field) {
             self::assertArrayHasKey($field, $green['fields'], 'Green Pass: ' . $field);
         }
@@ -405,11 +405,11 @@ final class DeiCatalogueTest extends TestCase
         );
 
         self::assertSame(
-            ['dei_symvasi_mikrou_v1', 'dei_greenpass', DeiCatalogue::TERMS_4ALL_V1],
+            ['dei_symvasi_mikrou_v1', DeiCatalogue::GREEN_PASS_V1, DeiCatalogue::TERMS_4ALL_V1],
             DeiCatalogue::paperwork('dei_myhome_4all', 8.0, '2026-12-01 18:00:00')
         );
         self::assertSame(
-            ['dei_symvasi_mikrou_v1', 'dei_greenpass', 'dei_eo_myhome_4all'],
+            ['dei_symvasi_mikrou_v1', DeiCatalogue::GREEN_PASS_V1, 'dei_eo_myhome_4all'],
             DeiCatalogue::paperwork('dei_myhome_4all', 8.0, '2026-12-02 09:00:00')
         );
         self::assertSame('dei_eo_myhome_4all', DeiCatalogue::termsSheet('dei_myhome_4all'));
@@ -440,7 +440,7 @@ final class DeiCatalogueTest extends TestCase
         }
 
         self::assertSame(
-            ['dei_symvasi_megalou', 'dei_greenpass', 'dei_eo_myhome_4all'],
+            ['dei_symvasi_megalou', DeiCatalogue::GREEN_PASS_V1, 'dei_eo_myhome_4all'],
             DeiCatalogue::paperwork('dei_myhome_4all', 35.0, '2026-12-10 09:00:00')
         );
 
@@ -462,5 +462,72 @@ final class DeiCatalogueTest extends TestCase
         $small = self::map(DeiCatalogue::CONTRACT_SMALL)['sigs'];
         self::assertEqualsWithDelta(205.5 + 3.4, $small[0]['y'], 0.01);
         self::assertEqualsWithDelta(238.0, $small[1]['y'], 0.01);
+    }
+
+    /**
+     * (492) Νέα «Αίτηση/Σύμβαση Προμήθειας Φυσικού Αερίου» ΔΕΗ 15/12/2026,
+     * χωρίς «FHI 2160002387». Ό,τι υπογράφηκε πριν τυπώνει το παλιό φύλλο,
+     * με τα ίδια πεδία και την ίδια θέση υπογραφής.
+     *
+     * @kanonas K1
+     */
+    public function testTheNewGasApplicationFromTheFifteenthOfDecemberOn(): void
+    {
+        self::assertSame(DeiCatalogue::APP_GAS, DeiCatalogue::gasApplication(''));
+        self::assertSame(DeiCatalogue::APP_GAS, DeiCatalogue::gasApplication('2026-12-15 00:00:00'));
+        self::assertSame(DeiCatalogue::APP_GAS_V1, DeiCatalogue::gasApplication('2026-12-14 23:59:59'));
+
+        self::assertSame(
+            [DeiCatalogue::APP_GAS_V1, 'dei_eo_myhome_gascontrol'],
+            DeiCatalogue::paperwork('dei_myhome_gascontrol', 0.0, '2026-12-01 10:00:00')
+        );
+        self::assertSame(
+            DeiCatalogue::APP_GAS,
+            DeiCatalogue::application('dei_mybuilding_gascontrol', 0.0, '2026-12-16 10:00:00')
+        );
+        self::assertTrue(DeiCatalogue::isGasApplication(DeiCatalogue::APP_GAS_V1));
+        self::assertFalse(DeiCatalogue::isGasApplication(DeiCatalogue::CONTRACT_SMALL));
+
+        $now  = self::map(DeiCatalogue::APP_GAS);
+        $then = self::map(DeiCatalogue::APP_GAS_V1);
+        self::assertSame(array_keys($then['fields']), array_keys($now['fields']));
+        self::assertSame($then['sigs'], $now['sigs']);
+        self::assertCount(1, FormTemplates::pages(self::formsDir(), DeiCatalogue::APP_GAS_V1, $then));
+        self::assertContains(DeiCatalogue::APP_GAS_V1, DeiCatalogue::templates());
+    }
+
+    /**
+     * (493) Green Pass 2025_09_30-V2 (15/12/2026) σε όλα τα οικιακά του
+     * πακέτου· όχι στο Γ1 (αποσυρμένο, παλιά αίτηση), όχι στα επαγγελματικά.
+     * Ό,τι υπογράφηκε πριν τυπώνει το παλιό Green Pass.
+     *
+     * @kanonas K1
+     */
+    public function testTheNewGreenPassInEveryHomePlanButG1(): void
+    {
+        foreach (array_keys(DeiCatalogue::offered()) as $code) {
+            if (DeiCatalogue::isGas($code)) {
+                continue;
+            }
+
+            $home  = (DeiCatalogue::all()[$code]['category'] ?? '') === 'home';
+            $sheet = DeiCatalogue::paperwork($code, 8.0, '2026-12-16 10:00:00');
+            self::assertSame($home, in_array(DeiCatalogue::GREEN_PASS, $sheet, true), $code);
+            self::assertNotContains(DeiCatalogue::GREEN_PASS_V1, $sheet, $code);
+        }
+
+        self::assertNotContains(DeiCatalogue::GREEN_PASS, DeiCatalogue::paperwork('dei_g1', 8.0));
+        self::assertNotContains(DeiCatalogue::GREEN_PASS_V1, DeiCatalogue::paperwork('dei_g1', 8.0));
+
+        self::assertSame(DeiCatalogue::GREEN_PASS_V1, DeiCatalogue::greenPass('2026-12-14 23:59:59'));
+        self::assertSame(DeiCatalogue::GREEN_PASS, DeiCatalogue::greenPass('2026-12-15 00:00:00'));
+        self::assertSame(DeiCatalogue::GREEN_PASS, DeiCatalogue::greenPass(''));
+
+        $new = self::map(DeiCatalogue::GREEN_PASS);
+        self::assertSame([1], array_column($new['sigs'], 'page'));
+        self::assertCount(1, FormTemplates::pages(self::formsDir(), DeiCatalogue::GREEN_PASS, $new));
+        $old = self::map(DeiCatalogue::GREEN_PASS_V1);
+        self::assertCount(2, FormTemplates::pages(self::formsDir(), DeiCatalogue::GREEN_PASS_V1, $old));
+        self::assertContains(DeiCatalogue::GREEN_PASS_V1, DeiCatalogue::templates());
     }
 }

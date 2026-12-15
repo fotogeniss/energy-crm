@@ -93,8 +93,20 @@ final class DeiCatalogue
 
     public const CONTRACTS_V2_FROM = '2026-12-10 00:00:00';
 
-    /** (424) Οι Ειδικοί Όροι της υπηρεσίας Green Pass, στα οικιακά του πακέτου. */
-    public const GREEN_PASS = 'dei_greenpass';
+    /**
+     * (424) Οι Ειδικοί Όροι της υπηρεσίας Green Pass, στα οικιακά του πακέτου.
+     *
+     * (493) Η έκδοση 2025_09_30-V2 που έστειλε ο ιδιοκτήτης 15/12/2026: μία
+     * σελίδα, με θέση μόνο για την υπογραφή του πελάτη (χωρίς αριθμό ή
+     * διεύθυνση παροχής, ΑΦΜ)· το ονοματεπώνυμο τυπώνεται κάτω από την
+     * υπογραφή, όπως στην αίτηση αερίου. Νέο κλειδί, ώστε τα αρχεία του παλιού να μείνουν όπως είναι: ό,τι
+     * υπογράφηκε πριν από το `GREEN_PASS_V2_FROM` ξανατυπώνεται στο παλιό (K1).
+     */
+    public const GREEN_PASS = 'dei_greenpass_v2';
+
+    public const GREEN_PASS_V1 = 'dei_greenpass';
+
+    public const GREEN_PASS_V2_FROM = '2026-12-15 00:00:00';
 
     /**
      * (424) Ό,τι υπογράφηκε πριν από αυτή τη μέρα, υπογράφηκε πάνω στην
@@ -125,6 +137,17 @@ final class DeiCatalogue
      * Ειδικοί Όροι με τον τιμοκατάλογο είναι η δεύτερη σελίδα του καθενός.
      */
     public const APP_GAS = 'dei_fa_aitisi';
+
+    /**
+     * (492) Η νέα «Αίτηση/Σύμβαση Προμήθειας Φυσικού Αερίου» που έστειλε η
+     * ΔΕΗ 15/12/2026: ίδιο κείμενο και ίδιες θέσεις, χωρίς την ένδειξη
+     * «FHI 2160002387» κάτω από την υπογραφή της ΔΕΗ (όπως οι συμβάσεις
+     * ρεύματος του 473). Ό,τι υπογράφηκε πριν από το `GAS_V2_FROM`
+     * ξανατυπώνεται στο φύλλο που υπέγραψε (K1).
+     */
+    public const APP_GAS_V1 = 'dei_fa_aitisi_v1';
+
+    public const GAS_V2_FROM = '2026-12-15 00:00:00';
 
     /** (405) Ημερομηνία των εντύπων που έστειλε ο ιδιοκτήτης (Γ21, αέριο). */
     public const AS_OF_NOVEMBER = '2026-11-16';
@@ -360,7 +383,7 @@ final class DeiCatalogue
     public static function application(string $code, float $kva, string $signedAt = ''): string
     {
         if (self::isGas($code)) {
-            return self::APP_GAS;
+            return self::gasApplication($signedAt);
         }
 
         $large = $kva >= self::LARGE_KVA;
@@ -380,6 +403,24 @@ final class DeiCatalogue
         return $large ? self::APP_LARGE : self::APP_SMALL;
     }
 
+    /** (493) Το Green Pass: το νέο, ή το παλιό για ό,τι υπογράφηκε πάνω του (K1). */
+    public static function greenPass(string $signedAt = ''): string
+    {
+        return trim($signedAt) !== '' && $signedAt < self::GREEN_PASS_V2_FROM ? self::GREEN_PASS_V1 : self::GREEN_PASS;
+    }
+
+    /** (492) Η αίτηση αερίου: η νέα, ή η παλιά για ό,τι υπογράφηκε πάνω της (K1). */
+    public static function gasApplication(string $signedAt = ''): string
+    {
+        return trim($signedAt) !== '' && $signedAt < self::GAS_V2_FROM ? self::APP_GAS_V1 : self::APP_GAS;
+    }
+
+    /** (492) Είναι αυτό το φύλλο μια από τις αιτήσεις αερίου της ΔΕΗ; */
+    public static function isGasApplication(string $key): bool
+    {
+        return $key === self::APP_GAS || $key === self::APP_GAS_V1;
+    }
+
     /**
      * Όλα τα έντυπα της αίτησης, με τη σειρά που τυπώνονται.
      *
@@ -390,7 +431,7 @@ final class DeiCatalogue
         // (405) Αέριο: η αίτηση και οι Ειδικοί Όροι. Γενικοί Όροι φυσικού
         // αερίου δεν ήρθαν με τα έντυπα, και αυτοί του ρεύματος δεν ισχύουν.
         if (self::isGas($code)) {
-            return [self::APP_GAS, self::termsSheet($code)];
+            return [self::gasApplication($signedAt), self::termsSheet($code)];
         }
 
         // (424) Τα προγράμματα που πουλάμε: ακριβώς το πακέτο του ιδιοκτήτη.
@@ -400,7 +441,7 @@ final class DeiCatalogue
             $keys = [self::application($code, $kva, $signedAt)];
 
             if ((self::PLANS[$code]['category'] ?? '') === 'home') {
-                $keys[] = self::GREEN_PASS;
+                $keys[] = self::greenPass($signedAt);
             }
 
             $keys[] = self::termsSheet($code, $signedAt);
@@ -456,7 +497,7 @@ final class DeiCatalogue
             self::TERMS_SMALL, self::TERMS_LARGE, self::TERMS_DYN_LARGE,
             self::PRECONTRACT_HOME, self::PRECONTRACT_BUSINESS,
             self::CONTRACT_SMALL, self::CONTRACT_LARGE, self::GREEN_PASS, self::TERMS_4ALL_V1,
-            self::CONTRACT_SMALL_V1, self::CONTRACT_LARGE_V1,
+            self::CONTRACT_SMALL_V1, self::CONTRACT_LARGE_V1, self::APP_GAS_V1, self::GREEN_PASS_V1,
         ];
 
         foreach (array_keys(self::PLANS) as $code) {
