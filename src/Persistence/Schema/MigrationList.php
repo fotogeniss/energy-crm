@@ -23,6 +23,7 @@ use EnergyCRM\Persistence\Schema\Migrations\AddContractListIndexes;
 use EnergyCRM\Persistence\Schema\Migrations\AddCustomerAfmIndex;
 use EnergyCRM\Persistence\Schema\Migrations\AddCustomerContactPhoneColumn;
 use EnergyCRM\Persistence\Schema\Migrations\AddCustomerPhoneIndex;
+use EnergyCRM\Persistence\Schema\Migrations\AddDeiG22G23;
 use EnergyCRM\Persistence\Schema\Migrations\AddDeiGasBenefit;
 use EnergyCRM\Persistence\Schema\Migrations\AddEventReasonColumn;
 use EnergyCRM\Persistence\Schema\Migrations\AddEventStatusIndex;
@@ -173,6 +174,7 @@ final class MigrationList
             new SeedDeiFiber(),
             new SeedHeronPlans(),
             new AddDeiGasBenefit(),
+            new AddDeiG22G23(),
         ];
     }
 }

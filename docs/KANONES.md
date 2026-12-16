@@ -135,6 +135,7 @@
 | Ερώτηση ΔΕΗ Fiber χωρίς θέση στο χαρτί (482) | κάθε τιμή του `DeiFiberFill` έχει θέση σε φύλλο -- `DeiFiberFillTest::testEveryValueHasAPlaceOnPaper` |
 | Νέα αίτηση Volton 12/2026 (483) | ό,τι υπογράφηκε πριν το `VoltonPaperwork::CONSENT_FROM` τυπώνει `volton_he_v2`/`volton_fa_v1` -- `VoltonPaperworkTest` |
 | Τετραγωνάκι «Πάνω στο έντυπο» (484) | `PaperChoices` = καθρέφτης του `ECRM_FormFill::values()` -- `PaperChoicesMatchPrintTest` |
+| ΔΕΗ Γ22/Γ23, Γ1 ξανά (502) | πακέτο «Αίτηση/Σύμβαση», μεγάλου από 35 kVA· Γ1 χωρίς Green Pass· Γ1 που υπογράφηκε πριν κρατά παλιά αίτηση και `dei_eo_g1_v1` -- `DeiG22G23Test` |
 | ΔΕΗ GasBenefit (501) | αίτηση αερίου + Ειδικοί Όροι του προγράμματος, εγγύηση ολογράφως από τους Όρους· ο τύπος TTF δεν γίνεται τιμή €/kWh -- `DeiGasBenefitTest` |
 | Έντυπα ΗΡΩΝ (499), ρεύμα και αέριο | το πρόγραμμα διαλέγει το φύλλο, εκτός καταλόγου δεν τυπώνει· κάθε πεδίο του χάρτη είναι τιμή του `values()` -- `HeronPlansTest`, `HeronPrintTest` |
 

@@ -127,6 +127,19 @@ final class DeiCatalogue
 
     public const FOUR_ALL_SIGNED_FROM = '2026-12-02 00:00:00';
 
+    /**
+     * (502) Γ1/Γ1Ν ξαναμπαίνει στα προγράμματα που πουλάμε (Back office
+     * 16/12/2026, με τα πακέτα Γ1/Γ1Ν, Γ22 και Γ23). Ό,τι Γ1 υπογράφηκε πριν,
+     * υπογράφηκε ενώ ήταν αποσυρμένο: στην παλιά αίτηση με τους παλιούς Όρους
+     * (`dei_eo_g1_v1`), και εκεί ξανατυπώνεται (K1).
+     */
+    public const G1_PACKAGED_FROM = '2026-12-16 00:00:00';
+
+    public const TERMS_G1_V1 = 'dei_eo_g1_v1';
+
+    /** (502) Οικιακά του πακέτου ΧΩΡΙΣ Green Pass (ιδιοκτήτης 15/12: «εκτός από το Γ1»). */
+    private const NO_GREEN_PASS = ['dei_g1'];
+
     public const PRECONTRACT_HOME = 'dei_prosymv_oikiakou';
 
     public const PRECONTRACT_BUSINESS = 'dei_prosymv_epaggelmatikou';
@@ -165,7 +178,6 @@ final class DeiCatalogue
         'dei_myhome_4all_onerate',
         'dei_myhome_4students',
         'dei_myhome_dynamic',
-        'dei_g1',
         'dei_mybusiness_4all',
         'dei_mybusiness_dynamic',
     ];
@@ -265,6 +277,19 @@ final class DeiCatalogue
             'label' => 'ΔΕΗ Γ21 Επαγγελματικό', 'tariff' => 'Γ21 Επαγγελματικό', 'category' => 'business',
             'priceType' => 'special', 'sort' => 23, 'dynamic' => false,
             'note' => 'Επαγγελματίες χαμηλής τάσης, έως 25 kVA.',
+        ],
+        // (502) Back office 16/12/2026: Γ22 «Κυμαινόμενο» (κτίρια γραφείων,
+        // καταστήματα, βιοτεχνίες 25-250 kVA) και Γ23 «Ειδικό» (διζωνικός
+        // μετρητής, έως 250 kVA). Πάνω από 35 kVA η αίτηση μεγάλου πελάτη.
+        'dei_g22' => [
+            'label' => 'ΔΕΗ Γ22 Επαγγελματικό', 'tariff' => 'Γ22 Επαγγελματικό', 'category' => 'business',
+            'priceType' => 'variable', 'sort' => 24, 'dynamic' => false,
+            'note' => 'Επαγγελματίες χαμηλής τάσης, 25 έως 250 kVA. Χρέωση ισχύος 2,2 €/kW τον μήνα.',
+        ],
+        'dei_g23' => [
+            'label' => 'ΔΕΗ Γ23 Επαγγελματικό', 'tariff' => 'Γ23 Επαγγελματικό', 'category' => 'business',
+            'priceType' => 'special', 'sort' => 25, 'dynamic' => false,
+            'note' => 'Επαγγελματίες με διζωνικό μετρητή, έως 250 kVA.',
         ],
         // (405) Φυσικό αέριο, «Σταθερό Τιμολόγιο» 18 μηνών.
         'dei_myhome_gascontrol' => [
@@ -395,6 +420,10 @@ final class DeiCatalogue
             return self::TERMS_4ALL_V1;
         }
 
+        if ($code === 'dei_g1' && trim($signedAt) !== '' && $signedAt < self::G1_PACKAGED_FROM) {
+            return self::TERMS_G1_V1;
+        }
+
         return self::exists($code) ? 'dei_eo_' . substr($code, 4) : '';
     }
 
@@ -464,7 +493,7 @@ final class DeiCatalogue
         if (self::isPackaged($code, $signedAt)) {
             $keys = [self::application($code, $kva, $signedAt)];
 
-            if ((self::PLANS[$code]['category'] ?? '') === 'home') {
+            if ((self::PLANS[$code]['category'] ?? '') === 'home' && ! in_array($code, self::NO_GREEN_PASS, true)) {
                 $keys[] = self::greenPass($signedAt);
             }
 
@@ -506,6 +535,10 @@ final class DeiCatalogue
             return false;
         }
 
+        if ($code === 'dei_g1' && trim($signedAt) !== '' && $signedAt < self::G1_PACKAGED_FROM) {
+            return false;
+        }
+
         return self::exists($code) && ! self::isRetired($code) && ! self::isGas($code);
     }
 
@@ -522,6 +555,7 @@ final class DeiCatalogue
             self::PRECONTRACT_HOME, self::PRECONTRACT_BUSINESS,
             self::CONTRACT_SMALL, self::CONTRACT_LARGE, self::GREEN_PASS, self::TERMS_4ALL_V1,
             self::CONTRACT_SMALL_V1, self::CONTRACT_LARGE_V1, self::APP_GAS_V1, self::GREEN_PASS_V1,
+            self::TERMS_G1_V1,
         ];
 
         foreach (array_keys(self::PLANS) as $code) {

@@ -36,7 +36,7 @@ final class DeiCatalogueTest extends TestCase
 
     public function testEveryProgramHasACodeThatFitsTheColumn(): void
     {
-        self::assertCount(19, DeiCatalogue::all());
+        self::assertCount(21, DeiCatalogue::all());
 
         foreach (DeiCatalogue::all() as $code => $plan) {
             self::assertStringStartsWith('dei_', $code);
@@ -239,13 +239,16 @@ final class DeiCatalogueTest extends TestCase
     public function testSignaturesOnlyWhereTheDeiAsksForThem(): void
     {
         // (466) Το myHome 4All υπογράφεται πια· το παλιό φύλλο του (v1) όχι.
-        $unsigned = ['dei_myhome_4all_onerate', 'dei_g1', 'dei_mybusiness_4all'];
+        // (502) Το Γ1 υπογράφεται πια· το παλιό φύλλο του (v1) όχι.
+        $unsigned = ['dei_myhome_4all_onerate', 'dei_mybusiness_4all'];
 
         foreach (array_keys(DeiCatalogue::all()) as $code) {
             $map = self::map(DeiCatalogue::termsSheet($code));
             self::assertSame(in_array($code, $unsigned, true), ! empty($map['print_only']), $code);
             self::assertSame(in_array($code, $unsigned, true), empty($map['sigs']), $code);
         }
+
+        self::assertTrue(self::map(DeiCatalogue::TERMS_G1_V1)['print_only']);
 
         $v1 = self::map(DeiCatalogue::TERMS_4ALL_V1);
         self::assertTrue($v1['print_only']);
@@ -330,14 +333,16 @@ final class DeiCatalogueTest extends TestCase
         self::assertSame(
             [
                 'dei_myhome_enter', 'dei_myhome_entertwo', 'dei_myhome_maxima', 'dei_myhome_4all',
-                'dei_mybusiness_enter', 'dei_g21', 'dei_myhome_gascontrol', 'dei_mybuilding_gascontrol',
+                // (502) Γ1/Γ1Ν, Γ22, Γ23: Back office 16/12/2026.
+                'dei_g1', 'dei_mybusiness_enter', 'dei_g21', 'dei_g22', 'dei_g23',
+                'dei_myhome_gascontrol', 'dei_mybuilding_gascontrol',
                 // (501) GasBenefit, Back office 16/12/2026.
                 'dei_myhome_gasbenefit', 'dei_mybuilding_gasbenefit', 'dei_mybusiness_gasbenefit',
             ],
             array_keys(DeiCatalogue::offered())
         );
         self::assertTrue(DeiCatalogue::isRetired('dei_myhome_online'));
-        self::assertTrue(DeiCatalogue::isRetired('dei_g1'));
+        self::assertFalse(DeiCatalogue::isRetired('dei_g1'));
         self::assertFalse(DeiCatalogue::isRetired('dei_g21'));
         // Οι αποσυρμένοι κρατούν τα έντυπά τους για τις παλιές αιτήσεις.
         self::assertSame('dei_eo_myhome_online', DeiCatalogue::termsSheet('dei_myhome_online'));
@@ -512,7 +517,7 @@ final class DeiCatalogueTest extends TestCase
                 continue;
             }
 
-            $home  = (DeiCatalogue::all()[$code]['category'] ?? '') === 'home';
+            $home  = (DeiCatalogue::all()[$code]['category'] ?? '') === 'home' && $code !== 'dei_g1';
             $sheet = DeiCatalogue::paperwork($code, 8.0, '2026-12-16 10:00:00');
             self::assertSame($home, in_array(DeiCatalogue::GREEN_PASS, $sheet, true), $code);
             self::assertNotContains(DeiCatalogue::GREEN_PASS_V1, $sheet, $code);
