@@ -63,6 +63,50 @@ function cfName(list, id) {
 	return hit ? hit.name : '#' + id;
 }
 
+/* (506) Κοινή λογική στα φίλτρα: κάθε λίστα δείχνει μόνο επιλογές που, μαζί
+ * με τα άλλα επιλεγμένα φίλτρα, βγάζουν αιτήσεις. Ομάδα Call center -> μόνο
+ * συνεργάτες/πωλητές του Call center· συνεργάτης -> μόνο πωλητές του δικτύου
+ * του· ομάδα με πάροχους -> μόνο αυτοί οι πάροχοι. Ο server στενεύει ούτως ή
+ * άλλως (ListFilter)· εδώ απλώς δεν προσφέρουμε κάτι που θα έβγαζε 0.
+ *
+ * Οι άνθρωποι που επιτρέπουν τα ΑΛΛΑ φίλτρα (όχι το `skip`), ή null = όλοι. */
+function cfPeople(skip) {
+	var m = filterMeta || {}, st = contractsState, sets = [];
+	if (skip !== 'group' && st.group) sets.push(cfFind(m.groups, st.group, 'people'));
+	if (skip !== 'partner' && st.partner) sets.push(cfFind(m.partners, st.partner, 'network'));
+	if (skip !== 'seller' && st.seller) sets.push([st.seller]);
+	if (!sets.length) return null;
+	return sets.reduce(function (acc, ids) { return acc.filter(function (id) { return ids.indexOf(id) !== -1; }); });
+}
+
+function cfFind(list, id, field) {
+	var hit = (list || []).filter(function (x) { return x.id === id; })[0];
+	return hit && hit[field] ? hit[field] : [];
+}
+
+function cfMeets(ids, allowed) {
+	return allowed === null || (ids || []).some(function (id) { return allowed.indexOf(id) !== -1; });
+}
+
+/* Οι επιλογές κάθε φίλτρου μετά από τα υπόλοιπα. */
+function cfOptions(key) {
+	var m = filterMeta || {}, allowed = cfPeople(key);
+	if (key === 'group') return (m.groups || []).filter(function (g) { return cfMeets(g.people, allowed); });
+	if (key === 'partner') return (m.partners || []).filter(function (p) { return cfMeets(p.network, allowed); });
+	if (key === 'seller') return (m.sellers || []).filter(function (u) { return cfMeets([u.id], allowed); });
+	var limit = contractsState.group ? cfFind(m.groups, contractsState.group, 'providers') : [];
+	return (m.providers || []).filter(function (p) { return !limit.length || limit.indexOf(p.id) !== -1; });
+}
+
+/* Ό,τι έμεινε επιλεγμένο αλλά δεν ταιριάζει πια με τα υπόλοιπα, φεύγει. */
+function cfPrune(changed) {
+	CF_KEYS.forEach(function (k) {
+		if (k === changed || !contractsState[k]) return;
+		var ok = cfOptions(k).some(function (x) { return x.id === contractsState[k]; });
+		if (!ok) contractsState[k] = 0;
+	});
+}
+
 /* (504) Εικονίδια της λωρίδας: σταθερά SVG, χωρίς δεδομένα χρήστη. */
 var CF_ICON = {
 	group: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 14.5c3 0 6 1.5 6 4.5"/>',
@@ -84,10 +128,13 @@ function cfSvg(k, cls) {
 function filterBarHTML() {
 	if (!isSignature() || !filterMeta || !filterMeta.allowed) return '';
 	var m = filterMeta, st = contractsState;
-	function sel(key, label, list, optText) {
-		if (!list.length && key !== 'provider') return '';
+	function sel(key, label, all_, optText) {
+		// Η τιμή που φαίνεται βγαίνει από όλη τη λίστα· οι επιλογές μόνο από όσες ταιριάζουν.
+		if (!all_.length && key !== 'provider') return '';
+		var list = cfOptions(key);
+		if (!list.length && !st[key]) return '';
 		var on = st[key] > 0, all = 'Όλ' + (key === 'group' ? 'ες' : 'οι');
-		var value = on ? cfName(list, st[key]) + (key === 'partner' ? ' + δίκτυο' : '') : all;
+		var value = on ? cfName(all_, st[key]) + (key === 'partner' ? ' + δίκτυο' : '') : all;
 		var opts = list.map(function (x) {
 			return '<option value="' + x.id + '"' + (st[key] === x.id ? ' selected' : '') + '>' + esc(optText(x)) + '</option>';
 		}).join('');
@@ -126,6 +173,7 @@ function wireFilterBar(view) {
 	view.querySelectorAll('[data-cf]').forEach(function (el) {
 		el.addEventListener('change', function () {
 			contractsState[el.getAttribute('data-cf')] = parseInt(el.value, 10) || 0;
+			cfPrune(el.getAttribute('data-cf'));
 			apply();
 		});
 	});

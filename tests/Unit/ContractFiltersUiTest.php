@@ -79,4 +79,21 @@ final class ContractFiltersUiTest extends TestCase
         self::assertSame(1, substr_count($js, 'data-checkall> Επιλογή όλων'));
         self::assertStringContainsString('.sig-strow .ecrm-tabs {', $css);
     }
+
+    /**
+     * (506) Κοινή λογική: ομάδα Call center -> μόνο συνεργάτες/πωλητές της· ο
+     * server στέλνει ποιοι είναι σε κάθε ομάδα και δίκτυο (μόνο όσοι φαίνονται),
+     * η οθόνη κρύβει ό,τι θα έβγαζε 0 και ξεχνά ό,τι δεν ταιριάζει πια.
+     */
+    public function testEachListOffersOnlyChoicesThatMatchTheOthers(): void
+    {
+        $js  = self::read('public/assets/ecrm-view-contracts.js');
+        $php = self::read('src/Http/ContractListFiltersController.php');
+
+        self::assertStringContainsString('\'people\'    => $seen(Groups::peopleOf(', $php);
+        self::assertStringContainsString('\'network\' => $seen($p[\'net\'])', $php);
+        self::assertStringContainsString('static fn (int $id): bool => $scope->includes($id)', $php);
+        self::assertStringContainsString('var list = cfOptions(key);', $js);
+        self::assertStringContainsString("cfPrune(el.getAttribute('data-cf'));", $js);
+    }
 }
