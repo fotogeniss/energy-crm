@@ -96,4 +96,17 @@ final class ContractFiltersUiTest extends TestCase
         self::assertStringContainsString('var list = cfOptions(key);', $js);
         self::assertStringContainsString("cfPrune(el.getAttribute('data-cf'));", $js);
     }
+
+    /**
+     * (507) «Εδώ χάνεται»: η κύλιση έκρυβε την ενεργή κατάσταση στον υπολογιστή.
+     * Στον υπολογιστή αναδιπλώνεται· στο κινητό κυλά και η ενεργή έρχεται σε θέα.
+     */
+    public function testTheActiveStatusIsNeverHiddenOffTheStrip(): void
+    {
+        $js  = self::read('public/assets/ecrm-view-contracts.js');
+        $css = self::read('public/assets/ecrm-signature.css');
+
+        self::assertMatchesRegularExpression('/\.sig-strow \.ecrm-tabs \{[^}]*flex-wrap: wrap;/', $css);
+        self::assertStringContainsString("view.querySelector('.sig-strow .ecrm-tab.is-on')", $js);
+    }
 }

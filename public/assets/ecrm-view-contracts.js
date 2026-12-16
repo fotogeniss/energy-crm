@@ -752,6 +752,11 @@ function renderContracts(view, d) {
 		search.addEventListener('input', function () { clearTimeout(timer); var val = this.value; timer = setTimeout(function () { contractsState.q = val; contractsState.page = 1; loadContracts(); }, 350); });
 	}
 	wireFilterBar(view);
+	// (507) Στο κινητό η λωρίδα καταστάσεων κυλά: η ενεργή να φαίνεται πάντα.
+	var stOn = view.querySelector('.sig-strow .ecrm-tab.is-on');
+	if (stOn && stOn.parentNode.scrollWidth > stOn.parentNode.clientWidth) {
+		stOn.parentNode.scrollLeft = Math.max(0, stOn.offsetLeft - 8);
+	}
 	var rc = view.querySelector('[data-reason-clear]');
 	if (rc) rc.addEventListener('click', function () { contractsState.reason = ''; contractsState.reasonLabel = ''; contractsState.page = 1; loadContracts(); });
 	var ft = view.querySelector('[data-toggle-filters]');
