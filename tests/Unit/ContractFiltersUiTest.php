@@ -44,4 +44,21 @@ final class ContractFiltersUiTest extends TestCase
         // Ο Supervisor διαλέγει μόνο από τις δικές του ομάδες.
         self::assertStringContainsString('Groups::ledBy($all, get_current_user_id())', $php);
     }
+
+    /**
+     * (504) Μακέτα «A + γρήγορο διάστημα»: το ενεργό φίλτρο κλείνει με × πάνω
+     * του, το διάστημα είναι κουμπιά, και το select μένει εγγενές (πληκτρολόγιο,
+     * κινητό) αλλά διάφανο πάνω στο κουμπί.
+     */
+    public function testTheBarIsTheApprovedRailWithQuickPeriods(): void
+    {
+        $js  = self::read('public/assets/ecrm-view-contracts.js');
+        $css = self::read('public/assets/ecrm-signature.css');
+
+        self::assertStringContainsString('class="sig-cf__x" data-cf-x="', $js);
+        self::assertStringContainsString('data-cf-period="', $js);
+        self::assertStringContainsString('<select class="sig-cf__sel" data-cf="', $js);
+        self::assertStringNotContainsString('sig-cf__chips', $js);
+        self::assertMatchesRegularExpression('/\.sig-cf__sel \{[^}]*opacity: 0;/', $css);
+    }
 }

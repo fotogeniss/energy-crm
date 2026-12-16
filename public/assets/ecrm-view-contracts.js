@@ -56,79 +56,85 @@ function periodRange() {
 	return ['', ''];
 }
 
-var PERIODS = { '': 'Όλο', today: 'Σήμερα', week: 'Αυτή την εβδομάδα', month: 'Αυτόν τον μήνα', lastmonth: 'Προηγούμενος μήνας', custom: 'Από – έως' };
+var PERIODS = { '': 'Όλο', today: 'Σήμερα', week: 'Εβδομάδα', month: 'Μήνας', lastmonth: 'Προηγ. μήνας', custom: 'Από – έως' };
 
 function cfName(list, id) {
 	var hit = (list || []).filter(function (x) { return x.id === id; })[0];
 	return hit ? hit.name : '#' + id;
 }
 
-/* Η λωρίδα φίλτρων (νέα εμφάνιση). Μακέτα εγκρίθηκε 16/12/2026. */
+/* (504) Εικονίδια της λωρίδας: σταθερά SVG, χωρίς δεδομένα χρήστη. */
+var CF_ICON = {
+	group: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 14.5c3 0 6 1.5 6 4.5"/>',
+	partner: '<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4l-6 5M12 11.5l6 5"/>',
+	seller: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>',
+	provider: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
+	down: '<path d="m6 9 6 6 6-6"/>',
+	x: '<path d="M6 6l12 12M18 6 6 18"/>'
+};
+
+function cfSvg(k, cls) {
+	return '<svg class="' + cls + '" viewBox="0 0 24 24" aria-hidden="true">' + CF_ICON[k] + '</svg>';
+}
+
+/* Η λωρίδα φίλτρων (νέα εμφάνιση). (504) Μακέτα «A + γρήγορο διάστημα»
+ * εγκρίθηκε 16/12/2026: μία ήσυχη μπάρα, το ενεργό φίλτρο γεμίζει με × πάνω
+ * του, και από κάτω το διάστημα με ένα κλικ. Το select μένει εγγενές (και
+ * διάφανο πάνω στο κουμπί): πληκτρολόγιο και κινητό δουλεύουν όπως πριν. */
 function filterBarHTML() {
 	if (!isSignature() || !filterMeta || !filterMeta.allowed) return '';
 	var m = filterMeta, st = contractsState;
-	function sel(key, label, opts) {
-		var on = st[key] > 0;
-		return '<label class="sig-cf__f' + (on ? ' is-on' : '') + '"><span>' + esc(label) + '</span>' +
-			'<select class="sig-cf__sel" data-cf="' + key + '" aria-label="' + esc(label) + '"><option value="0">Όλ' + (key === 'group' ? 'ες' : 'οι') + '</option>' + opts + '</select></label>';
+	function sel(key, label, list, optText) {
+		if (!list.length && key !== 'provider') return '';
+		var on = st[key] > 0, all = 'Όλ' + (key === 'group' ? 'ες' : 'οι');
+		var value = on ? cfName(list, st[key]) + (key === 'partner' ? ' + δίκτυο' : '') : all;
+		var opts = list.map(function (x) {
+			return '<option value="' + x.id + '"' + (st[key] === x.id ? ' selected' : '') + '>' + esc(optText(x)) + '</option>';
+		}).join('');
+		return '<span class="sig-cf__f' + (on ? ' is-on' : '') + '">' + cfSvg(key, 'sig-cf__ic') +
+			'<span class="sig-cf__k">' + esc(label) + '</span><span class="sig-cf__v">' + esc(value) + '</span>' +
+			(on
+				? '<button type="button" class="sig-cf__x" data-cf-x="' + key + '" aria-label="Αφαίρεση φίλτρου ' + esc(label) + '">' + cfSvg('x', '') + '</button>'
+				: cfSvg('down', 'sig-cf__dn')) +
+			'<select class="sig-cf__sel" data-cf="' + key + '" aria-label="' + esc(label) + '"><option value="0">' + all + '</option>' + opts + '</select></span>';
 	}
-	var groups = (m.groups || []).map(function (g) {
-		return '<option value="' + g.id + '"' + (st.group === g.id ? ' selected' : '') + '>' + esc(g.name) + (g.network ? ' (δίκτυο)' : '') + '</option>';
-	}).join('');
-	var partners = (m.partners || []).map(function (p) {
-		var pad = p.depth > 0 ? new Array(p.depth + 1).join('\u00a0\u00a0') + '↳ ' : '';
-		return '<option value="' + p.id + '"' + (st.partner === p.id ? ' selected' : '') + '>' + esc(pad + p.name) + (p.team ? ' (+' + esc(String(p.team)) + ')' : '') + '</option>';
-	}).join('');
-	var sellers = (m.sellers || []).map(function (u) {
-		return '<option value="' + u.id + '"' + (st.seller === u.id ? ' selected' : '') + '>' + esc(u.name) + '</option>';
-	}).join('');
-	var provs = (m.providers || []).map(function (p) {
-		return '<option value="' + p.id + '"' + (st.provider === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>';
-	}).join('');
+	var rail = sel('group', 'Ομάδα', m.groups || [], function (g) { return g.name + (g.network ? ' (δίκτυο)' : ''); }) +
+		sel('partner', 'Συνεργάτης', m.partners || [], function (p) {
+			var pad = p.depth > 0 ? new Array(p.depth + 1).join('\u00a0\u00a0') + '↳ ' : '';
+			return pad + p.name + (p.team ? ' (+' + p.team + ')' : '');
+		}) +
+		sel('seller', 'Πωλητής', m.sellers || [], function (u) { return u.name; }) +
+		sel('provider', 'Πάροχος', m.providers || [], function (p) { return p.name; });
 	var periods = Object.keys(PERIODS).map(function (k) {
-		return '<option value="' + k + '"' + (st.period === k ? ' selected' : '') + '>' + esc(PERIODS[k]) + '</option>';
+		return '<button type="button" class="sig-cf__p' + (st.period === k ? ' is-on' : '') + '" data-cf-period="' + k + '"' +
+			' aria-pressed="' + (st.period === k ? 'true' : 'false') + '">' + esc(PERIODS[k]) + '</button>';
 	}).join('');
 
-	var chips = [];
-	if (st.group) chips.push(['group', 'Ομάδα: ' + cfName(m.groups, st.group)]);
-	if (st.partner) chips.push(['partner', 'Συνεργάτης: ' + cfName(m.partners, st.partner) + ' + δίκτυο']);
-	if (st.seller) chips.push(['seller', 'Πωλητής: ' + cfName(m.sellers, st.seller)]);
-	if (st.provider) chips.push(['provider', 'Πάροχος: ' + cfName(m.providers, st.provider)]);
-	if (st.period) {
-		var r = periodRange();
-		chips.push(['period', 'Διάστημα: ' + (st.period === 'custom' ? (fmtDay(r[0]) + ' – ' + fmtDay(r[1])) : PERIODS[st.period])]);
-	}
-
-	return '<div class="sig-cf">' +
-		(groups ? sel('group', 'Ομάδα', groups) : '') +
-		(partners ? sel('partner', 'Συνεργάτης', partners) : '') +
-		(sellers ? sel('seller', 'Πωλητής', sellers) : '') +
-		sel('provider', 'Πάροχος', provs) +
-		'<label class="sig-cf__f' + (st.period ? ' is-on' : '') + '"><span>Διάστημα</span><select class="sig-cf__sel" data-cf="period" aria-label="Διάστημα">' + periods + '</select></label>' +
+	return '<div class="sig-cf">' + rail +
+		(cfActive() ? '<button type="button" class="sig-cf__clear" data-cf-clear>Καθαρισμός</button>' : '') +
+	'</div>' +
+	'<div class="sig-cf__per"><div class="sig-cf__seg" role="group" aria-label="Διάστημα">' + periods + '</div>' +
 		(st.period === 'custom'
 			? '<span class="sig-cf__dates"><input type="date" class="sig-cf__date" data-cf-date="from" aria-label="Από" value="' + esc(st.from) + '">' +
 				'<span aria-hidden="true">–</span><input type="date" class="sig-cf__date" data-cf-date="to" aria-label="Έως" value="' + esc(st.to) + '"></span>'
 			: '') +
-	'</div>' +
-	(chips.length
-		? '<div class="sig-cf__chips">' + chips.map(function (c) {
-			return '<span class="sig-cf__chip">' + esc(c[1]) + '<button type="button" data-cf-x="' + c[0] + '" aria-label="Αφαίρεση φίλτρου">×</button></span>';
-		}).join('') + '<button type="button" class="sig-cf__clear" data-cf-clear>Καθαρισμός</button></div>'
-		: '');
-}
-
-function fmtDay(v) {
-	var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
-	return m ? m[3] + '/' + m[2] : '…';
+	'</div>';
 }
 
 function wireFilterBar(view) {
 	function apply() { contractsState.page = 1; if (cfActive()) setScope('team'); loadContracts(); }
 	view.querySelectorAll('[data-cf]').forEach(function (el) {
 		el.addEventListener('change', function () {
-			var k = el.getAttribute('data-cf');
-			if (k === 'period') { contractsState.period = el.value; if (el.value !== 'custom') { contractsState.from = ''; contractsState.to = ''; } }
-			else contractsState[k] = parseInt(el.value, 10) || 0;
+			contractsState[el.getAttribute('data-cf')] = parseInt(el.value, 10) || 0;
+			apply();
+		});
+	});
+	view.querySelectorAll('[data-cf-period]').forEach(function (b) {
+		b.addEventListener('click', function () {
+			var p = b.getAttribute('data-cf-period');
+			if (p === contractsState.period) return;
+			contractsState.period = p;
+			if (p !== 'custom') { contractsState.from = ''; contractsState.to = ''; }
 			apply();
 		});
 	});
