@@ -92,7 +92,7 @@ final class ContractListFiltersController implements Controller
                     // Πόσοι συνεργάτες είναι πάνω του: 0 = συνεργάτης, 1+ = υποσυνεργάτης.
                     'depth' => count(array_intersect($above, $partners)),
                     'path'  => $path,
-                    'team'  => count($this->networkOf($id)) - 1,
+                    'net'   => $this->networkOf($id),
                 ];
             } elseif (in_array(Roles::SELLER, $roles, true)) {
                 $sellers[] = ['id' => $id, 'name' => (string) $user->display_name];
@@ -102,19 +102,34 @@ final class ContractListFiltersController implements Controller
         // Οι υποσυνεργάτες κάτω από τον συνεργάτη τους, όπως στο δίκτυο.
         usort($partner, static fn (array $a, array $b): int => strcmp($a['path'], $b['path']));
 
+        // (506) Οι άνθρωποι κάθε ομάδας και το δίκτυο κάθε συνεργάτη, μόνο όσοι
+        // φαίνονται: με αυτά η οθόνη δείχνει μόνο επιλογές που βγάζουν κάτι
+        // (ομάδα Call center -> μόνο συνεργάτες και πωλητές του Call center).
+        $seen = static fn (array $ids): array => array_values(array_filter(
+            array_map('intval', $ids),
+            static fn (int $id): bool => $scope->includes($id)
+        ));
+
         return new WP_REST_Response([
             'ok'        => true,
             'allowed'   => true,
             'groups'    => array_map(
-                static fn (array $g): array => ['id' => $g['id'], 'name' => $g['name'], 'network' => $g['network']],
+                fn (array $g): array => [
+                    'id'        => $g['id'],
+                    'name'      => $g['name'],
+                    'network'   => $g['network'],
+                    'people'    => $seen(Groups::peopleOf($g, fn (): array => $this->network->partnerNetworkIds())),
+                    'providers' => $g['providers'],
+                ],
                 $this->visibleGroups()
             ),
             'partners'  => array_map(
                 static fn (array $p): array => [
-                    'id'    => $p['id'],
-                    'name'  => $p['name'],
-                    'depth' => $p['depth'],
-                    'team'  => max(0, $p['team']),
+                    'id'      => $p['id'],
+                    'name'    => $p['name'],
+                    'depth'   => $p['depth'],
+                    'team'    => max(0, count($p['net']) - 1),
+                    'network' => $seen($p['net']),
                 ],
                 $partner
             ),
