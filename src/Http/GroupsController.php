@@ -66,6 +66,7 @@ final class GroupsController implements Controller
                     'providers'   => ['type' => 'array', 'default' => [], 'items' => ['type' => 'integer']],
                     // (503) Όλο το δίκτυο συνεργατών αυτόματα· τα μέλη αγνοούνται.
                     'network'     => ['type' => 'boolean', 'default' => false],
+                    'excluded'    => ['type' => 'array', 'default' => [], 'items' => ['type' => 'integer']],
                 ],
             ],
         ]);
@@ -87,7 +88,9 @@ final class GroupsController implements Controller
     {
         $supervisors = array_map('intval', (array) $request['supervisors']);
         $network     = (bool) $request['network'];
-        $members     = $network ? [] : array_map('intval', (array) $request['members']);
+        // (511) Και στο δίκτυο: μέλη = όσοι προστέθηκαν με το χέρι.
+        $members     = array_map('intval', (array) $request['members']);
+        $excluded    = $network ? array_map('intval', (array) $request['excluded']) : [];
 
         foreach ($supervisors as $id) {
             if (! self::isSupervisor($id)) {
@@ -110,7 +113,8 @@ final class GroupsController implements Controller
                 $supervisors,
                 $members,
                 $this->knownProviders(array_map('intval', (array) $request['providers'])),
-                $network
+                $network,
+                $excluded
             );
         } catch (InvalidArgumentException $e) {
             return self::error($e->getMessage());
@@ -167,15 +171,14 @@ final class GroupsController implements Controller
 
         // (503) Η ομάδα «δίκτυο» δείχνει όλο το δίκτυο συνεργατών όπως είναι τώρα.
         $networkIds = null;
-        $peopleOf   = function (array $g) use (&$networkIds): array {
-            if (! $g['network']) {
-                return $g['members'];
-            }
-
-            $networkIds ??= $this->network?->partnerNetworkIds() ?? [];
-
-            return array_values(array_diff($networkIds, $g['supervisors']));
+        $netIds     = function () use (&$networkIds): array {
+            return $networkIds ??= $this->network?->partnerNetworkIds() ?? [];
         };
+        // (511) Ένας κανόνας για το ποιος είναι μέσα: Groups::peopleOf().
+        $peopleOf   = static fn (array $g): array => array_values(array_diff(
+            Groups::peopleOf($g, $netIds),
+            $g['supervisors']
+        ));
 
         $memberIds = [];
         foreach ($all as $g) {
@@ -207,8 +210,15 @@ final class GroupsController implements Controller
                         'id'    => $id,
                         'name'  => $names[$id] ?? '#' . $id,
                         'month' => $stats[$id]['month'] ?? 0,
+                        // (511) Μπήκε από το δίκτυο, όχι με το χέρι.
+                        'auto'  => $g['network'] && ! in_array($id, $g['members'], true),
                     ],
                     $inGroup
+                ),
+                'extra'       => $g['network'] ? $g['members'] : [],
+                'excluded'    => array_map(
+                    static fn (int $id): array => ['id' => $id, 'name' => $names[$id] ?? '#' . $id],
+                    $g['excluded']
                 ),
                 'month'       => $month,
                 'active'      => $active,

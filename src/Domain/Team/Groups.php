@@ -38,7 +38,7 @@ namespace EnergyCRM\Domain\Team;
 /**
  * @phpstan-type Group array{
  *   id: int, name: string, note: string, supervisors: list<int>, members: list<int>, providers: list<int>,
- *   network: bool
+ *   network: bool, excluded: list<int>
  * }
  */
 final class Groups
@@ -85,7 +85,9 @@ final class Groups
             $network     = ! empty($g['network']);
             $members     = [];
 
-            foreach ($network ? [] : self::ids($g['members'] ?? []) as $m) {
+            // (511) Και η ομάδα «δίκτυο» κρατά μέλη: όσους πρόσθεσε κανείς με
+            // το χέρι πέρα από το δίκτυο.
+            foreach (self::ids($g['members'] ?? []) as $m) {
                 if (isset($placed[$m]) || in_array($m, $supervisors, true)) {
                     continue;
                 }
@@ -102,6 +104,7 @@ final class Groups
                 'members'     => $members,
                 'providers'   => self::ids($g['providers'] ?? []),
                 'network'     => $network,
+                'excluded'    => $network ? array_values(array_diff(self::ids($g['excluded'] ?? []), $members)) : [],
             ];
         }
 
@@ -193,9 +196,16 @@ final class Groups
      */
     public static function peopleOf(array $group, ?callable $networkIds = null): array
     {
-        $members = $group['network'] ? ($networkIds === null ? [] : $networkIds()) : $group['members'];
+        $members = $group['members'];
 
-        return array_values(array_unique([...$group['supervisors'], ...array_map('intval', $members)]));
+        // (511) Δίκτυο: όλο το δίκτυο, συν όσους προστέθηκαν, μείον όσους
+        // βγήκαν με το χέρι (δεν ξαναμπαίνουν αυτόματα).
+        if ($group['network']) {
+            $auto    = $networkIds === null ? [] : array_map('intval', $networkIds());
+            $members = array_values(array_diff([...$auto, ...$members], $group['excluded']));
+        }
+
+        return array_values(array_unique([...$group['supervisors'], ...$members]));
     }
 
     /**
@@ -236,7 +246,8 @@ final class Groups
      * @param list<int>   $supervisors
      * @param list<int>   $members
      * @param list<int>   $providers κενή = όλοι οι πάροχοι
-     * @param bool        $network   (503) όλο το δίκτυο αυτόματα, χωρίς μέλη
+     * @param bool        $network   (503) όλο το δίκτυο αυτόματα
+     * @param list<int>   $excluded  (511) όσοι του δικτύου βγήκαν με το χέρι
      * @return array{groups: list<Group>, id: int}
      */
     public static function save(
@@ -248,6 +259,7 @@ final class Groups
         array $members,
         array $providers = [],
         bool $network = false,
+        array $excluded = [],
     ): array {
         $name = self::clip($name, self::NAME_MAX);
 
@@ -256,7 +268,8 @@ final class Groups
         }
 
         $supervisors = self::ids($supervisors);
-        $members     = $network ? [] : array_values(array_diff(self::ids($members), $supervisors));
+        $members     = array_values(array_diff(self::ids($members), $supervisors));
+        $excluded    = $network ? array_values(array_diff(self::ids($excluded), $members, $supervisors)) : [];
         $providers   = self::ids($providers);
         sort($providers);
 
@@ -273,7 +286,7 @@ final class Groups
             if ($g['id'] === $id) {
                 $g     = ['id' => $id, 'name' => $name, 'note' => self::clip($note, self::NOTE_MAX),
                     'supervisors' => $supervisors, 'members' => $members, 'providers' => $providers,
-                    'network' => $network];
+                    'network' => $network, 'excluded' => $excluded];
                 $found = true;
             } else {
                 $g['members'] = array_values(array_diff($g['members'], $members));
@@ -285,7 +298,7 @@ final class Groups
         if (! $found) {
             $out[] = ['id' => $id, 'name' => $name, 'note' => self::clip($note, self::NOTE_MAX),
                 'supervisors' => $supervisors, 'members' => $members, 'providers' => $providers,
-                'network' => $network];
+                'network' => $network, 'excluded' => $excluded];
         }
 
         return ['groups' => $out, 'id' => $id];

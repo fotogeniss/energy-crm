@@ -255,7 +255,7 @@ final class ContractListFiltersController implements Controller
      * μόνο οι δικές του στον Supervisor.
      *
      * @return list<array{id: int, name: string, note: string, supervisors: list<int>, members: list<int>,
-     *   providers: list<int>, network: bool}>
+     *   providers: list<int>, network: bool, excluded: list<int>}>
      */
     private function visibleGroups(): array
     {

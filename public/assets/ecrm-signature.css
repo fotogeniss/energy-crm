@@ -3954,6 +3954,16 @@
 	display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; border-radius: 999px;
 	background: var(--sig-solid); box-shadow: 0 0 0 1px var(--sig-hair); font-size: var(--fs-12-5); color: var(--sig-ink);
 }
+/* (511) Ομάδα «δίκτυο»: από πού μπήκε κάθε μέλος, και όσοι βγήκαν με το χέρι. */
+.ecrm-app[data-ui="signature"] .sig-grp__tag {
+	font-style: normal; font-size: var(--fs-11); font-weight: 700; padding: 3px 8px; border-radius: 99px;
+	background: var(--sig-violet-t); color: var(--sig-violet); white-space: nowrap;
+}
+.ecrm-app[data-ui="signature"] .sig-grp__tag.is-hand { background: var(--sig-green-tint); color: var(--sig-green-ink); }
+.ecrm-app[data-ui="signature"] .sig-grp__outh { margin: 14px 2px 6px; font-size: var(--fs-13); font-weight: 700; color: var(--sig-ink-3); }
+.ecrm-app[data-ui="signature"] .sig-grp__outh b { margin-left: 4px; color: var(--sig-ink-2); }
+.ecrm-app[data-ui="signature"] .sig-mrow.is-out > span b { color: var(--sig-ink-3); text-decoration: line-through; }
+.ecrm-app[data-ui="signature"] .sig-mrow.is-out .sig-av { opacity: .5; }
 .ecrm-app[data-ui="signature"] .sig-grp__note.is-amber { background: var(--sig-amber-t); color: var(--sig-amber); }
 .ecrm-app[data-ui="signature"] .sig-grp__note svg { margin-top: 1px; }
 .ecrm-app[data-ui="signature"] .sig-grp__mhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
