@@ -176,6 +176,12 @@ final class DeiCatalogue
         // Ενέργεια, Ειδικοί Όροι myHome GasControl 11.26).
         'dei_myhome_gascontrol'     => 'Μηδέν ευρώ (0,00 €) - προωθητική ενέργεια',
         'dei_mybuilding_gascontrol' => 'Τριακόσια ευρώ (300,00 €)',
+        // (501) GasBenefit, Ειδικοί Όροι που έστειλε το Back office 16/12/2026.
+        // myHome: «Προωθητική Ενέργεια — Μηδενική Εγγύηση» (κατά παρέκκλιση
+        // των 100 € του Όρου 2). myBuilding / myBusiness: 300 € στον 1ο λογαριασμό.
+        'dei_myhome_gasbenefit'     => 'Μηδέν ευρώ (0,00 €) - προωθητική ενέργεια',
+        'dei_mybuilding_gasbenefit' => 'Τριακόσια ευρώ (300,00 €)',
+        'dei_mybusiness_gasbenefit' => 'Τριακόσια ευρώ (300,00 €)',
     ];
 
     /**
@@ -270,6 +276,24 @@ final class DeiCatalogue
             'label' => 'ΔΕΗ myBuilding GasControl', 'tariff' => 'ΔΕΗ myBuilding GasControl 11.26',
             'category' => 'communal', 'priceType' => 'fixed', 'sort' => 31, 'dynamic' => false, 'energy' => 'gas',
             'note' => 'Κεντρική θέρμανση (πολυκατοικία). 18 μήνες, εγγύηση 300 €.',
+        ],
+        // (501) Φυσικό αέριο, «Κυμαινόμενο Τιμολόγιο» 24 μηνών πάνω στο TTF
+        // (Ειδικοί Όροι GasBenefit, Back office 16/12/2026).
+        'dei_myhome_gasbenefit' => [
+            'label' => 'ΔΕΗ myHome GasBenefit', 'tariff' => 'ΔΕΗ myHome GasBenefit', 'category' => 'home',
+            'priceType' => 'variable', 'sort' => 32, 'dynamic' => false, 'energy' => 'gas',
+            'note' => 'Αυτόνομη θέρμανση, ζεστό νερό, κουζίνα. Κυμαινόμενο (TTF), 24 μήνες,'
+                . ' χωρίς εγγύηση (προωθητική).',
+        ],
+        'dei_mybuilding_gasbenefit' => [
+            'label' => 'ΔΕΗ myBuilding GasBenefit', 'tariff' => 'ΔΕΗ myBuilding GasBenefit',
+            'category' => 'communal', 'priceType' => 'variable', 'sort' => 33, 'dynamic' => false, 'energy' => 'gas',
+            'note' => 'Κεντρική θέρμανση (πολυκατοικία). Κυμαινόμενο (TTF), 24 μήνες, εγγύηση 300 €.',
+        ],
+        'dei_mybusiness_gasbenefit' => [
+            'label' => 'ΔΕΗ myBusiness GasBenefit', 'tariff' => 'ΔΕΗ myBusiness GasBenefit',
+            'category' => 'business', 'priceType' => 'variable', 'sort' => 34, 'dynamic' => false, 'energy' => 'gas',
+            'note' => 'Επαγγελματίες. Κυμαινόμενο (TTF), 24 μήνες, εγγύηση 300 €.',
         ],
     ];
 

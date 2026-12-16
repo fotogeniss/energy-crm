@@ -100,6 +100,21 @@ final class DeiPrices2026
             // Φυσικό αέριο, Ειδικοί Όροι 11.26: σταθερή Χρέωση Ενέργειας 18 μηνών.
             'dei_myhome_gascontrol'     => self::flat(0.0649, 14.9, 'έντυπο 11.26· σταθερή για 18 μήνες'),
             'dei_mybuilding_gascontrol' => self::flat(0.0799, 14.9, 'έντυπο 11.26· σταθερή για 18 μήνες'),
+            // (501) GasBenefit: η Χρέωση Ενέργειας είναι τύπος πάνω στην τιμή TTF
+            // του μήνα, όχι αριθμός· €/kWh κενό, ο τύπος στη σημείωση.
+            'dei_myhome_gasbenefit'     => self::ttf(5.0, '1,03 × TTF + 0,004 €/kWh· 24 μήνες'),
+            'dei_mybuilding_gasbenefit' => self::ttf(null, '1,03 × TTF + 0,008 €/kWh, χωρίς πάγιο· 24 μήνες'),
+            'dei_mybusiness_gasbenefit' => self::ttf(5.0, '1,01 × TTF + 0,010 €/kWh· 24 μήνες'),
+        ];
+    }
+
+    /** @return array{price_kwh: null, fixed_charge: float|null, pricing: array<string, mixed>} */
+    private static function ttf(?float $fixed, string $note): array
+    {
+        return [
+            'price_kwh'    => null,
+            'fixed_charge' => $fixed,
+            'pricing'      => ['kind' => 'flat', 'note' => $note],
         ];
     }
 

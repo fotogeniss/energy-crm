@@ -36,7 +36,7 @@ final class DeiCatalogueTest extends TestCase
 
     public function testEveryProgramHasACodeThatFitsTheColumn(): void
     {
-        self::assertCount(16, DeiCatalogue::all());
+        self::assertCount(19, DeiCatalogue::all());
 
         foreach (DeiCatalogue::all() as $code => $plan) {
             self::assertStringStartsWith('dei_', $code);
@@ -331,6 +331,8 @@ final class DeiCatalogueTest extends TestCase
             [
                 'dei_myhome_enter', 'dei_myhome_entertwo', 'dei_myhome_maxima', 'dei_myhome_4all',
                 'dei_mybusiness_enter', 'dei_g21', 'dei_myhome_gascontrol', 'dei_mybuilding_gascontrol',
+                // (501) GasBenefit, Back office 16/12/2026.
+                'dei_myhome_gasbenefit', 'dei_mybuilding_gasbenefit', 'dei_mybusiness_gasbenefit',
             ],
             array_keys(DeiCatalogue::offered())
         );

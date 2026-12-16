@@ -451,7 +451,7 @@ function renderDetail(view, d) {
 	/* (353h) Τα κουμπιά ενεργειών, μία φορά: τα χρησιμοποιούν και η κλασική
 	   καρτέλα και η «Signature». Ίδια data-* και στις δύο, οπότε η καλωδίωση
 	   πιο κάτω (querySelector μέσα στο view) δεν ξέρει ποια ζωγραφίστηκε. */
-	var printBtnHTML = '<button type="button" class="ecrm-btn ecrm-btn--ghost ecrm-btn--sm" data-printform="' + c.id + '"><svg class="ecrm-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 18H5a2 2 0 01-2-2v-4a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2h-2M7 15h10v6H7z"/></svg> PDF αίτησης</button>';
+	var printBtnHTML = '<button type="button" class="ecrm-btn ecrm-btn--ghost ecrm-btn--sm" data-printform="' + c.id + '"><svg class="ecrm-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 18H5a2 2 0 01-2-2v-4a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2h-2M7 15h10v6H7z"/></svg> <span>PDF<span class="sig-xl"> αίτησης</span></span></button>';
 	var editBtnHTML = '<button type="button" class="ecrm-btn ecrm-btn--primary ecrm-btn--sm" data-detail-edit>' + svgIcon('edit') + ' Επεξεργασία</button>';
 	var signBtnHTML = ( c.status !== 'active' && c.status !== 'cancelled'
 		? '<button type="button" class="ecrm-btn ecrm-btn--primary" data-sign="' + c.id + '"><svg class="ecrm-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M4 16l9-9 3 3-9 9H4z"/><path d="M13 5l3 3"/></svg> Στείλε για υπογραφή</button>'
@@ -508,41 +508,77 @@ function renderDetail(view, d) {
 			// (385) Κάτω από το τρέχον βήμα, η κατάσταση· στα άλλα, τα στοιχεία.
 			var sub = st.current ? statuses[c.status] || c.status : subs[i];
 			if (i === 3 && st.state === 'ok' && c.status !== 'active') sub = statuses[c.status] || c.status;
-			return '<li class="sig-stage__s is-' + esc(st.state) + '"><b>' + marks[st.state] + esc(st.label) + '</b><small>' + (sub ? esc(sub) : ' ') + '</small></li>';
+			// (500) Το σημάδι και η κατάσταση με δικές τους κλάσεις: στο κινητό
+			// οι σταθμοί γίνονται κουκκίδες και τα κρύβουν.
+			var isStatus = st.current || (i === 3 && st.state === 'ok' && c.status !== 'active');
+			return '<li class="sig-stage__s is-' + esc(st.state) + '"><b><span class="sig-stage__m">' + marks[st.state] + '</span>' +
+				esc(st.label) + '</b><small' + (isStatus ? ' class="is-status"' : '') + '>' + (sub ? esc(sub) : ' ') + '</small></li>';
 		}).join('') + '</ol>' + readyHTML();
 
 		var sub = ['#' + (c.code || c.id), [c.provider_name, c.program_name].filter(Boolean).join(' '),
 			c.created_at ? 'δημιουργήθηκε ' + fmtDate(c.created_at) : ''].filter(Boolean).join(' · ');
 
 		var mobile = c.energy_type === 'mobile';
-		var who = fact('ΑΦΜ', c.afm) + fact('ΔΟΥ', c.doy) + fact('ΑΔΤ', c.adt) +
-			fact('Κινητό', c.mobile) + fact('Τηλέφωνο', c.phone) + fact('Email', c.email, true) +
-			fact('Πατρώνυμο', c.father_name) + fact('Ημ. γέννησης', c.birth_date);
-		var where = fact('Διεύθυνση', [c.street, c.street_no].filter(Boolean).join(' ')) +
-			fact('Πόλη / ΤΚ', [c.city, c.postal_code].filter(Boolean).join(' · ')) + fact('Νομός', c.region) +
-			(mobile ? '' : fact('Αρ. παροχής', c.supply_number) + fact('Μετρητής', c.meter_number) + fact('Τιμολόγιο', c.invoice_code)) +
-			fact('Πάροχος', c.provider_name) + fact('Πρόγραμμα', c.program_name) + fact('Αριθμός αίτησης', c.provider_ref) +
-			fact('Είδος', energy) + fact('Ενεργοποίηση', acts[c.activation_type] || c.activation_type);
+		/* (500) Τα στοιχεία ως λίστα [ετικέτα, τιμή, φαρδύ]. Στο κινητό τα κενά
+		 * κρύβονται και μαζεύονται σε μία γραμμή «Λείπουν: …» με «Συμπλήρωσε». */
+		var whoList = [['ΑΦΜ', c.afm], ['ΔΟΥ', c.doy], ['ΑΔΤ', c.adt], ['Κινητό', c.mobile], ['Τηλέφωνο', c.phone],
+			['Email', c.email, true], ['Πατρώνυμο', c.father_name], ['Ημ. γέννησης', c.birth_date]];
+		var whereList = [['Διεύθυνση', [c.street, c.street_no].filter(Boolean).join(' ')],
+			['Πόλη / ΤΚ', [c.city, c.postal_code].filter(Boolean).join(' · ')], ['Νομός', c.region]]
+			.concat(mobile ? [] : [['Αρ. παροχής', c.supply_number], ['Μετρητής', c.meter_number], ['Τιμολόγιο', c.invoice_code]])
+			.concat([['Πάροχος', c.provider_name], ['Πρόγραμμα', c.program_name], ['Αριθμός αίτησης', c.provider_ref],
+				['Είδος', energy], ['Ενεργοποίηση', acts[c.activation_type] || c.activation_type]]);
+		function factsHTML(list) {
+			var miss = list.filter(function (f) { return !f[1]; }).map(function (f) { return f[0]; });
+			var shown = miss.slice(0, 4).join(', ') + (miss.length > 4 ? ' +' + (miss.length - 4) : '');
+			return '<div class="sig-facts">' + list.map(function (f) { return fact(f[0], f[1], f[2]); }).join('') + '</div>' +
+				(miss.length ? '<div class="sig-miss"><span>Λείπουν: ' + esc(shown) + '</span>' +
+					'<button type="button" class="sig-miss__go" data-miss-edit>Συμπλήρωσε</button></div>' : '');
+		}
+		var whoDone = whoList.filter(function (f) { return f[1]; }).length;
+		var hasName = name !== '—';
+		var avIcon = c.energy_type === 'gas'
+			? '<path d="M12 3c3 4 5 6.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-5 .5 1.5 1.5 2.5 3 3 0-3-1-5.5 0-8z"/>'
+			: c.energy_type === 'power' ? '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'
+			: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>';
+		var nowStage = stages.filter(function (st) { return st.current; })[0] || stages[stages.length - 1];
 
+		// (500) Κεφαλίδα και σταθμοί μέσα στο .sig-hero: στον υπολογιστή δεν
+		// έχει στυλ (ίδια εικόνα με πριν)· στο κινητό γίνεται μία κάρτα.
 		return '<div class="sig-detail">' +
 			'<button type="button" class="sig-detail__back" data-go="contracts"><svg class="ecrm-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg> Αιτήσεις</button>' +
+			'<div class="sig-hero">' +
 			'<header class="sig-dh">' +
-				'<span class="sig-dh__av" style="--h:' + tint(name) + '">' + esc(initials(name)) + '</span>' +
-				'<div class="sig-dh__who"><h2>' + esc(name) + '</h2><small>' + esc(sub) +
+				'<div class="sig-dh__id">' +
+				'<span class="sig-dh__av" style="--h:' + tint(name) + '">' + (hasName ? esc(initials(name))
+					: '<svg class="ecrm-i" viewBox="0 0 24 24" aria-hidden="true">' + avIcon + '</svg>') + '</span>' +
+				'<div class="sig-dh__who"><div class="sig-dh__nm"><h2' + (hasName ? '' : ' class="is-empty"') + '>' +
+					(hasName ? esc(name) : 'Χωρίς όνομα πελάτη') + '</h2>' +
+					'<span class="sig-dh__pill is-' + esc(nowStage.state) + '">' + esc(statuses[c.status] || c.status) + '</span></div>' +
+					'<div class="sig-dh__plan">' + (c.provider_name ? providerMark(c.provider_name, c.provider_logo) : '') +
+					'<span>' + esc(c.program_name || c.provider_name || energy) + '</span></div>' +
+					'<small>' + esc(sub) +
 					(c.consent_at ? ' <span class="sig-dh__gdpr" title="Συναίνεση: ' + esc(fmtDate(c.consent_at)) + '">✓ GDPR</span>' : '') + '</small></div>' +
+				'</div>' +
+				'<div class="sig-dh__meta"><span>#' + esc(c.code || c.id) + '</span>' +
+					(c.created_at ? '<span>' + esc(fmtDate(c.created_at)) + '</span>' : '') +
+					(c.consent_at ? '<span class="is-ok">✓ GDPR</span>' : '') + '</div>' +
 				// (425) Το «PDF αίτησης» φανερό, δίπλα στο «Επεξεργασία» (ιδιοκτήτης
 				// 19/11: «η εκτύπωση δεν υπάρχει πουθενά» -- ήταν κρυμμένη στο «⋯»).
 				// Μακέτα εγκρίθηκε την ίδια μέρα.
 				'<div class="sig-dh__acts">' + signBtnHTML + printBtnHTML + editBtnHTML + companionSlot +
-					'<details class="sig-dh__more" data-dh-more><summary aria-label="Περισσότερες ενέργειες">⋯</summary>' +
+					'<details class="sig-dh__more" data-dh-more><summary aria-label="Περισσότερες ενέργειες"><span aria-hidden="true">⋯</span>' +
+					'<small class="sig-dh__ml">Άλλα</small></summary>' +
 					'<div class="sig-dh__menu">' + provBtnHTML + trackBtnHTML + taskBtnHTML + delBtnHTML + '</div></details>' +
 				'</div>' +
 			'</header>' +
 			stageHTML +
+			'</div>' +
 			'<div class="sig-dgrid"><div class="sig-dmain">' +
-				'<section class="ecrm-card sig-dcard"><h3 class="sig-ch">Στοιχεία πελάτη</h3><div class="sig-facts">' + who + '</div>' +
+				'<section class="ecrm-card sig-dcard"><h3 class="sig-ch">Στοιχεία πελάτη <b class="sig-ch__n">' + whoDone + ' από ' + whoList.length + '</b></h3>' +
+				factsHTML(whoList) +
 				'<h3 class="sig-ch sig-ch--prov"><span>' + (mobile ? 'Διεύθυνση και πρόγραμμα' : 'Παροχή και πρόγραμμα') + '</span>' +
-					(c.provider_name ? providerMark(c.provider_name, c.provider_logo) : '') + '</h3><div class="sig-facts">' + where + '</div>' +
+					(c.provider_name ? providerMark(c.provider_name, c.provider_logo) : '') + '</h3>' + factsHTML(whereList) +
 				(c.notes ? '<div class="sig-notes"><small>Σχόλια</small>' + esc(c.notes) + '</div>' : '') +
 				'</section>' +
 				filesCard(c) +
@@ -709,6 +745,10 @@ function renderDetail(view, d) {
 
 	var dEdit = view.querySelector('[data-detail-edit]');
 	if (dEdit) dEdit.addEventListener('click', function () { openEdit(c); });
+	// (500) «Λείπουν: … Συμπλήρωσε» ανοίγει την ίδια επεξεργασία.
+	Array.prototype.forEach.call(view.querySelectorAll('[data-miss-edit]'), function (b) {
+		b.addEventListener('click', function () { openEdit(c); });
+	});
 
 	var delBtn = view.querySelector('[data-detail-del]');
 	if (delBtn) delBtn.addEventListener('click', function () {
@@ -1520,7 +1560,7 @@ function fillCompanion(view, c) {
 				'<svg class="ecrm-i" viewBox="0 0 24 24" aria-hidden="true">' + (gas
 					? '<path d="M12 3c3 4 5 6.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-5 .5 1.5 1.5 2.5 3 3 0-3-1-5.5 0-8z"/>'
 					: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>') +
-				'</svg> + ' + esc(label) + ' στον ίδιο πελάτη</button>';
+				'</svg> <span>+ ' + esc(label) + '<span class="sig-xl"> στον ίδιο πελάτη</span></span></button>';
 			slot.querySelector('[data-companion-add]').addEventListener('click', function () {
 				var btn = this; btn.disabled = true;
 				addCompanion(c.id).finally(function () { btn.disabled = false; });

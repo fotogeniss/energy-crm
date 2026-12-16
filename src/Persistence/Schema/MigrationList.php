@@ -23,6 +23,7 @@ use EnergyCRM\Persistence\Schema\Migrations\AddContractListIndexes;
 use EnergyCRM\Persistence\Schema\Migrations\AddCustomerAfmIndex;
 use EnergyCRM\Persistence\Schema\Migrations\AddCustomerContactPhoneColumn;
 use EnergyCRM\Persistence\Schema\Migrations\AddCustomerPhoneIndex;
+use EnergyCRM\Persistence\Schema\Migrations\AddDeiGasBenefit;
 use EnergyCRM\Persistence\Schema\Migrations\AddEventReasonColumn;
 use EnergyCRM\Persistence\Schema\Migrations\AddEventStatusIndex;
 use EnergyCRM\Persistence\Schema\Migrations\AddFileExpiryColumn;
@@ -171,6 +172,7 @@ final class MigrationList
             new PriceVoltonBlueFlat24mHome(),
             new SeedDeiFiber(),
             new SeedHeronPlans(),
+            new AddDeiGasBenefit(),
         ];
     }
 }
