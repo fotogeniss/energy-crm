@@ -1190,107 +1190,130 @@
 	.ecrm-app[data-ui="signature"] .sig-fact.is-wide { grid-column: 1 / -1; }
 }
 
-/* ═══ (503/504) Φίλτρα της λίστας Αιτήσεων: Ομάδα, Συνεργάτης, Πωλητής, Πάροχος, Διάστημα ═══
- * Markup: filterBarHTML() στο ecrm-view-contracts.js. (504) Μακέτα «A + γρήγορο
- * διάστημα» εγκρίθηκε 16/12/2026: ήσυχη μπάρα, το ενεργό φίλτρο γεμίζει (ink),
- * το εγγενές select απλώνεται διάφανο πάνω στο κουμπί. */
-.ecrm-app[data-ui="signature"] .sig-cf {
-	display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 12px 0 0; padding: 5px;
-	border-radius: 16px; background: var(--sig-fill);
+/* ═══ (503/508) Φίλτρα της λίστας Αιτήσεων ═══
+ * (508) Μακέτα «A» εγκρίθηκε 16/12/2026: κουμπί «Φίλτρα (N)» δίπλα στην
+ * αναζήτηση, πάνελ με Ομάδα/Συνεργάτη/Πωλητή/Πάροχο/Διάστημα, τα ενεργά σαν
+ * chips. Markup: filterButtonHTML(), filterBarHTML() στο ecrm-view-contracts.js. */
+.ecrm-app[data-ui="signature"] .sig-cfbtn {
+	display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 14px; border: 1px solid var(--sig-hair);
+	border-radius: 12px; background: var(--sig-solid); color: var(--sig-ink); font: inherit; font-size: var(--fs-13);
+	font-weight: 600; white-space: nowrap; cursor: pointer;
 }
-.ecrm-app[data-ui="signature"] .sig-cf__f {
-	position: relative; display: inline-flex; align-items: center; gap: 7px; min-width: 0; height: 38px; padding: 0 12px;
-	border-radius: 12px; color: var(--sig-ink-2); font-size: var(--fs-13-5); transition: background .15s, box-shadow .15s;
+.ecrm-app[data-ui="signature"] .sig-cfbtn.is-on,
+.ecrm-app[data-ui="signature"] .sig-cfbtn[aria-expanded="true"] { background: var(--sig-ink); border-color: var(--sig-ink); color: var(--sig-solid); }
+.ecrm-app[data-ui="signature"] .sig-cfbtn__n {
+	min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--sig-green-hi); color: var(--sig-green-ink);
+	font-size: var(--fs-11-5); font-weight: 800; text-align: center;
 }
-.ecrm-app[data-ui="signature"] .sig-cf__f:hover { background: var(--sig-solid); box-shadow: var(--sig-lift); }
-.ecrm-app[data-ui="signature"] .sig-cf__f:focus-within { box-shadow: inset 0 0 0 2px var(--sig-green); }
-.ecrm-app[data-ui="signature"] .sig-cf__ic { flex: none; width: 15px; height: 15px; color: var(--sig-ink-3); }
-.ecrm-app[data-ui="signature"] .sig-cf__f svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.ecrm-app[data-ui="signature"] .sig-cf__k { color: var(--sig-ink-3); font-weight: 500; white-space: nowrap; }
-.ecrm-app[data-ui="signature"] .sig-cf__v {
-	min-width: 0; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-	color: var(--sig-ink); font-weight: 700;
+.ecrm-app[data-ui="signature"] .sig-cfwrap { position: relative; }
+.ecrm-app[data-ui="signature"] .sig-cfchips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; }
+.ecrm-app[data-ui="signature"] .sig-cfchip {
+	display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 5px 0 11px; border-radius: 999px;
+	background: var(--sig-green-tint); color: var(--sig-green-ink); font-size: var(--fs-13); font-weight: 600;
 }
-.ecrm-app[data-ui="signature"] .sig-cf__dn { flex: none; width: 13px; height: 13px; color: var(--sig-ink-3); }
-.ecrm-app[data-ui="signature"] .sig-cf__sel {
-	position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; opacity: 0; cursor: pointer;
-	border: 0; font: inherit; font-size: var(--fs-14);
+.ecrm-app[data-ui="signature"] .sig-cfchip__k { color: var(--sig-ink-3); font-weight: 500; }
+.ecrm-app[data-ui="signature"] .sig-cfchip__x {
+	display: inline-grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%;
+	background: var(--sig-solid); color: inherit; font: inherit; font-size: var(--fs-13); line-height: 1; cursor: pointer;
 }
-.ecrm-app[data-ui="signature"] .sig-cf__f.is-on { background: var(--sig-ink); box-shadow: var(--sig-float); }
-.ecrm-app[data-ui="signature"] .sig-cf__f.is-on .sig-cf__ic,
-.ecrm-app[data-ui="signature"] .sig-cf__f.is-on .sig-cf__k { color: var(--sig-ink-3); }
-.ecrm-app[data-ui="signature"] .sig-cf__f.is-on .sig-cf__v { color: var(--sig-solid); }
-.ecrm-app[data-ui="signature"] .sig-cf__x {
-	position: relative; z-index: 2; display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px;
-	margin-right: -4px; padding: 0; border: 0; border-radius: 50%; background: var(--sig-ink-2); color: var(--sig-solid); cursor: pointer;
+.ecrm-app[data-ui="signature"] .sig-cfchips__clear,
+.ecrm-app[data-ui="signature"] .sig-cfp__clear {
+	padding: 4px 8px; border: 0; background: transparent; color: var(--sig-green-ink); font: inherit;
+	font-size: var(--fs-13); font-weight: 700; cursor: pointer;
 }
-.ecrm-app[data-ui="signature"] .sig-cf__x svg { width: 11px; height: 11px; }
-.ecrm-app[data-ui="signature"] .sig-cf__x:hover { background: var(--sig-ink-3); }
-.ecrm-app[data-ui="signature"] .sig-cf__clear {
-	margin-left: auto; padding: 0 12px; height: 38px; border: 0; border-radius: 12px; background: transparent;
-	color: var(--sig-green-ink); font: inherit; font-size: var(--fs-13); font-weight: 700; cursor: pointer;
+.ecrm-app[data-ui="signature"] .sig-cfp {
+	position: absolute; top: 8px; right: 0; z-index: 30; width: min(440px, 100%); padding: 18px;
+	border-radius: 18px; background: var(--sig-solid); box-shadow: var(--sig-float), 0 0 0 1px var(--sig-hair);
 }
-.ecrm-app[data-ui="signature"] .sig-cf__clear:hover { background: var(--sig-solid); }
-.ecrm-app[data-ui="signature"] .sig-cf__per { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 4px; }
-.ecrm-app[data-ui="signature"] .sig-cf__seg { display: inline-flex; gap: 2px; padding: 4px; border-radius: 12px; background: var(--sig-fill); }
-.ecrm-app[data-ui="signature"] .sig-cf__p {
-	height: 30px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent; color: var(--sig-ink-2);
-	font: inherit; font-size: var(--fs-13); font-weight: 600; white-space: nowrap; cursor: pointer;
+.ecrm-app[data-ui="signature"] .sig-cfp[hidden] { display: none; }
+.ecrm-app[data-ui="signature"] .sig-cfp__h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-size: var(--fs-15); }
+.ecrm-app[data-ui="signature"] .sig-cfp__close {
+	width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: var(--sig-fill); color: var(--sig-ink-2);
+	font: inherit; font-size: var(--fs-16); cursor: pointer;
 }
-.ecrm-app[data-ui="signature"] .sig-cf__p:hover { color: var(--sig-ink); }
-.ecrm-app[data-ui="signature"] .sig-cf__p.is-on { background: var(--sig-solid); color: var(--sig-ink); box-shadow: var(--sig-lift); }
-.ecrm-app[data-ui="signature"] .sig-cf__p:focus-visible { outline: 2px solid var(--sig-green); outline-offset: 1px; }
-.ecrm-app[data-ui="signature"] .sig-cf__dates { display: inline-flex; align-items: center; gap: 6px; color: var(--sig-ink-3); }
-.ecrm-app[data-ui="signature"] .sig-cf__date {
-	height: 38px; padding: 0 10px; border: 0; border-radius: 12px; background: var(--sig-solid);
-	box-shadow: inset 0 0 0 1px var(--sig-hair); color: var(--sig-ink); font: inherit; font-size: var(--fs-13);
+.ecrm-app[data-ui="signature"] .sig-cfp__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.ecrm-app[data-ui="signature"] .sig-cfp__f { display: grid; gap: 6px; min-width: 0; }
+.ecrm-app[data-ui="signature"] .sig-cfp__l { font-size: var(--fs-11-5); font-weight: 700; letter-spacing: .06em; color: var(--sig-ink-3); }
+.ecrm-app[data-ui="signature"] .sig-cfp__s {
+	position: relative; display: flex; align-items: center; height: 40px; border-radius: 11px; background: var(--sig-fill);
 }
-@media (max-width: 760px) {
-	.ecrm-app[data-ui="signature"] .sig-cf { display: grid; grid-template-columns: 1fr 1fr; }
-	.ecrm-app[data-ui="signature"] .sig-cf__f { width: 100%; }
-	.ecrm-app[data-ui="signature"] .sig-cf__v { flex: 1; max-width: none; }
-	.ecrm-app[data-ui="signature"] .sig-cf__f:not(.is-on) .sig-cf__v,
-	.ecrm-app[data-ui="signature"] .sig-cf__f.is-on .sig-cf__k { display: none; }
-	.ecrm-app[data-ui="signature"] .sig-cf__k { flex: 1; }
-	.ecrm-app[data-ui="signature"] .sig-cf__clear { grid-column: 1 / -1; margin: 0; height: 32px; }
-	.ecrm-app[data-ui="signature"] .sig-cf__per { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-	.ecrm-app[data-ui="signature"] .sig-cf__dates { flex: none; }
-	.ecrm-app[data-ui="signature"] .sig-cf__date { width: 140px; }
+.ecrm-app[data-ui="signature"] .sig-cfp__s.is-on { background: var(--sig-green-tint); box-shadow: inset 0 0 0 1.5px var(--sig-green); }
+.ecrm-app[data-ui="signature"] .sig-cfp__s:focus-within { box-shadow: inset 0 0 0 2px var(--sig-green); }
+.ecrm-app[data-ui="signature"] .sig-cfp__sel {
+	width: 100%; height: 100%; min-width: 0; padding: 0 34px 0 12px; border: 0; background: transparent; color: var(--sig-ink);
+	font: inherit; font-size: var(--fs-14); font-weight: 600; appearance: none; -webkit-appearance: none; cursor: pointer; outline: none;
+	text-overflow: ellipsis;
+}
+.ecrm-app[data-ui="signature"] .sig-cfp__s.is-on .sig-cfp__sel { color: var(--sig-green-ink); }
+.ecrm-app[data-ui="signature"] .sig-cfp__s svg {
+	position: absolute; right: 12px; width: 14px; height: 14px; pointer-events: none; fill: none; stroke: currentColor;
+	stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; color: var(--sig-ink-3);
+}
+.ecrm-app[data-ui="signature"] .sig-cfp__seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.ecrm-app[data-ui="signature"] .sig-cfp__p {
+	height: 32px; padding: 0 11px; border: 0; border-radius: 9px; background: var(--sig-fill); color: var(--sig-ink-2);
+	font: inherit; font-size: var(--fs-13); font-weight: 600; cursor: pointer;
+}
+.ecrm-app[data-ui="signature"] .sig-cfp__p.is-on { background: var(--sig-ink); color: var(--sig-solid); }
+.ecrm-app[data-ui="signature"] .sig-cfp__p:focus-visible { outline: 2px solid var(--sig-green); outline-offset: 1px; }
+.ecrm-app[data-ui="signature"] .sig-cfp__dates { display: flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--sig-ink-3); }
+.ecrm-app[data-ui="signature"] .sig-cfp__date {
+	flex: 1; min-width: 0; height: 38px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--sig-fill);
+	color: var(--sig-ink); font: inherit; font-size: var(--fs-13);
+}
+.ecrm-app[data-ui="signature"] .sig-cfp__foot { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
+.ecrm-app[data-ui="signature"] .sig-cfp__done {
+	height: 38px; padding: 0 16px; border: 0; border-radius: 11px; background: var(--sig-ink); color: var(--sig-solid);
+	font: inherit; font-size: var(--fs-13-5); font-weight: 700; cursor: pointer;
+}
+@media (max-width: 767px) {
+	/* Στο κινητό το πάνελ ανεβαίνει από κάτω, σε όλο το πλάτος, πάνω από την
+	 * κάτω μπάρα πλοήγησης (που αλλιώς το σκέπαζε). */
+	.ecrm-app[data-ui="signature"] .sig-cfp {
+		position: fixed; top: auto; right: 8px; bottom: calc(84px + env(safe-area-inset-bottom)); left: 8px; z-index: 1000;
+		width: auto; max-height: calc(100vh - 140px); overflow-y: auto; padding: 18px 16px; border-radius: 20px;
+	}
+	/* Το backdrop-filter της κάρτας κάνει το fixed σχετικό με την κάρτα (το
+	 * πάνελ έπεφτε κάτω από την οθόνη): όσο είναι ανοιχτό, η κάρτα χωρίς αυτό. */
+	.ecrm-app[data-ui="signature"] .ecrm-card:has(.sig-cfp:not([hidden])) { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
-/* ═══ (505) Λωρίδα καταστάσεων στις Αιτήσεις ═══
- * Ίδια με τη λωρίδα φίλτρων (504): μία γραμμή σε γκρι βάση, η ενεργή λευκή,
- * «Επιλογή όλων» δεξιά. Markup: renderContracts() (.sig-strow). Μακέτα «B»
- * εγκρίθηκε 16/12/2026. */
+/* ═══ (505/508) Καταστάσεις στις Αιτήσεις: καρτέλες με υπογράμμιση ═══
+ * (508) Μακέτα «A»: χωρίς γκρι λωρίδα· η ενεργή υπογραμμισμένη, ο αριθμός σε
+ * κουκκίδα. «Επιλογή όλων» δεξιά. Markup: renderContracts() (.sig-strow). */
 .ecrm-app[data-ui="signature"] .sig-strow {
-	display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; padding: 4px;
-	border-radius: 14px; background: var(--sig-fill);
+	display: flex; align-items: flex-end; gap: 8px; margin: 14px 0 6px; border-bottom: 1px solid var(--sig-hair);
 }
 .ecrm-app[data-ui="signature"] .sig-strow .ecrm-tabs {
-	/* (507) Στον υπολογιστή δεν κρύβεται καμία: αν δεν χωρούν, πάνε σε δεύτερη
-	 * σειρά μέσα στην ίδια λωρίδα (η κύλιση έκρυβε την ενεργή, «Ενεργός»). */
-	position: relative; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; gap: 2px; margin: 0;
+	/* (507) Στον υπολογιστή δεν κρύβεται καμία: αν δεν χωρούν, δεύτερη σειρά. */
+	position: relative; flex: 1 1 auto; min-width: 0; flex-wrap: wrap; column-gap: 22px; row-gap: 0; margin: 0;
 }
-.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tabs::-webkit-scrollbar { display: none; }
 .ecrm-app[data-ui="signature"] .sig-strow .ecrm-tabs.is-hidden { display: none; }
 .ecrm-app[data-ui="signature"] .sig-strow .ecrm-tab {
-	flex: 0 0 auto; height: 34px; padding: 0 12px; gap: 8px; border: 0; border-radius: 10px; background: transparent; box-shadow: none;
-	color: var(--sig-ink-2); font-size: var(--fs-13-5); font-weight: 600; white-space: nowrap;
+	position: relative; flex: 0 0 auto; height: 42px; padding: 0; gap: 7px; border: 0; border-radius: 0; background: transparent;
+	box-shadow: none; color: var(--sig-ink-2); font-size: var(--fs-13-5); font-weight: 600; white-space: nowrap;
 }
 .ecrm-app[data-ui="signature"] .sig-strow .ecrm-tab:hover { background: transparent; color: var(--sig-ink); }
-.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tab b { margin-left: 0; color: var(--sig-ink-3); font-size: var(--fs-12); font-weight: 700; }
-.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tab.is-on { background: var(--sig-solid); color: var(--sig-ink); box-shadow: var(--sig-lift); }
-.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tab.is-on b { color: var(--sig-green-ink); }
-.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tab:focus-visible { outline: 2px solid var(--sig-green); outline-offset: -2px; }
-.ecrm-app[data-ui="signature"] .sig-strow .sig-clist__all { flex: none; margin-left: auto; padding: 0 10px; white-space: nowrap; }
+.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tab b {
+	margin-left: 0; padding: 1px 7px; border-radius: 999px; background: var(--sig-fill); color: var(--sig-ink-3);
+	font-size: var(--fs-11-5); font-weight: 700;
+}
+.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tab.is-on { background: transparent; color: var(--sig-ink); box-shadow: none; }
+.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tab.is-on b { background: var(--sig-ink); color: var(--sig-solid); }
+.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tab.is-on::after {
+	content: ""; position: absolute; right: 0; bottom: -1px; left: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--sig-ink);
+}
+.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tab:focus-visible { outline: 2px solid var(--sig-green); outline-offset: 2px; }
+.ecrm-app[data-ui="signature"] .sig-strow .sig-clist__all { flex: none; height: 42px; margin-left: auto; padding: 0 2px; white-space: nowrap; }
 @media (max-width: 767px) {
 	.ecrm-app[data-ui="signature"] .sig-strow .sig-clist__all { display: none; }
 	/* Στο κινητό μία γραμμή που κυλά· η ενεργή έρχεται μόνη της σε θέα (JS). */
 	.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tabs {
-		flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+		flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
 		-webkit-mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent);
 		mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent);
 	}
+	.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tabs::-webkit-scrollbar { display: none; }
 }
 
 /* ═══ (500) Καρτέλα αίτησης στο κινητό: μία κάρτα «premium» ═══

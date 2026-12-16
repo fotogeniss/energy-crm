@@ -107,69 +107,116 @@ function cfPrune(changed) {
 	});
 }
 
-/* (504) Εικονίδια της λωρίδας: σταθερά SVG, χωρίς δεδομένα χρήστη. */
-var CF_ICON = {
-	group: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 14.5c3 0 6 1.5 6 4.5"/>',
-	partner: '<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4l-6 5M12 11.5l6 5"/>',
-	seller: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/>',
-	provider: '<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>',
-	down: '<path d="m6 9 6 6 6-6"/>',
-	x: '<path d="M6 6l12 12M18 6 6 18"/>'
-};
+/* (508) Μακέτα «A» εγκρίθηκε 16/12/2026 («πολύ μπέρδεμα»): όλα τα φίλτρα σε
+ * ένα κουμπί «Φίλτρα (N)» που ανοίγει πάνελ· τα ενεργά φαίνονται σαν μικρά
+ * chips κάτω από την αναζήτηση. Το πάνελ μένει ανοιχτό όσο διαλέγεις (κάθε
+ * αλλαγή εφαρμόζεται αμέσως) και κλείνει με κλικ έξω, Esc ή «Κλείσιμο». */
+var cfOpen = false;
 
-function cfSvg(k, cls) {
-	return '<svg class="' + cls + '" viewBox="0 0 24 24" aria-hidden="true">' + CF_ICON[k] + '</svg>';
+function cfCount() {
+	return CF_KEYS.filter(function (k) { return contractsState[k] > 0; }).length + (contractsState.period ? 1 : 0);
 }
 
-/* Η λωρίδα φίλτρων (νέα εμφάνιση). (504) Μακέτα «A + γρήγορο διάστημα»
- * εγκρίθηκε 16/12/2026: μία ήσυχη μπάρα, το ενεργό φίλτρο γεμίζει με × πάνω
- * του, και από κάτω το διάστημα με ένα κλικ. Το select μένει εγγενές (και
- * διάφανο πάνω στο κουμπί): πληκτρολόγιο και κινητό δουλεύουν όπως πριν. */
+function fmtDay(v) {
+	var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
+	return m ? m[3] + '/' + m[2] : '…';
+}
+
+/* Το κουμπί δίπλα στην αναζήτηση (μόνο όσοι έχουν φίλτρα). */
+function filterButtonHTML() {
+	var n = cfCount();
+	return '<button type="button" class="sig-cfbtn' + (n ? ' is-on' : '') + '" data-cf-open aria-haspopup="dialog" aria-expanded="' + (cfOpen ? 'true' : 'false') + '">' +
+		'<svg class="ecrm-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg> <span class="ecrm-btn__t">Φίλτρα</span>' +
+		(n ? '<span class="sig-cfbtn__n">' + n + '</span>' : '') + '</button>';
+}
+
 function filterBarHTML() {
 	if (!isSignature() || !filterMeta || !filterMeta.allowed) return '';
 	var m = filterMeta, st = contractsState;
 	function sel(key, label, all_, optText) {
-		// Η τιμή που φαίνεται βγαίνει από όλη τη λίστα· οι επιλογές μόνο από όσες ταιριάζουν.
 		if (!all_.length && key !== 'provider') return '';
 		var list = cfOptions(key);
 		if (!list.length && !st[key]) return '';
-		var on = st[key] > 0, all = 'Όλ' + (key === 'group' ? 'ες' : 'οι');
-		var value = on ? cfName(all_, st[key]) + (key === 'partner' ? ' + δίκτυο' : '') : all;
 		var opts = list.map(function (x) {
 			return '<option value="' + x.id + '"' + (st[key] === x.id ? ' selected' : '') + '>' + esc(optText(x)) + '</option>';
 		}).join('');
-		return '<span class="sig-cf__f' + (on ? ' is-on' : '') + '">' + cfSvg(key, 'sig-cf__ic') +
-			'<span class="sig-cf__k">' + esc(label) + '</span><span class="sig-cf__v">' + esc(value) + '</span>' +
-			(on
-				? '<button type="button" class="sig-cf__x" data-cf-x="' + key + '" aria-label="Αφαίρεση φίλτρου ' + esc(label) + '">' + cfSvg('x', '') + '</button>'
-				: cfSvg('down', 'sig-cf__dn')) +
-			'<select class="sig-cf__sel" data-cf="' + key + '" aria-label="' + esc(label) + '"><option value="0">' + all + '</option>' + opts + '</select></span>';
+		return '<label class="sig-cfp__f"><span class="sig-cfp__l">' + esc(label) + '</span>' +
+			'<span class="sig-cfp__s' + (st[key] ? ' is-on' : '') + '"><select class="sig-cfp__sel" data-cf="' + key + '">' +
+			'<option value="0">Όλ' + (key === 'group' ? 'ες' : 'οι') + '</option>' + opts + '</select>' +
+			'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></label>';
 	}
-	var rail = sel('group', 'Ομάδα', m.groups || [], function (g) { return g.name + (g.network ? ' (δίκτυο)' : ''); }) +
-		sel('partner', 'Συνεργάτης', m.partners || [], function (p) {
+	var fields = sel('group', 'ΟΜΑΔΑ', m.groups || [], function (g) { return g.name + (g.network ? ' (δίκτυο)' : ''); }) +
+		sel('partner', 'ΣΥΝΕΡΓΑΤΗΣ', m.partners || [], function (p) {
 			var pad = p.depth > 0 ? new Array(p.depth + 1).join('\u00a0\u00a0') + '↳ ' : '';
 			return pad + p.name + (p.team ? ' (+' + p.team + ')' : '');
 		}) +
-		sel('seller', 'Πωλητής', m.sellers || [], function (u) { return u.name; }) +
-		sel('provider', 'Πάροχος', m.providers || [], function (p) { return p.name; });
+		sel('seller', 'ΠΩΛΗΤΗΣ', m.sellers || [], function (u) { return u.name; }) +
+		sel('provider', 'ΠΑΡΟΧΟΣ', m.providers || [], function (p) { return p.name; });
 	var periods = Object.keys(PERIODS).map(function (k) {
-		return '<button type="button" class="sig-cf__p' + (st.period === k ? ' is-on' : '') + '" data-cf-period="' + k + '"' +
+		return '<button type="button" class="sig-cfp__p' + (st.period === k ? ' is-on' : '') + '" data-cf-period="' + k + '"' +
 			' aria-pressed="' + (st.period === k ? 'true' : 'false') + '">' + esc(PERIODS[k]) + '</button>';
 	}).join('');
 
-	return '<div class="sig-cf">' + rail +
-		(cfActive() ? '<button type="button" class="sig-cf__clear" data-cf-clear>Καθαρισμός</button>' : '') +
-	'</div>' +
-	'<div class="sig-cf__per"><div class="sig-cf__seg" role="group" aria-label="Διάστημα">' + periods + '</div>' +
-		(st.period === 'custom'
-			? '<span class="sig-cf__dates"><input type="date" class="sig-cf__date" data-cf-date="from" aria-label="Από" value="' + esc(st.from) + '">' +
-				'<span aria-hidden="true">–</span><input type="date" class="sig-cf__date" data-cf-date="to" aria-label="Έως" value="' + esc(st.to) + '"></span>'
+	var chips = [];
+	if (st.group) chips.push(['group', 'Ομάδα', cfName(m.groups, st.group)]);
+	if (st.partner) chips.push(['partner', 'Συνεργάτης', cfName(m.partners, st.partner) + ' + δίκτυο']);
+	if (st.seller) chips.push(['seller', 'Πωλητής', cfName(m.sellers, st.seller)]);
+	if (st.provider) chips.push(['provider', 'Πάροχος', cfName(m.providers, st.provider)]);
+	if (st.period) {
+		chips.push(['period', 'Διάστημα', st.period === 'custom' ? fmtDay(st.from) + ' – ' + fmtDay(st.to) : PERIODS[st.period]]);
+	}
+
+	return '<div class="sig-cfwrap">' +
+		(chips.length
+			? '<div class="sig-cfchips">' + chips.map(function (c) {
+				return '<span class="sig-cfchip"><span class="sig-cfchip__k">' + esc(c[1]) + '</span>' + esc(c[2]) +
+					'<button type="button" class="sig-cfchip__x" data-cf-x="' + c[0] + '" aria-label="Αφαίρεση φίλτρου ' + esc(c[1]) + '">×</button></span>';
+			}).join('') + '<button type="button" class="sig-cfchips__clear" data-cf-clear>Καθαρισμός</button></div>'
 			: '') +
-	'</div>';
+		'<div class="sig-cfp" role="dialog" aria-label="Φίλτρα" data-cf-pop' + (cfOpen ? '' : ' hidden') + '>' +
+			'<div class="sig-cfp__h"><strong>Φίλτρα</strong><button type="button" class="sig-cfp__close" data-cf-close aria-label="Κλείσιμο">×</button></div>' +
+			'<div class="sig-cfp__grid">' + fields + '</div>' +
+			'<div class="sig-cfp__f"><span class="sig-cfp__l">ΔΙΑΣΤΗΜΑ</span><div class="sig-cfp__seg">' + periods + '</div>' +
+			(st.period === 'custom'
+				? '<div class="sig-cfp__dates"><input type="date" class="sig-cfp__date" data-cf-date="from" aria-label="Από" value="' + esc(st.from) + '">' +
+					'<span aria-hidden="true">–</span><input type="date" class="sig-cfp__date" data-cf-date="to" aria-label="Έως" value="' + esc(st.to) + '"></div>'
+				: '') + '</div>' +
+			'<div class="sig-cfp__foot"><button type="button" class="sig-cfp__clear" data-cf-clear>Καθαρισμός</button>' +
+			'<button type="button" class="sig-cfp__done" data-cf-close>Κλείσιμο</button></div>' +
+		'</div></div>';
+}
+
+/* Ένας ακροατής για κλικ έξω/Esc, όχι ένας ανά φόρτωση. */
+var cfDocWired = false;
+
+function cfSetOpen(view, open) {
+	cfOpen = open;
+	var pop = view.querySelector('[data-cf-pop]'), btn = view.querySelector('[data-cf-open]');
+	if (pop) pop.hidden = !open;
+	if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+	if (open && pop) { var first = pop.querySelector('select, button'); if (first) first.focus({ preventScroll: true }); }
 }
 
 function wireFilterBar(view) {
 	function apply() { contractsState.page = 1; if (cfActive()) setScope('team'); loadContracts(); }
+	var openBtn = view.querySelector('[data-cf-open]');
+	if (openBtn) openBtn.addEventListener('click', function () { cfSetOpen(view, !cfOpen); });
+	view.querySelectorAll('[data-cf-close]').forEach(function (b) {
+		b.addEventListener('click', function () { cfSetOpen(view, false); if (openBtn) openBtn.focus(); });
+	});
+	if (!cfDocWired) {
+		cfDocWired = true;
+		document.addEventListener('mousedown', function (e) {
+			if (!cfOpen || !e.target.closest || e.target.closest('[data-cf-pop], [data-cf-open]')) return;
+			var v = document.querySelector('[data-cf-pop]');
+			cfSetOpen(document, false);
+		});
+		document.addEventListener('keydown', function (e) {
+			if (e.key !== 'Escape' || !cfOpen) return;
+			cfSetOpen(document, false);
+			var b = document.querySelector('[data-cf-open]'); if (b) b.focus();
+		});
+	}
 	view.querySelectorAll('[data-cf]').forEach(function (el) {
 		el.addEventListener('change', function () {
 			contractsState[el.getAttribute('data-cf')] = parseInt(el.value, 10) || 0;
@@ -196,11 +243,12 @@ function wireFilterBar(view) {
 			apply();
 		});
 	});
-	var clr = view.querySelector('[data-cf-clear]');
-	if (clr) clr.addEventListener('click', function () {
-		CF_KEYS.forEach(function (k) { contractsState[k] = 0; });
-		contractsState.period = ''; contractsState.from = ''; contractsState.to = '';
-		apply();
+	view.querySelectorAll('[data-cf-clear]').forEach(function (clr) {
+		clr.addEventListener('click', function () {
+			CF_KEYS.forEach(function (k) { contractsState[k] = 0; });
+			contractsState.period = ''; contractsState.from = ''; contractsState.to = '';
+			apply();
+		});
 	});
 }
 
@@ -728,7 +776,11 @@ function renderContracts(view, d) {
 		'<div class="ecrm-card">' +
 		'<div class="ecrm-search-row"><div class="ecrm-search"><svg class="ecrm-i ecrm-search__ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" class="ecrm-input" placeholder="Αναζήτηση πελάτη, ΑΦΜ, ΗΚΑΣΠ, αριθμού συμβολαίου…" aria-label="Αναζήτηση αίτησης" value="' + esc(contractsState.q) + '" data-search></div>' +
 		'<button type="button" class="ecrm-btn ecrm-btn--ghost ecrm-btn--sm" data-save-filter title="Αποθήκευση φίλτρου"><svg class="ecrm-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.1-5.9 3.1 1.2-6.5L2.5 9.9 9.1 9z"/></svg> <span class="ecrm-btn__t">Αποθήκευση φίλτρου</span></button>' +
-		'<button type="button" class="ecrm-btn ecrm-btn--ghost ecrm-btn--sm" data-toggle-filters title="Φίλτρα"><svg class="ecrm-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg> <span class="ecrm-btn__t">Φίλτρα</span></button></div>' +
+		// (508) Όσοι έχουν φίλτρα: το «Φίλτρα» ανοίγει το πάνελ τους.
+		(isSignature() && filterMeta && filterMeta.allowed
+			? filterButtonHTML()
+			: '<button type="button" class="ecrm-btn ecrm-btn--ghost ecrm-btn--sm" data-toggle-filters title="Φίλτρα"><svg class="ecrm-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg> <span class="ecrm-btn__t">Φίλτρα</span></button>') +
+		'</div>' +
 		(contractsState.reason
 			? '<div class="ecrm-savedfilters"><span class="ecrm-savedchip"><span class="ecrm-savedchip__go">Λόγος: ' + esc(contractsState.reasonLabel || contractsState.reason) + ' · 90 μέρες</span>' +
 				'<button type="button" class="ecrm-savedchip__x" data-reason-clear aria-label="Χωρίς φίλτρο λόγου">×</button></span></div>'

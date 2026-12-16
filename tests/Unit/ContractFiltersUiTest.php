@@ -52,14 +52,20 @@ final class ContractFiltersUiTest extends TestCase
      */
     public function testTheBarIsTheApprovedRailWithQuickPeriods(): void
     {
+        // (508) Μακέτα «A»: η λωρίδα έγινε κουμπί «Φίλτρα (N)» με πάνελ, τα
+        // ενεργά chips με ×· το διάστημα μένει κουμπιά, τα select εγγενή.
         $js  = self::read('public/assets/ecrm-view-contracts.js');
         $css = self::read('public/assets/ecrm-signature.css');
 
-        self::assertStringContainsString('class="sig-cf__x" data-cf-x="', $js);
+        self::assertStringContainsString('class="sig-cfchip__x" data-cf-x="', $js);
         self::assertStringContainsString('data-cf-period="', $js);
-        self::assertStringContainsString('<select class="sig-cf__sel" data-cf="', $js);
-        self::assertStringNotContainsString('sig-cf__chips', $js);
-        self::assertMatchesRegularExpression('/\.sig-cf__sel \{[^}]*opacity: 0;/', $css);
+        self::assertStringContainsString('<select class="sig-cfp__sel" data-cf="', $js);
+        self::assertStringContainsString("data-cf-pop' + (cfOpen ? '' : ' hidden')", $js);
+        self::assertStringContainsString("if (e.key !== 'Escape' || !cfOpen) return;", $js);
+        self::assertStringNotContainsString('sig-cf__', $js);
+        self::assertStringContainsString('.sig-cfp[hidden] { display: none; }', $css);
+        // Στο κινητό το backdrop-filter της κάρτας έστελνε το fixed πάνελ εκτός οθόνης.
+        self::assertStringContainsString('.ecrm-card:has(.sig-cfp:not([hidden])) {', $css);
     }
 
     /**
