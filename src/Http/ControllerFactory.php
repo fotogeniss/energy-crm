@@ -79,7 +79,8 @@ final class ControllerFactory
             $scope,
             Services::groups(),
             Services::network(),
-            Services::providers()
+            Services::providers(),
+            Services::providerVisibility()
         );
 
         return [

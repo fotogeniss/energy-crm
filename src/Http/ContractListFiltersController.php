@@ -24,6 +24,7 @@ namespace EnergyCRM\Http;
 use EnergyCRM\Access\Capability;
 use EnergyCRM\Access\ListFilter;
 use EnergyCRM\Access\NetworkPath;
+use EnergyCRM\Access\ProviderVisibility;
 use EnergyCRM\Access\Roles;
 use EnergyCRM\Access\ScopeResolver;
 use EnergyCRM\Access\UserScope;
@@ -42,8 +43,12 @@ final class ContractListFiltersController implements Controller
         private readonly GroupRepository $groups,
         private readonly NetworkRepository $network,
         private readonly ProviderRepository $providers,
+        private readonly ?ProviderVisibility $access = null,
     ) {
     }
+
+    /** @var array<int, list<int>|null> Οι πάροχοι κάθε ανθρώπου, μία φορά ανά αίτημα. */
+    private array $reach = [];
 
     public function routes(): void
     {
@@ -95,7 +100,7 @@ final class ContractListFiltersController implements Controller
                     'net'   => $this->networkOf($id),
                 ];
             } elseif (in_array(Roles::SELLER, $roles, true)) {
-                $sellers[] = ['id' => $id, 'name' => (string) $user->display_name];
+                $sellers[] = ['id' => $id, 'name' => (string) $user->display_name, 'providers' => $this->reachOf($id)];
             }
         }
 
@@ -114,31 +119,86 @@ final class ContractListFiltersController implements Controller
             'ok'        => true,
             'allowed'   => true,
             'groups'    => array_map(
-                fn (array $g): array => [
-                    'id'        => $g['id'],
-                    'name'      => $g['name'],
-                    'network'   => $g['network'],
-                    'people'    => $seen(Groups::peopleOf($g, fn (): array => $this->network->partnerNetworkIds())),
-                    'providers' => $g['providers'],
-                ],
+                function (array $g) use ($seen): array {
+                    $people = $seen(Groups::peopleOf($g, fn (): array => $this->network->partnerNetworkIds()));
+
+                    return [
+                        'id'        => $g['id'],
+                        'name'      => $g['name'],
+                        'network'   => $g['network'],
+                        'people'    => $people,
+                        'providers' => $this->reachOfAll($people),
+                    ];
+                },
                 $this->visibleGroups()
             ),
             'partners'  => array_map(
-                static fn (array $p): array => [
+                fn (array $p): array => [
                     'id'      => $p['id'],
                     'name'    => $p['name'],
                     'depth'   => $p['depth'],
                     'team'    => max(0, count($p['net']) - 1),
-                    'network' => $seen($p['net']),
+                    'network'   => $seen($p['net']),
+                    'providers' => $this->reachOf($p['id']),
                 ],
                 $partner
             ),
             'sellers'   => $sellers,
             'providers' => array_map(
-                static fn (array $p): array => ['id' => (int) $p['id'], 'name' => (string) $p['name']],
+                // (509) Με το λογότυπο: η λίστα των φίλτρων το δείχνει.
+                static fn (array $p): array => [
+                    'id'   => (int) $p['id'],
+                    'name' => (string) $p['name'],
+                    'logo' => (string) ($p['logo_url'] ?? ''),
+                ],
                 $this->visibleProviders($scope)
             ),
         ], 200);
+    }
+
+    /**
+     * (510) Οι πάροχοι με τους οποίους είναι συνδεδεμένος κάποιος (ό,τι του
+     * έδωσε ο από πάνω του, η ομάδα του· `ProviderVisibility`). null = όλοι.
+     * Ιδιοκτήτης 16/12: «να εμφανίζει μόνο τις εταιρείες με τις οποίες είναι
+     * συνδεδεμένος ο χρήστης».
+     *
+     * @return list<int>|null
+     */
+    private function reachOf(int $userId): ?array
+    {
+        if ($this->access === null) {
+            return null;
+        }
+
+        if (! array_key_exists($userId, $this->reach)) {
+            $this->reach[$userId] = $this->access->forUser($userId)->ids();
+        }
+
+        return $this->reach[$userId];
+    }
+
+    /**
+     * Ένωση για πολλούς (ομάδα): όποιος δουλεύει με έναν πάροχο τον φέρνει
+     * στην ομάδα. Κάποιος χωρίς περιορισμό = όλοι· κανένας άνθρωπος = κανένας.
+     *
+     * @param array<mixed> $userIds
+     * @return list<int>|null
+     */
+    private function reachOfAll(array $userIds): ?array
+    {
+        $all = [];
+
+        foreach ($userIds as $id) {
+            $ids = $this->reachOf((int) $id);
+
+            if ($ids === null) {
+                return null;
+            }
+
+            $all = array_merge($all, $ids);
+        }
+
+        return array_values(array_unique($all));
     }
 
     /**

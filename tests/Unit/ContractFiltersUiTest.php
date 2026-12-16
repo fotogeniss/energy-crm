@@ -59,7 +59,14 @@ final class ContractFiltersUiTest extends TestCase
 
         self::assertStringContainsString('class="sig-cfchip__x" data-cf-x="', $js);
         self::assertStringContainsString('data-cf-period="', $js);
-        self::assertStringContainsString('<select class="sig-cfp__sel" data-cf="', $js);
+        // (509) Δικές μας λίστες (λογότυπα, ✓), όχι <select>.
+        self::assertStringContainsString("' data-pick-val=\"' + (x ? x.id : 0) + '\"", $js);
+        self::assertStringContainsString("if (key === 'provider') return providerMark(x.name, x.logo || '');", $js);
+        self::assertStringNotContainsString('sig-cfp__sel', $js);
+        self::assertStringContainsString(
+            '\'logo\' => (string) ($p[\'logo_url\'] ?? \'\'),',
+            self::read('src/Http/ContractListFiltersController.php')
+        );
         self::assertStringContainsString("data-cf-pop' + (cfOpen ? '' : ' hidden')", $js);
         self::assertStringContainsString("if (e.key !== 'Escape' || !cfOpen) return;", $js);
         self::assertStringNotContainsString('sig-cf__', $js);
@@ -96,11 +103,11 @@ final class ContractFiltersUiTest extends TestCase
         $js  = self::read('public/assets/ecrm-view-contracts.js');
         $php = self::read('src/Http/ContractListFiltersController.php');
 
-        self::assertStringContainsString('\'people\'    => $seen(Groups::peopleOf(', $php);
-        self::assertStringContainsString('\'network\' => $seen($p[\'net\'])', $php);
+        self::assertStringContainsString('$people = $seen(Groups::peopleOf(', $php);
+        self::assertStringContainsString('\'network\'   => $seen($p[\'net\'])', $php);
         self::assertStringContainsString('static fn (int $id): bool => $scope->includes($id)', $php);
         self::assertStringContainsString('var list = cfOptions(key);', $js);
-        self::assertStringContainsString("cfPrune(el.getAttribute('data-cf'));", $js);
+        self::assertStringContainsString('cfPrune(key);', $js);
     }
 
     /**
@@ -114,5 +121,30 @@ final class ContractFiltersUiTest extends TestCase
 
         self::assertMatchesRegularExpression('/\.sig-strow \.ecrm-tabs \{[^}]*flex-wrap: wrap;/', $css);
         self::assertStringContainsString("view.querySelector('.sig-strow .ecrm-tab.is-on')", $js);
+    }
+
+    /**
+     * (510) «Να εμφανίζει μόνο τις εταιρείες με τις οποίες είναι συνδεδεμένος
+     * ο χρήστης»: κάθε άνθρωπος/ομάδα στέλνει τους παρόχους του (από το
+     * ProviderVisibility, null = όλοι)· η λίστα Πάροχος κρατά μόνο αυτούς, και
+     * με επιλεγμένο πάροχο οι λίστες ανθρώπων μόνο όσους δουλεύουν μαζί του.
+     */
+    public function testProvidersFollowWhoIsSelectedAndBack(): void
+    {
+        $js  = self::read('public/assets/ecrm-view-contracts.js');
+        $php = self::read('src/Http/ContractListFiltersController.php');
+
+        self::assertStringContainsString('$this->reachOf($id)', $php);
+        self::assertStringContainsString('$this->access->forUser($userId)->ids()', $php);
+        self::assertStringContainsString('\'providers\' => $this->reachOfAll($people),', $php);
+        self::assertStringContainsString(
+            'return limits.every(function (ids) { return ids.indexOf(p.id) !== -1; });',
+            $js
+        );
+        self::assertStringContainsString('cfReaches(u, prov)', $js);
+        self::assertStringContainsString(
+            'Services::providerVisibility()',
+            self::read('src/Http/ControllerFactory.php')
+        );
     }
 }

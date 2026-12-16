@@ -88,14 +88,36 @@ function cfMeets(ids, allowed) {
 	return allowed === null || (ids || []).some(function (id) { return allowed.indexOf(id) !== -1; });
 }
 
+/* (510) Πάροχοι: μόνο όσους δουλεύει ο επιλεγμένος άνθρωπος/ομάδα (ό,τι του
+ * έχει δοθεί· null = όλοι). Και αντίστροφα: με επιλεγμένο πάροχο, μόνο όσοι
+ * δουλεύουν μαζί του. Ιδιοκτήτης 16/12: «μόνο τις εταιρείες με τις οποίες
+ * είναι συνδεδεμένος ο χρήστης». */
+function cfReaches(x, providerId) {
+	return !providerId || !x || x.providers === null || x.providers === undefined || x.providers.indexOf(providerId) !== -1;
+}
+
+function cfProviderLimits() {
+	var m = filterMeta || {}, st = contractsState, sets = [];
+	if (st.group) sets.push(cfRow(m.groups, st.group));
+	if (st.partner) sets.push(cfRow(m.partners, st.partner));
+	if (st.seller) sets.push(cfRow(m.sellers, st.seller));
+	return sets.filter(function (x) { return x && Array.isArray(x.providers); }).map(function (x) { return x.providers; });
+}
+
+function cfRow(list, id) {
+	return (list || []).filter(function (x) { return x.id === id; })[0] || null;
+}
+
 /* Οι επιλογές κάθε φίλτρου μετά από τα υπόλοιπα. */
 function cfOptions(key) {
-	var m = filterMeta || {}, allowed = cfPeople(key);
-	if (key === 'group') return (m.groups || []).filter(function (g) { return cfMeets(g.people, allowed); });
-	if (key === 'partner') return (m.partners || []).filter(function (p) { return cfMeets(p.network, allowed); });
-	if (key === 'seller') return (m.sellers || []).filter(function (u) { return cfMeets([u.id], allowed); });
-	var limit = contractsState.group ? cfFind(m.groups, contractsState.group, 'providers') : [];
-	return (m.providers || []).filter(function (p) { return !limit.length || limit.indexOf(p.id) !== -1; });
+	var m = filterMeta || {}, allowed = cfPeople(key), prov = key === 'provider' ? 0 : contractsState.provider;
+	if (key === 'group') return (m.groups || []).filter(function (g) { return cfMeets(g.people, allowed) && cfReaches(g, prov); });
+	if (key === 'partner') return (m.partners || []).filter(function (p) { return cfMeets(p.network, allowed) && cfReaches(p, prov); });
+	if (key === 'seller') return (m.sellers || []).filter(function (u) { return cfMeets([u.id], allowed) && cfReaches(u, prov); });
+	var limits = cfProviderLimits();
+	return (m.providers || []).filter(function (p) {
+		return limits.every(function (ids) { return ids.indexOf(p.id) !== -1; });
+	});
 }
 
 /* Ό,τι έμεινε επιλεγμένο αλλά δεν ταιριάζει πια με τα υπόλοιπα, φεύγει. */
@@ -122,6 +144,19 @@ function fmtDay(v) {
 	return m ? m[3] + '/' + m[2] : '…';
 }
 
+/* (509) Για αναζήτηση χωρίς τόνους/κεφαλαία («δεη» βρίσκει «ΔΕΗ»). */
+function cfNorm(v) {
+	return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+/* Το σήμα κάθε επιλογής: λογότυπο παρόχου, αρχικά ανθρώπου/ομάδας, ◎ για «Όλοι». */
+function cfMark(key, x) {
+	if (!x) return '<span class="sig-pick__m is-all" aria-hidden="true"></span>';
+	if (key === 'provider') return providerMark(x.name, x.logo || '');
+	var ini = String(x.name || '?').trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase();
+	return '<span class="sig-pick__m" style="--h:' + ((x.id * 47) % 360) + '" aria-hidden="true">' + esc(ini || '?') + '</span>';
+}
+
 /* Το κουμπί δίπλα στην αναζήτηση (μόνο όσοι έχουν φίλτρα). */
 function filterButtonHTML() {
 	var n = cfCount();
@@ -133,17 +168,30 @@ function filterButtonHTML() {
 function filterBarHTML() {
 	if (!isSignature() || !filterMeta || !filterMeta.allowed) return '';
 	var m = filterMeta, st = contractsState;
+	// (509) Δικές μας λίστες αντί για <select>: λογότυπα παρόχων, αρχικά για
+	// ανθρώπους/ομάδες, ✓ στην επιλεγμένη, αναζήτηση όταν είναι πολλές.
 	function sel(key, label, all_, optText) {
 		if (!all_.length && key !== 'provider') return '';
 		var list = cfOptions(key);
 		if (!list.length && !st[key]) return '';
-		var opts = list.map(function (x) {
-			return '<option value="' + x.id + '"' + (st[key] === x.id ? ' selected' : '') + '>' + esc(optText(x)) + '</option>';
-		}).join('');
-		return '<label class="sig-cfp__f"><span class="sig-cfp__l">' + esc(label) + '</span>' +
-			'<span class="sig-cfp__s' + (st[key] ? ' is-on' : '') + '"><select class="sig-cfp__sel" data-cf="' + key + '">' +
-			'<option value="0">Όλ' + (key === 'group' ? 'ες' : 'οι') + '</option>' + opts + '</select>' +
-			'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></label>';
+		var allText = 'Όλ' + (key === 'group' ? 'ες' : 'οι');
+		var cur = st[key] ? (all_.filter(function (x) { return x.id === st[key]; })[0] || null) : null;
+		function opt(x) {
+			var on = x ? st[key] === x.id : !st[key];
+			return '<button type="button" role="option" class="sig-pick__o' + (on ? ' is-sel' : '') + '" aria-selected="' + (on ? 'true' : 'false') + '"' +
+				' data-pick-val="' + (x ? x.id : 0) + '" data-pick-text="' + esc(cfNorm(x ? x.name : allText)) + '">' +
+				cfMark(key, x) + '<span class="sig-pick__t">' + esc(x ? optText(x) : allText) + '</span>' +
+				(on ? '<svg class="sig-pick__ck" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>' : '') + '</button>';
+		}
+		return '<div class="sig-cfp__f"><span class="sig-cfp__l" id="sig-cfl-' + key + '">' + esc(label) + '</span>' +
+			'<div class="sig-pick" data-pick="' + key + '">' +
+			'<button type="button" class="sig-pick__btn' + (st[key] ? ' is-on' : '') + '" data-pick-btn aria-haspopup="listbox" aria-expanded="false"' +
+				' aria-labelledby="sig-cfl-' + key + '">' + cfMark(key, cur) +
+				'<span class="sig-pick__v">' + esc(cur ? cur.name : allText) + '</span>' +
+				'<svg class="sig-pick__dn" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>' +
+			'<div class="sig-pick__menu" role="listbox" aria-labelledby="sig-cfl-' + key + '" data-pick-menu hidden>' +
+				(list.length > 7 ? '<input type="search" class="sig-pick__q" data-pick-q placeholder="Αναζήτηση…" aria-label="Αναζήτηση">' : '') +
+				opt(null) + list.map(opt).join('') + '</div></div></div>';
 	}
 	var fields = sel('group', 'ΟΜΑΔΑ', m.groups || [], function (g) { return g.name + (g.network ? ' (δίκτυο)' : ''); }) +
 		sel('partner', 'ΣΥΝΕΡΓΑΤΗΣ', m.partners || [], function (p) {
@@ -197,6 +245,67 @@ function cfSetOpen(view, open) {
 	if (open && pop) { var first = pop.querySelector('select, button'); if (first) first.focus({ preventScroll: true }); }
 }
 
+/* (509) Οι λίστες των φίλτρων: άνοιγμα κάτω από το κουμπί, βελάκια/Enter/Esc,
+ * αναζήτηση. Esc κλείνει μόνο τη λίστα, όχι το πάνελ. */
+function wirePickers(view, choose) {
+	var pop = view.querySelector('[data-cf-pop]');
+	function closeAll(except) {
+		view.querySelectorAll('[data-pick]').forEach(function (p) {
+			if (p === except) return;
+			var m = p.querySelector('[data-pick-menu]');
+			if (m) m.hidden = true;
+			p.querySelector('[data-pick-btn]').setAttribute('aria-expanded', 'false');
+		});
+	}
+	function items(menu) {
+		return Array.prototype.filter.call(menu.querySelectorAll('[data-pick-val]'), function (o) { return !o.hidden; });
+	}
+	view.querySelectorAll('[data-pick]').forEach(function (p) {
+		var btn = p.querySelector('[data-pick-btn]'), menu = p.querySelector('[data-pick-menu]'), q = p.querySelector('[data-pick-q]');
+		function open() {
+			closeAll(p);
+			menu.hidden = false;
+			btn.setAttribute('aria-expanded', 'true');
+			if (pop) {
+				var pr = pop.getBoundingClientRect(), br = btn.getBoundingClientRect();
+				menu.style.top = (br.bottom - pr.top + pop.scrollTop + 6) + 'px';
+				// Όσο χωράει κάτω από το κουμπί (όχι λιγότερο από 200px· κυλά μέσα).
+				menu.style.maxHeight = Math.max(200, Math.min(330, window.innerHeight - br.bottom - 16)) + 'px';
+			}
+			var sel = menu.querySelector('.is-sel') || items(menu)[0];
+			(q || sel).focus({ preventScroll: true });
+			if (sel && sel.scrollIntoView) sel.scrollIntoView({ block: 'nearest' });
+		}
+		function close(focusBtn) { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); if (focusBtn) btn.focus(); }
+		btn.addEventListener('click', function () { if (menu.hidden) open(); else close(false); });
+		btn.addEventListener('keydown', function (e) {
+			if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(); }
+		});
+		menu.addEventListener('click', function (e) {
+			var o = e.target.closest('[data-pick-val]');
+			if (!o) return;
+			close(false);
+			choose(p.getAttribute('data-pick'), parseInt(o.getAttribute('data-pick-val'), 10) || 0);
+		});
+		menu.addEventListener('keydown', function (e) {
+			var list = items(menu), i = list.indexOf(document.activeElement);
+			if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
+			if (e.key === 'ArrowDown') { e.preventDefault(); (list[i + 1] || list[0] || btn).focus(); }
+			if (e.key === 'ArrowUp') { e.preventDefault(); if (i <= 0 && q) q.focus(); else (list[i - 1] || list[list.length - 1]).focus(); }
+			if (e.key === 'Tab') close(false);
+		});
+		if (q) q.addEventListener('input', function () {
+			var t = cfNorm(q.value.trim());
+			menu.querySelectorAll('[data-pick-val]').forEach(function (o) {
+				o.hidden = !!t && o.getAttribute('data-pick-text').indexOf(t) === -1;
+			});
+		});
+	});
+	if (pop) pop.addEventListener('mousedown', function (e) {
+		if (!e.target.closest('[data-pick]')) closeAll(null);
+	});
+}
+
 function wireFilterBar(view) {
 	function apply() { contractsState.page = 1; if (cfActive()) setScope('team'); loadContracts(); }
 	var openBtn = view.querySelector('[data-cf-open]');
@@ -217,12 +326,10 @@ function wireFilterBar(view) {
 			var b = document.querySelector('[data-cf-open]'); if (b) b.focus();
 		});
 	}
-	view.querySelectorAll('[data-cf]').forEach(function (el) {
-		el.addEventListener('change', function () {
-			contractsState[el.getAttribute('data-cf')] = parseInt(el.value, 10) || 0;
-			cfPrune(el.getAttribute('data-cf'));
-			apply();
-		});
+	wirePickers(view, function (key, val) {
+		contractsState[key] = val;
+		cfPrune(key);
+		apply();
 	});
 	view.querySelectorAll('[data-cf-period]').forEach(function (b) {
 		b.addEventListener('click', function () {
