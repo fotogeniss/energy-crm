@@ -74,6 +74,13 @@ final class ControllerFactory
         $draftExit = Services::draftExitGate();
         $deletion  = Services::deletionGate();
         $stuck     = new StuckController($scope, Services::statusDwell(), Services::team());
+        // (503) Τα φίλτρα της λίστας Αιτήσεων.
+        $filters   = new ContractListFiltersController(
+            $scope,
+            Services::groups(),
+            Services::network(),
+            Services::providers()
+        );
 
         return [
             // Contracts — read, write, status, bulk, documents.
@@ -85,7 +92,9 @@ final class ControllerFactory
                 Services::files(),
                 Services::statusDwell(),
                 Services::signatureState(),
+                $filters,
             ),
+            $filters,
             new ContractSaveController(
                 $scope,
                 Services::contracts(),
@@ -204,7 +213,7 @@ final class ControllerFactory
             // (468) Τι δεν βλέπει ένας Back office / Supervisor.
             new HiddenOwnersController(Services::hiddenOwners()),
             // (495) Ομάδες Supervisor (μόνο ο διαχειριστής).
-            new GroupsController(Services::groups(), Services::providers()),
+            new GroupsController(Services::groups(), Services::providers(), Services::network()),
             new TeamController(
                 $scope,
                 Services::team(),

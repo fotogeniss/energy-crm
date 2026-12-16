@@ -57,6 +57,7 @@ final class ContractsReadController implements Controller
         private readonly FileRepository $files,
         private readonly StatusDwellRepository $dwellRepository,
         private readonly SignatureState $signatures,
+        private readonly ?ContractListFiltersController $filters = null,
     ) {
     }
 
@@ -80,6 +81,14 @@ final class ContractsReadController implements Controller
                 ],
                 // (342) Λόγος απόρριψης/ακύρωσης, από την κάρτα των Στατιστικών.
                 'reason' => ['type' => 'string', 'default' => '', 'sanitize_callback' => 'sanitize_key'],
+                // (503) Φίλτρα: ομάδα, συνεργάτης (με το δίκτυό του), πωλητής,
+                // πάροχος, διάστημα δημιουργίας. Μόνο στενεύουν (ContractListFiltersController).
+                'group'    => ['type' => 'integer', 'default' => 0],
+                'partner'  => ['type' => 'integer', 'default' => 0],
+                'seller'   => ['type' => 'integer', 'default' => 0],
+                'provider' => ['type' => 'integer', 'default' => 0],
+                'from'     => ['type' => 'string', 'default' => '', 'sanitize_callback' => 'sanitize_text_field'],
+                'to'       => ['type' => 'string', 'default' => '', 'sanitize_callback' => 'sanitize_text_field'],
             ],
         ]);
 
@@ -97,6 +106,10 @@ final class ContractsReadController implements Controller
 
         if ($request['scope'] !== 'team') {
             $scope = $scope->toSelfOnly();
+        }
+
+        if ($this->filters !== null) {
+            $scope = $scope->withListFilter($this->filters->fromRequest($request));
         }
 
         $rows = $this->queries->search(

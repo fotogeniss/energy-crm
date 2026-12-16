@@ -61,7 +61,8 @@ function renderList(view) {
 			: '<em class="sig-grp__none">Χωρίς Supervisor</em>';
 		return '<button type="button" class="ecrm-card sig-grp__card" data-grp-open="' + g.id + '">' +
 			'<span class="sig-grp__head"><span class="sig-grp__ic" style="--h:' + tint(g.name) + '">' + esc(initials(g.name)) + '</span>' +
-				'<span class="sig-grp__ttl"><b>' + esc(g.name) + '</b><small>' + esc(g.note || 'Ομάδα') + '</small></span>' +
+				'<span class="sig-grp__ttl"><b>' + esc(g.name) + '</b><small>' + esc(g.note || (g.network ? 'Όλο το δίκτυο συνεργατών' : 'Ομάδα')) + '</small></span>' +
+				(g.network ? '<span class="sig-grp__auto">Αυτόματα</span>' : '') +
 				'<span class="sig-grp__stack">' + stack + '</span></span>' +
 			'<span class="sig-grp__stats">' +
 				'<span><b>' + esc(String(g.members.length)) + '</b>μέλη</span>' +
@@ -100,7 +101,9 @@ function renderEdit(view, id) {
 		name: g ? g.name : '',
 		note: g ? g.note : '',
 		supervisors: g ? g.supervisors.map(function (s) { return s.id; }) : [],
-		members: g ? g.members.map(function (m) { return m.id; }) : [],
+		members: g && !g.network ? g.members.map(function (m) { return m.id; }) : [],
+		// (503) Όλο το δίκτυο συνεργατών αυτόματα: τα μέλη δεν διαλέγονται.
+		network: !!(g && g.network),
 		// (496) Πάροχοι της ομάδας· κενό = όλοι (αποθηκεύεται κενό όταν είναι όλοι επιλεγμένοι).
 		providers: g && g.providers && g.providers.length ? g.providers.slice()
 			: (data.providers || []).map(function (p) { return p.id; }),
@@ -198,8 +201,9 @@ function renderEdit(view, id) {
 				esc(from ? 'Μεταφορά από ' + from : 'Προσθήκη') + '</button></div>';
 		}).join('') : '<p class="sig-grp__hint">Δεν βρέθηκε κανείς. Φτιάξτε νέο λογαριασμό από το «Νέο μέλος».</p>');
 
-		var membersCount = state.members.length;
-		var sub = [membersCount + (membersCount === 1 ? ' μέλος' : ' μέλη'),
+		var netCount = g && g.network ? g.members.length : 0;
+		var membersCount = state.network ? netCount : state.members.length;
+		var sub = [(state.network && !netCount ? 'όλο το δίκτυο' : membersCount + (membersCount === 1 ? ' μέλος' : ' μέλη')),
 			state.supervisors.length ? state.supervisors.map(function (s) { return supNames[s] || ''; }).join(', ') : 'χωρίς Supervisor',
 			state.providers.length === allProv.length ? 'όλοι οι πάροχοι' : state.providers.length + ' πάροχοι'].join(' · ');
 
@@ -220,6 +224,9 @@ function renderEdit(view, id) {
 							'<input id="sig-grp-name" class="ecrm-input" data-grp-name maxlength="60" value="' + esc(state.name) + '"></div>' +
 							'<div class="sig-grp__fl"><label class="sig-grp__l" for="sig-grp-note">Περιγραφή <small>προαιρετικό</small></label>' +
 							'<input id="sig-grp-note" class="ecrm-input" data-grp-note maxlength="120" value="' + esc(state.note) + '"></div>' +
+							'<div class="sig-grp__net' + (state.network ? ' is-on' : '') + '">' +
+								'<button type="button" class="sig-pf__sw' + (state.network ? ' is-on' : '') + '" role="switch" aria-checked="' + (state.network ? 'true' : 'false') + '" data-grp-network aria-label="Όλο το δίκτυο συνεργατών, αυτόματα"></button>' +
+								'<span><b>Όλο το δίκτυο συνεργατών, αυτόματα</b><small>Μπαίνουν όλοι οι Συνεργάτες και όσοι είναι κάτω από αυτούς, και όσοι προστεθούν αργότερα. Δεν διαλέγετε μέλη ένα-ένα.</small></span></div>' +
 						'</section>' +
 						'<section class="ecrm-card sig-dcard sig-grp__pane">' +
 							'<h3 class="sig-ch">Supervisor <b>' + esc(String(state.supervisors.length)) + '</b></h3>' +
@@ -235,6 +242,7 @@ function renderEdit(view, id) {
 							'<p class="sig-provs__ro">Τα μέλη βλέπουν και πουλάνε μόνο αυτούς· ο Supervisor βλέπει αιτήσεις μόνο αυτών.</p>' +
 						'</section>' +
 					'</div>' +
+					(state.network ? netPane() :
 					'<section class="ecrm-card sig-dcard sig-grp__pane sig-grp__members">' +
 						'<div class="sig-grp__mhead"><h3 class="sig-ch">Μέλη <b>' + esc(String(membersCount)) + '</b></h3>' +
 							(state.open === 'member' ? '' : '<button type="button" class="sig-grp__pill" data-grp-open-form="member">' + I_PLUS + ' Νέο μέλος</button>') + '</div>' +
@@ -245,11 +253,26 @@ function renderEdit(view, id) {
 						(rows ? '<div class="sig-mlist">' + rows + '</div>'
 							: '<div class="sig-dempty"><b>Κανένα μέλος ακόμα</b><small>Ψάξτε από πάνω ή φτιάξτε νέο λογαριασμό.</small></div>') +
 						'<p class="sig-grp__note is-amber">' + I_SHIELD + '<span>Ένα μέλος ανήκει σε μία μόνο ομάδα. Αν είναι ήδη σε άλλη, το κουμπί γράφει «Μεταφορά από …».</span></p>' +
-					'</section>' +
+					'</section>') +
 				'</div>' +
 			'</div>';
 
 		wire();
+	}
+
+	/* (503) Ομάδα «δίκτυο»: ποιοι είναι μέσα τώρα, χωρίς επιλογή. Τη λίστα τη
+	 * δίνει ο server μόλις αποθηκευτεί. */
+	function netPane() {
+		var list = g && g.network ? g.members : [];
+		var chips = list.slice(0, 40).map(function (m) { return '<span class="sig-grp__netp">' + avatar(m.name, 'is-xs') + esc(m.name) + '</span>'; }).join('') +
+			(list.length > 40 ? '<span class="sig-grp__netp">+' + esc(String(list.length - 40)) + '</span>' : '');
+		return '<section class="ecrm-card sig-dcard sig-grp__pane sig-grp__members">' +
+			'<div class="sig-grp__mhead"><h3 class="sig-ch">Μέλη <b>' + (list.length ? esc(String(list.length)) : 'αυτόματα') + '</b></h3></div>' +
+			(list.length
+				? '<div class="sig-grp__netlist">' + chips + '</div>'
+				: '<div class="sig-dempty"><b>Όλο το δίκτυο συνεργατών</b><small>Τα μέλη φαίνονται εδώ μόλις αποθηκευτεί η ομάδα.</small></div>') +
+			'<p class="sig-grp__note">' + I_SHIELD + '<span>Ο Supervisor βλέπει όλους τους Συνεργάτες και το δίκτυό τους, όπως είναι κάθε στιγμή.</span></p>' +
+		'</section>';
 	}
 
 	function wire() {
@@ -257,8 +280,10 @@ function renderEdit(view, id) {
 		var noteIn = view.querySelector('[data-grp-note]');
 		nameIn.addEventListener('input', function () { state.name = nameIn.value; });
 		noteIn.addEventListener('input', function () { state.note = noteIn.value; });
+		var net = view.querySelector('[data-grp-network]');
+		if (net) net.addEventListener('click', function () { state.network = !state.network; state.open = ''; draw(); });
 		var qIn = view.querySelector('[data-grp-q]');
-		qIn.addEventListener('input', function () {
+		if (qIn) qIn.addEventListener('input', function () {
 			state.q = qIn.value; draw();
 			var again = view.querySelector('[data-grp-q]');
 			again.focus(); again.setSelectionRange(again.value.length, again.value.length);
@@ -344,7 +369,7 @@ function renderEdit(view, id) {
 		var btn = e.currentTarget;
 		if (!state.name.trim()) { toast('Γράψτε όνομα ομάδας.', false); return; }
 		btn.disabled = true;
-		postJson(api('/groups'), { id: id, name: state.name, note: state.note, supervisors: state.supervisors, members: state.members, providers: state.providers })
+		postJson(api('/groups'), { id: id, name: state.name, note: state.note, supervisors: state.supervisors, members: state.network ? [] : state.members, providers: state.providers, network: state.network })
 			.then(function (res) {
 				btn.disabled = false;
 				if (!res.d || !res.d.ok) { toast((res.d && res.d.error) || 'Δεν αποθηκεύτηκε.', false); return; }

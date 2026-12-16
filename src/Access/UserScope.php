@@ -29,6 +29,9 @@ final class UserScope
      */
     private ?array $providerIds = null;
 
+    /** (503) Τα φίλτρα της λίστας· στενεύουν, δεν ανοίγουν. */
+    private ?ListFilter $listFilter = null;
+
     /**
      * @param non-empty-list<int> $userIds Partner user ids reachable by the actor.
      */
@@ -158,7 +161,22 @@ final class UserScope
     {
         $self              = self::forSelf($this->actorId);
         $self->providerIds = $this->providerIds;
+        $self->listFilter  = $this->listFilter;
 
         return $self;
+    }
+
+    /** (503) Το ίδιο scope, στενεμένο από τα φίλτρα της λίστας. */
+    public function withListFilter(ListFilter $filter): self
+    {
+        $copy             = clone $this;
+        $copy->listFilter = $filter->isEmpty() ? null : $filter;
+
+        return $copy;
+    }
+
+    public function listFilter(): ?ListFilter
+    {
+        return $this->listFilter;
     }
 }

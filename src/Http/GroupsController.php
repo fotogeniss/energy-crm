@@ -23,6 +23,7 @@ use EnergyCRM\Access\Roles;
 use EnergyCRM\Domain\Team\Groups;
 use EnergyCRM\Infrastructure\UserProfile;
 use EnergyCRM\Persistence\GroupRepository;
+use EnergyCRM\Persistence\NetworkRepository;
 use EnergyCRM\Persistence\ProviderRepository;
 use InvalidArgumentException;
 use WP_REST_Request;
@@ -37,6 +38,7 @@ final class GroupsController implements Controller
     public function __construct(
         private readonly GroupRepository $groups,
         private readonly ?ProviderRepository $providers = null,
+        private readonly ?NetworkRepository $network = null,
     ) {
     }
 
@@ -62,6 +64,8 @@ final class GroupsController implements Controller
                     'members'     => ['type' => 'array', 'default' => [], 'items' => ['type' => 'integer']],
                     // (496) Πάροχοι της ομάδας· κενό = όλοι.
                     'providers'   => ['type' => 'array', 'default' => [], 'items' => ['type' => 'integer']],
+                    // (503) Όλο το δίκτυο συνεργατών αυτόματα· τα μέλη αγνοούνται.
+                    'network'     => ['type' => 'boolean', 'default' => false],
                 ],
             ],
         ]);
@@ -82,7 +86,8 @@ final class GroupsController implements Controller
     public function save(WP_REST_Request $request): WP_REST_Response
     {
         $supervisors = array_map('intval', (array) $request['supervisors']);
-        $members     = array_map('intval', (array) $request['members']);
+        $network     = (bool) $request['network'];
+        $members     = $network ? [] : array_map('intval', (array) $request['members']);
 
         foreach ($supervisors as $id) {
             if (! self::isSupervisor($id)) {
@@ -104,7 +109,8 @@ final class GroupsController implements Controller
                 (string) $request['note'],
                 $supervisors,
                 $members,
-                $this->knownProviders(array_map('intval', (array) $request['providers']))
+                $this->knownProviders(array_map('intval', (array) $request['providers'])),
+                $network
             );
         } catch (InvalidArgumentException $e) {
             return self::error($e->getMessage());
@@ -159,18 +165,31 @@ final class GroupsController implements Controller
             }
         }
 
+        // (503) Η ομάδα «δίκτυο» δείχνει όλο το δίκτυο συνεργατών όπως είναι τώρα.
+        $networkIds = null;
+        $peopleOf   = function (array $g) use (&$networkIds): array {
+            if (! $g['network']) {
+                return $g['members'];
+            }
+
+            $networkIds ??= $this->network?->partnerNetworkIds() ?? [];
+
+            return array_values(array_diff($networkIds, $g['supervisors']));
+        };
+
         $memberIds = [];
         foreach ($all as $g) {
-            array_push($memberIds, ...$g['members']);
+            array_push($memberIds, ...$peopleOf($g));
         }
         $stats  = $this->groups->stats(array_values(array_unique($memberIds)), (string) wp_date('Y-m-01 00:00:00'));
         $groups = [];
 
         foreach ($all as $g) {
-            $month  = 0;
-            $active = 0;
+            $month   = 0;
+            $active  = 0;
+            $inGroup = $peopleOf($g);
 
-            foreach ($g['members'] as $m) {
+            foreach ($inGroup as $m) {
                 $month  += $stats[$m]['month'] ?? 0;
                 $active += $stats[$m]['active'] ?? 0;
             }
@@ -189,11 +208,12 @@ final class GroupsController implements Controller
                         'name'  => $names[$id] ?? '#' . $id,
                         'month' => $stats[$id]['month'] ?? 0,
                     ],
-                    $g['members']
+                    $inGroup
                 ),
                 'month'       => $month,
                 'active'      => $active,
                 'providers'   => $g['providers'],
+                'network'     => $g['network'],
             ];
         }
 

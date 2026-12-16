@@ -53,11 +53,61 @@ final class ScopeClause
      */
     public static function forScope(UserScope $scope, string $alias = '', bool $contracts = true): array
     {
+        $prefix = $alias === '' ? '' : $alias . '.';
+
+        [$sql, $params] = self::visibility($scope, $prefix, $contracts);
+
+        // (503) Τα φίλτρα της λίστας Αιτήσεων: ΜΕΤΑ το scope, μόνο στενεύουν.
+        $filter = $scope->listFilter();
+
+        if ($contracts && $filter !== null) {
+            if ($filter->ownerIds !== null) {
+                if ($filter->ownerIds === []) {
+                    $sql .= ' AND 1 = 0';
+                } else {
+                    $sql   .= ' AND ' . $prefix . 'partner_user_id IN ('
+                        . implode(',', array_fill(0, count($filter->ownerIds), '%d')) . ')';
+                    $params = [...$params, ...$filter->ownerIds];
+                }
+            }
+
+            if ($filter->providerId > 0) {
+                $sql     .= ' AND ' . $prefix . 'provider_id = %d';
+                $params[] = $filter->providerId;
+            }
+
+            // Η μέρα ως ακέραιος ΕΕΕΕΜΜΗΗ: οι παράμετροι μένουν ακέραιοι, και η
+            // σύγκριση γίνεται πάνω στην τοπική ώρα της στήλης (K12), χωρίς
+            // μετατροπή ζώνης.
+            $day = '(YEAR(' . $prefix . 'created_at) * 10000 + MONTH(' . $prefix . 'created_at) * 100 + DAY('
+                . $prefix . 'created_at))';
+
+            if ($filter->from !== '') {
+                $sql     .= ' AND ' . $day . ' >= %d';
+                $params[] = (int) str_replace('-', '', $filter->from);
+            }
+
+            if ($filter->to !== '') {
+                $sql     .= ' AND ' . $day . ' <= %d';
+                $params[] = (int) str_replace('-', '', $filter->to);
+            }
+        }
+
+        return [$sql, $params];
+    }
+
+    /**
+     * Ό,τι επιτρέπεται να δει (K8): ο διαχειριστής τα πάντα, οι άλλοι τους
+     * χρήστες και τους παρόχους του scope τους.
+     *
+     * @return array{0: string, 1: list<int>}
+     */
+    private static function visibility(UserScope $scope, string $prefix, bool $contracts): array
+    {
         if ($scope->isAdministrator()) {
             return ['', []];
         }
 
-        $prefix = $alias === '' ? '' : $alias . '.';
         $sql    = ' AND ' . $prefix . 'partner_user_id IN (' . $scope->placeholders() . ')';
         $params = $scope->userIds();
 

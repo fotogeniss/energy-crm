@@ -100,7 +100,11 @@ final class WordPressScopeResolver implements ScopeResolver
         $groups    = $this->groups?->all() ?? [];
         $hidden    = $this->hidden?->of($userId) ?? [];
         $providers = $this->grants !== null && $this->grants->has($userId) ? $this->grants->grantsOf($userId) : null;
-        $visible   = array_values(array_diff(Groups::visibleTo($groups, $userId), $hidden));
+        // (503) Ομάδα «δίκτυο»: όλο το δίκτυο συνεργατών, όπως είναι τώρα.
+        $visible   = array_values(array_diff(
+            Groups::visibleTo($groups, $userId, fn (): array => $this->network->partnerNetworkIds()),
+            $hidden
+        ));
 
         // (496) Και οι πάροχοι των ομάδων του: τομή με τη δική του λίστα.
         $ofGroups = Groups::providersOfSupervisor($groups, $userId);

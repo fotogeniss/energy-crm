@@ -19,6 +19,13 @@
  * βλέπουν στο κάθε group»). Κενή λίστα = όλοι. Ισχύει για τα μέλη (βλέπουν
  * και πουλάνε μόνο αυτούς, σε τομή με ό,τι έχουν ήδη) και για τον Supervisor.
  *
+ * (503) Ομάδα «δίκτυο» (ιδιοκτήτης 16/12: «ένα group για δίκτυο
+ * συνεργατών», «όλο το δίκτυο αυτόματα»): `network = true` και τα μέλη δεν
+ * διαλέγονται. Ο Supervisor της βλέπει όλους τους Συνεργάτες και όσους είναι
+ * κάτω από αυτούς, όπως είναι το δίκτυο τη στιγμή της ερώτησης -- όποιος
+ * προστεθεί αργότερα μπαίνει μόνος του. Τη λίστα τη δίνει ο καλών
+ * (`$networkIds`): εδώ δεν υπάρχει βάση.
+ *
  * Χωρίς WordPress, tested.
  *
  * @package EnergyCRM
@@ -30,7 +37,8 @@ namespace EnergyCRM\Domain\Team;
 
 /**
  * @phpstan-type Group array{
- *   id: int, name: string, note: string, supervisors: list<int>, members: list<int>, providers: list<int>
+ *   id: int, name: string, note: string, supervisors: list<int>, members: list<int>, providers: list<int>,
+ *   network: bool
  * }
  */
 final class Groups
@@ -74,9 +82,10 @@ final class Groups
 
             $seen[$id]   = true;
             $supervisors = self::ids($g['supervisors'] ?? []);
+            $network     = ! empty($g['network']);
             $members     = [];
 
-            foreach (self::ids($g['members'] ?? []) as $m) {
+            foreach ($network ? [] : self::ids($g['members'] ?? []) as $m) {
                 if (isset($placed[$m]) || in_array($m, $supervisors, true)) {
                     continue;
                 }
@@ -92,6 +101,7 @@ final class Groups
                 'supervisors' => $supervisors,
                 'members'     => $members,
                 'providers'   => self::ids($g['providers'] ?? []),
+                'network'     => $network,
             ];
         }
 
@@ -151,10 +161,14 @@ final class Groups
      * Ποιους βλέπει αυτός ο Supervisor: τα μέλη και τους Supervisor κάθε
      * ομάδας του, και τον εαυτό του. Χωρίς ομάδα: μόνο τον εαυτό του.
      *
-     * @param list<Group> $groups
+     * (503) Ομάδα «δίκτυο»: όλοι όσοι επιστρέφει το `$networkIds` (καλείται
+     * μόνο αν χρειαστεί, μία φορά).
+     *
+     * @param list<Group>                $groups
+     * @param (callable(): list<int>)|null $networkIds
      * @return non-empty-list<int>
      */
-    public static function visibleTo(array $groups, int $supervisorId): array
+    public static function visibleTo(array $groups, int $supervisorId, ?callable $networkIds = null): array
     {
         $ids = [$supervisorId];
 
@@ -163,10 +177,25 @@ final class Groups
                 continue;
             }
 
-            array_push($ids, ...$g['supervisors'], ...$g['members']);
+            array_push($ids, ...self::peopleOf($g, $networkIds));
         }
 
         return array_values(array_unique($ids));
+    }
+
+    /**
+     * (503) Όλοι όσοι ανήκουν σε μία ομάδα: Supervisor και μέλη, ή -- σε
+     * ομάδα «δίκτυο» -- Supervisor και όλο το δίκτυο συνεργατών.
+     *
+     * @param Group                        $group
+     * @param (callable(): list<int>)|null $networkIds
+     * @return list<int>
+     */
+    public static function peopleOf(array $group, ?callable $networkIds = null): array
+    {
+        $members = $group['network'] ? ($networkIds === null ? [] : $networkIds()) : $group['members'];
+
+        return array_values(array_unique([...$group['supervisors'], ...array_map('intval', $members)]));
     }
 
     /**
@@ -207,6 +236,7 @@ final class Groups
      * @param list<int>   $supervisors
      * @param list<int>   $members
      * @param list<int>   $providers κενή = όλοι οι πάροχοι
+     * @param bool        $network   (503) όλο το δίκτυο αυτόματα, χωρίς μέλη
      * @return array{groups: list<Group>, id: int}
      */
     public static function save(
@@ -217,6 +247,7 @@ final class Groups
         array $supervisors,
         array $members,
         array $providers = [],
+        bool $network = false,
     ): array {
         $name = self::clip($name, self::NAME_MAX);
 
@@ -225,7 +256,7 @@ final class Groups
         }
 
         $supervisors = self::ids($supervisors);
-        $members     = array_values(array_diff(self::ids($members), $supervisors));
+        $members     = $network ? [] : array_values(array_diff(self::ids($members), $supervisors));
         $providers   = self::ids($providers);
         sort($providers);
 
@@ -241,7 +272,8 @@ final class Groups
         foreach ($groups as $g) {
             if ($g['id'] === $id) {
                 $g     = ['id' => $id, 'name' => $name, 'note' => self::clip($note, self::NOTE_MAX),
-                    'supervisors' => $supervisors, 'members' => $members, 'providers' => $providers];
+                    'supervisors' => $supervisors, 'members' => $members, 'providers' => $providers,
+                    'network' => $network];
                 $found = true;
             } else {
                 $g['members'] = array_values(array_diff($g['members'], $members));
@@ -252,7 +284,8 @@ final class Groups
 
         if (! $found) {
             $out[] = ['id' => $id, 'name' => $name, 'note' => self::clip($note, self::NOTE_MAX),
-                'supervisors' => $supervisors, 'members' => $members, 'providers' => $providers];
+                'supervisors' => $supervisors, 'members' => $members, 'providers' => $providers,
+                'network' => $network];
         }
 
         return ['groups' => $out, 'id' => $id];

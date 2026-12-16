@@ -20,6 +20,7 @@ namespace EnergyCRM\Persistence;
 
 use EnergyCRM\Access\Capability;
 use EnergyCRM\Access\NetworkPath;
+use EnergyCRM\Access\Roles;
 
 final class NetworkRepository
 {
@@ -134,6 +135,39 @@ final class NetworkRepository
         $ids = $wpdb->get_col("SELECT ID FROM {$wpdb->users}");
 
         return array_map('intval', $ids);
+    }
+
+    /**
+     * (503) Όλο το δίκτυο συνεργατών: κάθε χρήστης με ρόλο Συνεργάτη και όσοι
+     * είναι κάτω από αυτόν. Για την ομάδα «δίκτυο» (`Groups::peopleOf`) και τα
+     * φίλτρα των Αιτήσεων.
+     *
+     * @return list<int>
+     */
+    public function partnerNetworkIds(): array
+    {
+        $ids = [];
+
+        foreach ($this->partnerIds() as $partner) {
+            array_push($ids, ...$this->subtreeIds($partner));
+        }
+
+        $ids = array_values(array_unique($ids));
+        sort($ids);
+
+        return $ids;
+    }
+
+    /**
+     * (503) Οι χρήστες με ρόλο Συνεργάτη.
+     *
+     * @return list<int>
+     */
+    public function partnerIds(): array
+    {
+        $ids = get_users(['role' => Roles::PARTNER, 'fields' => 'ID']);
+
+        return array_values(array_map('intval', (array) $ids));
     }
 
     /**

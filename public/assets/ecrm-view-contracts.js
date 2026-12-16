@@ -22,7 +22,133 @@ import { scope, setScope } from '@energy-crm/scope';
 import { pickReason } from '@energy-crm/close-reason';
 import { statusBadgeHTML, wireStatusMenus } from '@energy-crm/status-menu';
 
-var contractsState = { status: '', q: '', page: 1, pageSize: 12, reason: '', reasonLabel: '' };
+var contractsState = { status: '', q: '', page: 1, pageSize: 12, reason: '', reasonLabel: '',
+	// (503) Φίλτρα: ομάδα, συνεργάτης (με το δίκτυό του), πωλητής, πάροχος, διάστημα.
+	group: 0, partner: 0, seller: 0, provider: 0, period: '', from: '', to: '' };
+
+/* (503) Οι επιλογές των φίλτρων, μία φορά ανά φόρτωση της σελίδας. `allowed`
+ * false = δεν φαίνονται (μόνο admin, Back office, Supervisor). */
+var filterMeta = null;
+
+var CF_KEYS = ['group', 'partner', 'seller', 'provider'];
+
+function cfActive() {
+	return CF_KEYS.some(function (k) { return contractsState[k] > 0; }) || !!contractsState.period;
+}
+
+function ymd(d) {
+	return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+}
+
+/* Από το «Διάστημα» στις ημερομηνίες που στέλνονται (τοπική ώρα). */
+function periodRange() {
+	var p = contractsState.period, now = new Date();
+	if (p === 'today') return [ymd(now), ymd(now)];
+	if (p === 'week') {
+		var d = new Date(now); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+		return [ymd(d), ymd(now)];
+	}
+	if (p === 'month') return [ymd(new Date(now.getFullYear(), now.getMonth(), 1)), ymd(now)];
+	if (p === 'lastmonth') {
+		return [ymd(new Date(now.getFullYear(), now.getMonth() - 1, 1)), ymd(new Date(now.getFullYear(), now.getMonth(), 0))];
+	}
+	if (p === 'custom') return [contractsState.from || '', contractsState.to || ''];
+	return ['', ''];
+}
+
+var PERIODS = { '': 'Όλο', today: 'Σήμερα', week: 'Αυτή την εβδομάδα', month: 'Αυτόν τον μήνα', lastmonth: 'Προηγούμενος μήνας', custom: 'Από – έως' };
+
+function cfName(list, id) {
+	var hit = (list || []).filter(function (x) { return x.id === id; })[0];
+	return hit ? hit.name : '#' + id;
+}
+
+/* Η λωρίδα φίλτρων (νέα εμφάνιση). Μακέτα εγκρίθηκε 16/12/2026. */
+function filterBarHTML() {
+	if (!isSignature() || !filterMeta || !filterMeta.allowed) return '';
+	var m = filterMeta, st = contractsState;
+	function sel(key, label, opts) {
+		var on = st[key] > 0;
+		return '<label class="sig-cf__f' + (on ? ' is-on' : '') + '"><span>' + esc(label) + '</span>' +
+			'<select class="sig-cf__sel" data-cf="' + key + '" aria-label="' + esc(label) + '"><option value="0">Όλ' + (key === 'group' ? 'ες' : 'οι') + '</option>' + opts + '</select></label>';
+	}
+	var groups = (m.groups || []).map(function (g) {
+		return '<option value="' + g.id + '"' + (st.group === g.id ? ' selected' : '') + '>' + esc(g.name) + (g.network ? ' (δίκτυο)' : '') + '</option>';
+	}).join('');
+	var partners = (m.partners || []).map(function (p) {
+		var pad = p.depth > 0 ? new Array(p.depth + 1).join('\u00a0\u00a0') + '↳ ' : '';
+		return '<option value="' + p.id + '"' + (st.partner === p.id ? ' selected' : '') + '>' + esc(pad + p.name) + (p.team ? ' (+' + esc(String(p.team)) + ')' : '') + '</option>';
+	}).join('');
+	var sellers = (m.sellers || []).map(function (u) {
+		return '<option value="' + u.id + '"' + (st.seller === u.id ? ' selected' : '') + '>' + esc(u.name) + '</option>';
+	}).join('');
+	var provs = (m.providers || []).map(function (p) {
+		return '<option value="' + p.id + '"' + (st.provider === p.id ? ' selected' : '') + '>' + esc(p.name) + '</option>';
+	}).join('');
+	var periods = Object.keys(PERIODS).map(function (k) {
+		return '<option value="' + k + '"' + (st.period === k ? ' selected' : '') + '>' + esc(PERIODS[k]) + '</option>';
+	}).join('');
+
+	var chips = [];
+	if (st.group) chips.push(['group', 'Ομάδα: ' + cfName(m.groups, st.group)]);
+	if (st.partner) chips.push(['partner', 'Συνεργάτης: ' + cfName(m.partners, st.partner) + ' + δίκτυο']);
+	if (st.seller) chips.push(['seller', 'Πωλητής: ' + cfName(m.sellers, st.seller)]);
+	if (st.provider) chips.push(['provider', 'Πάροχος: ' + cfName(m.providers, st.provider)]);
+	if (st.period) {
+		var r = periodRange();
+		chips.push(['period', 'Διάστημα: ' + (st.period === 'custom' ? (fmtDay(r[0]) + ' – ' + fmtDay(r[1])) : PERIODS[st.period])]);
+	}
+
+	return '<div class="sig-cf">' +
+		(groups ? sel('group', 'Ομάδα', groups) : '') +
+		(partners ? sel('partner', 'Συνεργάτης', partners) : '') +
+		(sellers ? sel('seller', 'Πωλητής', sellers) : '') +
+		sel('provider', 'Πάροχος', provs) +
+		'<label class="sig-cf__f' + (st.period ? ' is-on' : '') + '"><span>Διάστημα</span><select class="sig-cf__sel" data-cf="period" aria-label="Διάστημα">' + periods + '</select></label>' +
+		(st.period === 'custom'
+			? '<span class="sig-cf__dates"><input type="date" class="sig-cf__date" data-cf-date="from" aria-label="Από" value="' + esc(st.from) + '">' +
+				'<span aria-hidden="true">–</span><input type="date" class="sig-cf__date" data-cf-date="to" aria-label="Έως" value="' + esc(st.to) + '"></span>'
+			: '') +
+	'</div>' +
+	(chips.length
+		? '<div class="sig-cf__chips">' + chips.map(function (c) {
+			return '<span class="sig-cf__chip">' + esc(c[1]) + '<button type="button" data-cf-x="' + c[0] + '" aria-label="Αφαίρεση φίλτρου">×</button></span>';
+		}).join('') + '<button type="button" class="sig-cf__clear" data-cf-clear>Καθαρισμός</button></div>'
+		: '');
+}
+
+function fmtDay(v) {
+	var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || '');
+	return m ? m[3] + '/' + m[2] : '…';
+}
+
+function wireFilterBar(view) {
+	function apply() { contractsState.page = 1; if (cfActive()) setScope('team'); loadContracts(); }
+	view.querySelectorAll('[data-cf]').forEach(function (el) {
+		el.addEventListener('change', function () {
+			var k = el.getAttribute('data-cf');
+			if (k === 'period') { contractsState.period = el.value; if (el.value !== 'custom') { contractsState.from = ''; contractsState.to = ''; } }
+			else contractsState[k] = parseInt(el.value, 10) || 0;
+			apply();
+		});
+	});
+	view.querySelectorAll('[data-cf-date]').forEach(function (el) {
+		el.addEventListener('change', function () { contractsState[el.getAttribute('data-cf-date')] = el.value; apply(); });
+	});
+	view.querySelectorAll('[data-cf-x]').forEach(function (b) {
+		b.addEventListener('click', function () {
+			var k = b.getAttribute('data-cf-x');
+			if (k === 'period') { contractsState.period = ''; contractsState.from = ''; contractsState.to = ''; } else contractsState[k] = 0;
+			apply();
+		});
+	});
+	var clr = view.querySelector('[data-cf-clear]');
+	if (clr) clr.addEventListener('click', function () {
+		CF_KEYS.forEach(function (k) { contractsState[k] = 0; });
+		contractsState.period = ''; contractsState.from = ''; contractsState.to = '';
+		apply();
+	});
+}
 
 /* Ορίζει το φίλτρο κατάστασης από ΕΞΩ, χωρίς να φορτώσει.
  *
@@ -67,6 +193,13 @@ export function contractsHash() {
 		if (contractsState.reasonLabel) parts.push('rl=' + encodeURIComponent(contractsState.reasonLabel));
 	}
 	if (contractsState.page > 1) parts.push('page=' + contractsState.page);
+	// (503) Τα φίλτρα με κωδικούς, όχι ονόματα.
+	CF_KEYS.forEach(function (k) { if (contractsState[k] > 0) parts.push(k + '=' + contractsState[k]); });
+	if (contractsState.period) parts.push('period=' + encodeURIComponent(contractsState.period));
+	if (contractsState.period === 'custom') {
+		if (contractsState.from) parts.push('from=' + encodeURIComponent(contractsState.from));
+		if (contractsState.to) parts.push('to=' + encodeURIComponent(contractsState.to));
+	}
 	// Πάντα γραμμένο: η προεπιλογή διαφέρει ανά ρόλο (Back office → «Ομάδας»).
 	parts.push('scope=' + (scope() === 'team' ? 'team' : 'own'));
 	return 'contracts?' + parts.join('&');
@@ -83,6 +216,10 @@ export function setContractsFromHash(query) {
 	contractsState.reason = get('reason');
 	contractsState.reasonLabel = contractsState.reason ? get('rl') : '';
 	contractsState.page = Math.max(1, parseInt(get('page'), 10) || 1);
+	CF_KEYS.forEach(function (k) { contractsState[k] = parseInt(get(k), 10) || 0; });
+	contractsState.period = PERIODS.hasOwnProperty(get('period')) ? get('period') : '';
+	contractsState.from = contractsState.period === 'custom' ? get('from') : '';
+	contractsState.to = contractsState.period === 'custom' ? get('to') : '';
 	var sc = get('scope');
 	if (sc) setScope(sc === 'team' ? 'team' : 'own');
 }
@@ -98,11 +235,19 @@ function syncHash() {
 export function loadContracts() {
 	var view = viewEl('contracts');
 	syncHash();
+	var range = periodRange();
 	var url = api('/contracts') + '?status=' + encodeURIComponent(contractsState.status) + '&q=' + encodeURIComponent(contractsState.q) + '&scope=' + encodeURIComponent(scope()) +
-		(contractsState.reason ? '&reason=' + encodeURIComponent(contractsState.reason) : '');
-	fetch(url, { headers: H() })
-		.then(function (r) { return r.json(); })
-		.then(function (d) { renderContracts(view, d); })
+		(contractsState.reason ? '&reason=' + encodeURIComponent(contractsState.reason) : '') +
+		CF_KEYS.map(function (k) { return contractsState[k] > 0 ? '&' + k + '=' + contractsState[k] : ''; }).join('') +
+		(range[0] ? '&from=' + encodeURIComponent(range[0]) : '') + (range[1] ? '&to=' + encodeURIComponent(range[1]) : '');
+	// (503) Οι επιλογές των φίλτρων, μία φορά (μόνο στη νέα εμφάνιση).
+	var meta = filterMeta !== null || !isSignature()
+		? Promise.resolve(filterMeta)
+		: fetch(api('/contracts/filters'), { headers: H() }).then(function (r) { return r.json(); })
+			.then(function (m) { filterMeta = m && m.ok ? m : { allowed: false }; return filterMeta; })
+			.catch(function () { filterMeta = { allowed: false }; return filterMeta; });
+	Promise.all([fetch(url, { headers: H() }).then(function (r) { return r.json(); }), meta])
+		.then(function (res) { renderContracts(view, res[0]); })
 		.catch(function () { view.innerHTML = '<div class="ecrm-card"><div class="ecrm-empty">Σφάλμα φόρτωσης.</div></div>'; });
 }
 
@@ -513,8 +658,8 @@ function renderContracts(view, d) {
 		// από το «καμία αίτηση με αυτό το φίλτρο/αναζήτηση» — μόνο το πρώτο
 		// χρειάζεται CTA, το δεύτερο έχει ήδη λύση: αλλαγή φίλτρου.
 		: '<div class="ecrm-empty">' + (
-			(contractsState.q || contractsState.status)
-				? 'Δεν υπάρχουν συμβάσεις' + (contractsState.q ? ' για «' + esc(contractsState.q) + '»' : '') + '.'
+			(contractsState.q || contractsState.status || cfActive())
+				? 'Δεν υπάρχουν συμβάσεις' + (contractsState.q ? ' για «' + esc(contractsState.q) + '»' : '') + (cfActive() ? ' με αυτά τα φίλτρα' : '') + '.'
 				: (counts.all
 					? 'Δεν υπάρχουν συμβάσεις.'
 					: 'Δεν έχεις καμία αίτηση ακόμα. Πάτα «Νέα αίτηση» για να ξεκινήσεις.')
@@ -533,6 +678,7 @@ function renderContracts(view, d) {
 			? '<div class="ecrm-savedfilters"><span class="ecrm-savedchip"><span class="ecrm-savedchip__go">Λόγος: ' + esc(contractsState.reasonLabel || contractsState.reason) + ' · 90 μέρες</span>' +
 				'<button type="button" class="ecrm-savedchip__x" data-reason-clear aria-label="Χωρίς φίλτρο λόγου">×</button></span></div>'
 			: '') +
+		filterBarHTML() +
 		'<div class="ecrm-savedfilters" data-savedfilters></div>' +
 		'<div class="ecrm-tabs" data-tabs>' + tabs + '</div>' +
 		table + '</div>';
@@ -545,6 +691,7 @@ function renderContracts(view, d) {
 		var timer;
 		search.addEventListener('input', function () { clearTimeout(timer); var val = this.value; timer = setTimeout(function () { contractsState.q = val; contractsState.page = 1; loadContracts(); }, 350); });
 	}
+	wireFilterBar(view);
 	var rc = view.querySelector('[data-reason-clear]');
 	if (rc) rc.addEventListener('click', function () { contractsState.reason = ''; contractsState.reasonLabel = ''; contractsState.page = 1; loadContracts(); });
 	var ft = view.querySelector('[data-toggle-filters]');
