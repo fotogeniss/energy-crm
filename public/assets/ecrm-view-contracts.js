@@ -508,7 +508,8 @@ function sigWhen(updated, group) {
 
 function sigCardsHTML(rows, statuses, showOwner) {
 	var last = '';
-	var out = '<div class="sig-clist"><label class="sig-clist__all"><input type="checkbox" data-checkall> Επιλογή όλων</label>';
+	// (505) Το «Επιλογή όλων» πήγε δεξιά στη λωρίδα καταστάσεων.
+	var out = '<div class="sig-clist">';
 
 	rows.forEach(function (r) {
 		var name = r.company_name || ((r.first_name || '') + ' ' + (r.last_name || '')).trim() || '—';
@@ -686,7 +687,12 @@ function renderContracts(view, d) {
 			: '') +
 		filterBarHTML() +
 		'<div class="ecrm-savedfilters" data-savedfilters></div>' +
-		'<div class="ecrm-tabs" data-tabs>' + tabs + '</div>' +
+		// (505) Νέα εμφάνιση: οι καταστάσεις σε λωρίδα ίδια με των φίλτρων, μία
+		// γραμμή (κυλά), με το «Επιλογή όλων» δεξιά. Μακέτα «B» εγκρίθηκε 16/12/2026.
+		(isSignature()
+			? '<div class="sig-strow"><div class="ecrm-tabs" data-tabs>' + tabs + '</div>' +
+				(total ? '<label class="sig-clist__all"><input type="checkbox" data-checkall> Επιλογή όλων</label>' : '') + '</div>'
+			: '<div class="ecrm-tabs" data-tabs>' + tabs + '</div>') +
 		table + '</div>';
 
 	view.querySelectorAll('.ecrm-tab').forEach(function (t) {

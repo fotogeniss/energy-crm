@@ -61,4 +61,22 @@ final class ContractFiltersUiTest extends TestCase
         self::assertStringNotContainsString('sig-cf__chips', $js);
         self::assertMatchesRegularExpression('/\.sig-cf__sel \{[^}]*opacity: 0;/', $css);
     }
+
+    /**
+     * (505) Μακέτα «B»: οι καταστάσεις σε λωρίδα ίδια με των φίλτρων, με το
+     * «Επιλογή όλων» δεξιά· η κλασική εμφάνιση μένει όπως ήταν.
+     */
+    public function testTheStatusTabsSitInTheirOwnStripWithSelectAll(): void
+    {
+        $js  = self::read('public/assets/ecrm-view-contracts.js');
+        $css = self::read('public/assets/ecrm-signature.css');
+
+        self::assertStringContainsString(
+            '<div class="sig-strow"><div class="ecrm-tabs" data-tabs>',
+            $js
+        );
+        self::assertStringContainsString(": '<div class=\"ecrm-tabs\" data-tabs>' + tabs + '</div>') +", $js);
+        self::assertSame(1, substr_count($js, 'data-checkall> Επιλογή όλων'));
+        self::assertStringContainsString('.sig-strow .ecrm-tabs {', $css);
+    }
 }

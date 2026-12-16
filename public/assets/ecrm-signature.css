@@ -1258,6 +1258,37 @@
 	.ecrm-app[data-ui="signature"] .sig-cf__date { width: 140px; }
 }
 
+/* ═══ (505) Λωρίδα καταστάσεων στις Αιτήσεις ═══
+ * Ίδια με τη λωρίδα φίλτρων (504): μία γραμμή σε γκρι βάση, η ενεργή λευκή,
+ * «Επιλογή όλων» δεξιά. Markup: renderContracts() (.sig-strow). Μακέτα «B»
+ * εγκρίθηκε 16/12/2026. */
+.ecrm-app[data-ui="signature"] .sig-strow {
+	display: flex; align-items: center; gap: 8px; margin: 10px 0 6px; padding: 4px;
+	border-radius: 14px; background: var(--sig-fill);
+}
+.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tabs {
+	flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; gap: 2px; margin: 0;
+	overflow-x: auto; scrollbar-width: none;
+	/* Όταν δεν χωρούν, η τελευταία σβήνει απαλά: φαίνεται ότι κυλά. */
+	-webkit-mask-image: linear-gradient(90deg, black calc(100% - 32px), transparent);
+	mask-image: linear-gradient(90deg, black calc(100% - 32px), transparent);
+}
+.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tabs::-webkit-scrollbar { display: none; }
+.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tabs.is-hidden { display: none; }
+.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tab {
+	flex: 0 0 auto; height: 34px; padding: 0 12px; gap: 8px; border: 0; border-radius: 10px; background: transparent; box-shadow: none;
+	color: var(--sig-ink-2); font-size: var(--fs-13-5); font-weight: 600; white-space: nowrap;
+}
+.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tab:hover { background: transparent; color: var(--sig-ink); }
+.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tab b { margin-left: 0; color: var(--sig-ink-3); font-size: var(--fs-12); font-weight: 700; }
+.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tab.is-on { background: var(--sig-solid); color: var(--sig-ink); box-shadow: var(--sig-lift); }
+.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tab.is-on b { color: var(--sig-green-ink); }
+.ecrm-app[data-ui="signature"] .sig-strow .ecrm-tab:focus-visible { outline: 2px solid var(--sig-green); outline-offset: -2px; }
+.ecrm-app[data-ui="signature"] .sig-strow .sig-clist__all { flex: none; margin-left: auto; padding: 0 10px; white-space: nowrap; }
+@media (max-width: 767px) {
+	.ecrm-app[data-ui="signature"] .sig-strow .sig-clist__all { display: none; }
+}
+
 /* ═══ (500) Καρτέλα αίτησης στο κινητό: μία κάρτα «premium» ═══
  * Μακέτα εγκρίθηκε 16/12/2026. Markup: sigDetailHTML() στο ecrm-view-detail.js.
  * Στον υπολογιστή τα νέα κομμάτια (.sig-dh__id, __nm) είναι διάφανα και τα
