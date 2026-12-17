@@ -518,6 +518,8 @@ class ECRM_FormFill {
 			'eggiisi_evro'              => \EnergyCRM\Domain\Forms\GreekAmount::euros( $xg( 'guarantee' ) ),
 			'eggiisi_lepta'             => \EnergyCRM\Domain\Forms\GreekAmount::centsPart( $xg( 'guarantee' ) ),
 			'teleftaia_endeixi_metriti' => $xg( 'day_indication' ),
+			// (513) ΗΡΩΝ: η νυχτερινή ένδειξη στο δικό της κουτί.
+			'endeixi_nyxterini'         => $xg( 'night_indication' ),
 			'isxis_paroxis'             => $xg( 'agreed_power' ),
 			// (319) «ΦΑΣΕΙΣ ΠΑΡΟΧΗΣ: Μονοφασική / Τριφασική».
 			'fasi_monofasiki'           => ( $xg( 'supply_phases' ) === 'single' ? 'X' : '' ),

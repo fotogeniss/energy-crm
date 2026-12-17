@@ -158,6 +158,8 @@ final class ProviderFormFields
         // (319) Παρατηρήσεις: ειδική κατηγορία (ΚΟΤ) και Promotion, μία γραμμή το καθένα.
         'paratiriseis'               => ['eidiki_katigoria', 'promotion'],
         'teleftaia_endeixi_metriti'  => ['day_indication'],
+        // (513) ΗΡΩΝ: «Αρχική Μέτρηση Νυχτερινή», δίπλα στην ημερήσια.
+        'endeixi_nyxterini'          => ['night_indication'],
         'poso_eggiisis'              => ['guarantee'],
         // (424) Η εγγύηση στην «Αίτηση/Σύμβαση» ΔΕΗ: σε αριθμό (μικρός πελάτης)
         // ή ευρώ (μεγάλος). Τα ολογράφως και τα λεπτά βγαίνουν από το ίδιο
@@ -503,6 +505,7 @@ final class ProviderFormFields
         'supply_phases'      => 'Φάσεις Παροχής',
         'promotion'          => 'Promotion',
         'day_indication'     => 'Τελευταία Ένδειξη Μετρητή',
+        'night_indication'   => 'Τελευταία Ένδειξη Νυχτερινή',
         'guarantee'          => 'Εγγύηση (€)',
         'previous_provider'  => 'Υφιστάμενος Προμηθευτής',
         'capacity_role'      => 'Ιδιότητα (Ιδιοκτήτης / Ενοικιαστής)',
@@ -582,7 +585,8 @@ final class ProviderFormFields
      * @var list<string>
      */
     private const NON_PERSONAL_INPUTS = [
-        'anotato_orio', 'ar_koinoxristou', 'agreed_power', 'supply_phases', 'day_indication', 'guarantee',
+        'anotato_orio', 'ar_koinoxristou', 'agreed_power', 'supply_phases', 'day_indication', 'night_indication',
+        'guarantee',
         'previous_provider', 'capacity_role', 'meter_position', 'meter_reading_type', 'payment_method', 'bill_delivery',
         'subsidy_type', 'base_price', 'offer_price', 'price_after',
         'request_type', 'mobile_offer', 'mobile_bill_cap', 'mobile_bill_cap_use',

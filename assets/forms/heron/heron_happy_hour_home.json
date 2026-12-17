@@ -366,6 +366,15 @@
     "size": 8.5,
     "when": "company"
    }
+  ],
+  "endeixi_nyxterini": [
+   {
+    "page": 1,
+    "x": 89.5,
+    "y": 131.7,
+    "maxw": 12.5,
+    "size": 8.5
+   }
   ]
  },
  "sigs": [
