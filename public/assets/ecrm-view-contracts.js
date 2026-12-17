@@ -731,7 +731,9 @@ function sigCardsHTML(rows, statuses, showOwner) {
 			'<span class="sig-crow__prov">' + providerMark(r.provider_name, r.provider_logo) + '<span><b>' + esc(r.provider_name || '—') + '</b>' +
 			'<small>' + esc(r.program_name || '') + '</small></span></span>' +
 			(showOwner ? '<span class="sig-crow__owner">' + esc(ownerLine(r)) + '</span>' : '') +
-			'<span class="sig-crow__st">' + statusBadgeHTML(r, statuses[r.status] || r.status) + sig + '</span>' +
+			'<span class="sig-crow__st">' + statusBadgeHTML(r, statuses[r.status] || r.status) + sig +
+				// (512) Πότε μπήκε στο στάδιο (όχι πότε την άγγιξε κάποιος).
+				(r.status_since ? '<small class="sig-crow__since">από ' + esc(fmtDate(r.status_since)) + '</small>' : '') + '</span>' +
 			'<span class="sig-crow__when">' + esc(sigWhen(r.updated_at, group)) + '</span>' +
 			'<span class="sig-crow__act' + (act.quiet ? ' is-quiet' : '') + '">' + esc(act.txt) + '</span>' +
 			'</div>';

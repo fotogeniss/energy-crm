@@ -75,6 +75,10 @@ final class ContractQueries
     /**
      * The contracts list, with the joined names the UI shows.
      *
+     * (512) `status_since`: πότε μπήκε στην τρέχουσα κατάσταση (το τελευταίο
+     * γεγονός εισόδου, όπως το StatusDwellRepository· όχι το updated_at, που
+     * αλλάζει και με μια σημείωση). null αν δεν υπάρχει γεγονός.
+     *
      * @return list<array<string, mixed>>
      */
     public function search(
@@ -89,6 +93,7 @@ final class ContractQueries
         [$clause, $scopeParams] = ScopeClause::forScope($scope, 'c');
 
         $params     = [
+            Tables::name(Tables::EVENTS),
             $this->table,
             Tables::name(Tables::CUSTOMERS),
             Tables::name(Tables::PROVIDERS),
@@ -147,7 +152,9 @@ final class ContractQueries
                         c.signed_at, c.extra_json,
                         p.name AS provider_name, p.slug AS provider_slug,
                         p.logo_url AS provider_logo, g.name AS program_name,
-                        cu.first_name, cu.last_name, cu.company_name, cu.afm, cu.phone
+                        cu.first_name, cu.last_name, cu.company_name, cu.afm, cu.phone,
+                        ( SELECT MAX(e.created_at) FROM %i e
+                           WHERE e.contract_id = c.id AND e.to_status = c.status ) AS status_since
                  FROM %i c
                  LEFT JOIN %i cu ON cu.id = c.customer_id
                  LEFT JOIN %i p  ON p.id  = c.provider_id

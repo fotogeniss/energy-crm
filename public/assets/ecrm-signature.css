@@ -912,7 +912,9 @@
 .ecrm-app[data-ui="signature"] .sig-crow__prov b { display: block; font-size: var(--fs-13-5); font-weight: 600; color: var(--sig-ink); }
 .ecrm-app[data-ui="signature"] .sig-crow__prov small { display: block; font-size: var(--fs-12); color: var(--sig-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ecrm-app[data-ui="signature"] .sig-crow__owner { font-size: var(--fs-13); color: var(--sig-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ecrm-app[data-ui="signature"] .sig-crow__st { display: flex; align-items: center; gap: 6px; }
+.ecrm-app[data-ui="signature"] .sig-crow__st { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; }
+/* (512) Πότε μπήκε στο στάδιο, κάτω από το σήμα. */
+.ecrm-app[data-ui="signature"] .sig-crow__since { flex-basis: 100%; padding-left: 12px; font-size: var(--fs-11-5); color: var(--sig-ink-3); white-space: nowrap; }
 .ecrm-app[data-ui="signature"] .sig-crow__when { font-size: var(--fs-12-5); color: var(--sig-ink-3); text-align: right; }
 /* (383) Όλα τα κουμπιά ίδιου πλάτους (όσο η στήλη), ώστε να στοιχίζονται. */
 .ecrm-app[data-ui="signature"] .sig-crow__act {
