@@ -1,0 +1,40 @@
+{
+ "page_w": 210.0,
+ "page_h": 297.0,
+ "print_only": true,
+ "fields": {
+  "onomateponymo_pelati": {
+   "page": 2,
+   "x": 121.0,
+   "y": 114.9,
+   "maxw": 56,
+   "size": 9,
+   "when": "not_company"
+  },
+  "onomateponymo_ekprosopou": {
+   "page": 2,
+   "x": 121.0,
+   "y": 114.9,
+   "maxw": 56,
+   "size": 9,
+   "when": "company"
+  },
+  "imerominia_aitisis": {
+   "page": 2,
+   "x": 121.0,
+   "y": 122.8,
+   "maxw": 30,
+   "size": 9
+  }
+ },
+ "sigs": [
+  {
+   "page": 2,
+   "x": 122.0,
+   "y": 131.4,
+   "w": 45,
+   "h": 0,
+   "fit_h": 10.0
+  }
+ ]
+}

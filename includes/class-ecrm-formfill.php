@@ -837,6 +837,17 @@ class ECRM_FormFill {
 				);
 			}
 
+			// (515) Protergia Xmas Energy Deal: το έντυπό της, υπογεγραμμένο,
+			// μαζί με την αίτηση στα τιμολόγια της προσφοράς (όχι διαδοχή).
+			$promo = \EnergyCRM\Domain\Forms\ProtergiaPromo::sheetFor(
+				(string) ( $c['program_code'] ?? '' ),
+				(string) ( $c['activation_type'] ?? '' ),
+				trim( (string) ( $c['signed_at'] ?? '' ) ) !== '' ? (string) $c['signed_at'] : current_time( 'mysql' )
+			);
+			if ( $promo !== '' ) {
+				return [ $key, $promo ];
+			}
+
 			return [ $key ];
 		}
 
