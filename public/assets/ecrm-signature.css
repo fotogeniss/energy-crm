@@ -914,7 +914,27 @@
 .ecrm-app[data-ui="signature"] .sig-crow__owner { font-size: var(--fs-13); color: var(--sig-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ecrm-app[data-ui="signature"] .sig-crow__st { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; }
 /* (512) Πότε μπήκε στο στάδιο, κάτω από το σήμα. */
-.ecrm-app[data-ui="signature"] .sig-crow__since { flex-basis: 100%; padding-left: 12px; font-size: var(--fs-11-5); color: var(--sig-ink-3); white-space: nowrap; }
+.ecrm-app[data-ui="signature"] .sig-crow__since {
+	flex-basis: 100%; margin: 0; padding: 0 0 0 12px; border: 0; background: transparent; text-align: left; font: inherit;
+	font-size: var(--fs-11-5); color: var(--sig-ink-3); white-space: nowrap; cursor: pointer;
+}
+.ecrm-app[data-ui="signature"] .sig-crow__since:hover, .ecrm-app[data-ui="signature"] .sig-crow__since[aria-expanded="true"] { color: var(--sig-green-ink); text-decoration: underline; }
+/* (514) Ιστορικό σταδίων: μικρό παράθυρο κάτω από το «από …». */
+.ecrm-app[data-ui="signature"] .sig-sthist {
+	position: fixed; z-index: 1200; max-height: 60vh; overflow-y: auto; padding: 14px 16px; border-radius: 16px;
+	background: var(--sig-solid); box-shadow: var(--sig-float), 0 0 0 1px var(--sig-hair);
+}
+.ecrm-app[data-ui="signature"] .sig-sthist__h { margin-bottom: 10px; font-size: var(--fs-13); font-weight: 700; color: var(--sig-ink); }
+.ecrm-app[data-ui="signature"] .sig-sthist__empty { font-size: var(--fs-13); color: var(--sig-ink-3); }
+.ecrm-app[data-ui="signature"] .sig-sthist__list { margin: 0; padding: 0; list-style: none; }
+.ecrm-app[data-ui="signature"] .sig-sthist__list li { position: relative; display: flex; gap: 10px; padding: 0 0 12px; }
+.ecrm-app[data-ui="signature"] .sig-sthist__list li:not(:last-child)::before {
+	content: ""; position: absolute; top: 12px; bottom: 0; left: 4px; width: 2px; background: var(--sig-hair);
+}
+.ecrm-app[data-ui="signature"] .sig-sthist__list i { flex: none; width: 10px; height: 10px; margin-top: 4px; border-radius: 50%; background: var(--sig-hair-2); box-shadow: inset 0 0 0 2px var(--sig-ink-3); }
+.ecrm-app[data-ui="signature"] .sig-sthist__list li.is-now i { background: var(--sig-green); box-shadow: none; }
+.ecrm-app[data-ui="signature"] .sig-sthist__list b { display: block; font-size: var(--fs-13); font-weight: 600; color: var(--sig-ink); }
+.ecrm-app[data-ui="signature"] .sig-sthist__list small { display: block; font-size: var(--fs-12); color: var(--sig-ink-3); }
 .ecrm-app[data-ui="signature"] .sig-crow__when { font-size: var(--fs-12-5); color: var(--sig-ink-3); text-align: right; }
 /* (383) Όλα τα κουμπιά ίδιου πλάτους (όσο η στήλη), ώστε να στοιχίζονται. */
 .ecrm-app[data-ui="signature"] .sig-crow__act {

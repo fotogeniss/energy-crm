@@ -733,7 +733,9 @@ function sigCardsHTML(rows, statuses, showOwner) {
 			(showOwner ? '<span class="sig-crow__owner">' + esc(ownerLine(r)) + '</span>' : '') +
 			'<span class="sig-crow__st">' + statusBadgeHTML(r, statuses[r.status] || r.status) + sig +
 				// (512) Πότε μπήκε στο στάδιο (όχι πότε την άγγιξε κάποιος).
-				(r.status_since ? '<small class="sig-crow__since">από ' + esc(fmtDate(r.status_since)) + '</small>' : '') + '</span>' +
+				// (514) Κλικ: όλο το ιστορικό σταδίων με ημερομηνία και ώρα.
+				(r.status_since ? '<button type="button" class="sig-crow__since" data-sthist="' + r.id + '" aria-haspopup="dialog"' +
+					' title="Ιστορικό σταδίων">από ' + esc(fmtDate(r.status_since)) + '</button>' : '') + '</span>' +
 			'<span class="sig-crow__when">' + esc(sigWhen(r.updated_at, group)) + '</span>' +
 			'<span class="sig-crow__act' + (act.quiet ? ' is-quiet' : '') + '">' + esc(act.txt) + '</span>' +
 			'</div>';
@@ -788,6 +790,79 @@ document.addEventListener('click', function (e) {
 	if (t.closest('.ecrm-rowlink, [role="dialog"], dialog, .ecrm-modalov, .ecrm-toast, .ecrm-stmenu, .ecrm-stmenu-shade')) return;
 	closeInspector(view);
 });
+
+/* (514) Ιστορικό σταδίων από τη λίστα. Ιδιοκτήτης 17/12/2026: «στα στάδια να
+ * κρατάει και ιστορικό με το πότε έγινε κάθε αλλαγή». Το ιστορικό υπάρχει ήδη
+ * (γεγονότα της αίτησης)· εδώ φαίνεται με ακριβή ημερομηνία και ώρα, νεότερο
+ * πρώτο. Φορτώνει μόνο όταν πατηθεί (ένα αίτημα, ίδιο scope με την καρτέλα). */
+function fmtStamp(v) {
+	var m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(v || '');
+	return m ? m[3] + '/' + m[2] + '/' + m[1] + ' ' + m[4] + ':' + m[5] : fmtDate(v);
+}
+
+function closeStageHistory() {
+	var old = document.querySelector('.sig-sthist');
+	if (old) old.remove();
+	document.querySelectorAll('[data-sthist][aria-expanded="true"]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+}
+
+var stHistWired = false;
+
+function wireStageHistory(view, statuses) {
+	if (!stHistWired) {
+		stHistWired = true;
+		document.addEventListener('mousedown', function (e) {
+			if (e.target.closest && !e.target.closest('.sig-sthist, [data-sthist]')) closeStageHistory();
+		});
+		document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeStageHistory(); });
+		// Η σελίδα κυλά, το παράθυρο είναι fixed: κλείνει για να μη μείνει ξεκρέμαστο.
+		window.addEventListener('scroll', function (e) {
+			if (!(e.target && e.target.closest && e.target.closest('.sig-sthist'))) closeStageHistory();
+		}, true);
+	}
+	view.querySelectorAll('[data-sthist]').forEach(function (btn) {
+		btn.addEventListener('click', function (e) {
+			e.stopPropagation();
+			var open = btn.getAttribute('aria-expanded') === 'true';
+			closeStageHistory();
+			if (open) return;
+			btn.setAttribute('aria-expanded', 'true');
+			var pop = document.createElement('div');
+			pop.className = 'sig-sthist';
+			pop.setAttribute('role', 'dialog');
+			pop.setAttribute('aria-label', 'Ιστορικό σταδίων');
+			pop.innerHTML = '<div class="sig-sthist__h">Ιστορικό σταδίων</div><div class="sig-sthist__empty">Φόρτωση…</div>';
+			(view.closest('.ecrm-app') || document.body).appendChild(pop);
+			var r = btn.getBoundingClientRect(), w = Math.min(340, window.innerWidth - 24);
+			pop.style.width = w + 'px';
+			pop.style.left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12)) + 'px';
+			pop.style.top = (r.bottom + 6) + 'px';
+			// Κάτω από το «από …» όσο χωράει (κυλά μέσα)· πάνω μόνο αν κάτω δεν μένει χώρος.
+			var below = window.innerHeight - r.bottom - 16;
+			pop.style.maxHeight = Math.max(200, below) + 'px';
+			fetch(api('/contracts/' + btn.getAttribute('data-sthist')), { headers: H() })
+				.then(function (res) { return res.json(); })
+				.then(function (d) {
+					if (!pop.isConnected) return;
+					var c = (d && d.contract) || {};
+					var steps = (c.events || []).filter(function (ev) { return ev.to_status; })
+						.sort(function (a, b) { return String(b.created_at).localeCompare(String(a.created_at)); });
+					pop.innerHTML = '<div class="sig-sthist__h">Ιστορικό σταδίων</div>' + (steps.length
+						? '<ol class="sig-sthist__list">' + steps.map(function (ev, i) {
+							return '<li' + (i === 0 ? ' class="is-now"' : '') + '><i aria-hidden="true"></i><span><b>' +
+								esc(statuses[ev.to_status] || ev.to_status) + '</b><small>' + esc(fmtStamp(ev.created_at)) +
+								(ev.actor ? ' · ' + esc(ev.actor) : '') + '</small></span></li>';
+						}).join('') + '</ol>'
+						: '<div class="sig-sthist__empty">Δεν υπάρχει ιστορικό.</div>');
+					if (below < 200) {
+						pop.style.maxHeight = Math.max(200, r.top - 16) + 'px';
+						pop.style.top = Math.max(8, r.top - pop.getBoundingClientRect().height - 6) + 'px';
+					}
+				})
+				.catch(function () { if (pop.isConnected) pop.querySelector('.sig-sthist__empty').textContent = 'Σφάλμα δικτύου.'; });
+		});
+	});
+}
 
 function renderContracts(view, d) {
 	var statuses = d.statuses || {}, counts = d.counts || {};
@@ -1030,6 +1105,7 @@ function renderContracts(view, d) {
 	// (384) Αλλαγή κατάστασης από το σήμα της γραμμής. docs/UI-STATUS-INLINE.html.
 	var rowsById = {};
 	rowsPage.forEach(function (r) { rowsById[String(r.id)] = r; });
+	wireStageHistory(view, statuses);
 	wireStatusMenus(view, {
 		rows: rowsById,
 		statuses: statuses,

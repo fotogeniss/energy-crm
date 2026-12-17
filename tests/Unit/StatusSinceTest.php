@@ -32,13 +32,20 @@ final class StatusSinceTest extends TestCase
         );
     }
 
-    public function testTheRowShowsItUnderTheStatus(): void
+    public function testTheRowShowsItUnderTheStatusAndOpensTheHistory(): void
     {
-        $js = self::read('public/assets/ecrm-view-contracts.js');
+        $js  = self::read('public/assets/ecrm-view-contracts.js');
+        $css = self::read('public/assets/ecrm-signature.css');
 
+        self::assertStringContainsString('class="sig-crow__since" data-sthist="', $js);
         self::assertStringContainsString(
-            "'<small class=\"sig-crow__since\">από ' + esc(fmtDate(r.status_since)) + '</small>'",
+            "' title=\"Ιστορικό σταδίων\">από ' + esc(fmtDate(r.status_since)) + '</button>'",
             $js
         );
+        // (514) Το ιστορικό: κάθε γεγονός με to_status, από την καρτέλα (ίδιο scope).
+        self::assertStringContainsString('var c = (d && d.contract) || {};', $js);
+        self::assertStringContainsString('.filter(function (ev) { return ev.to_status; })', $js);
+        self::assertStringContainsString('esc(statuses[ev.to_status] || ev.to_status)', $js);
+        self::assertStringContainsString('.sig-sthist {', $css);
     }
 }
