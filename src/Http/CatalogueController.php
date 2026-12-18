@@ -22,6 +22,7 @@ use EnergyCRM\Access\ScopeResolver;
 use EnergyCRM\Access\UserScope;
 use EnergyCRM\Domain\Forms\DeiCatalogue;
 use EnergyCRM\Domain\Forms\DeiFiber;
+use EnergyCRM\Domain\Forms\HeronPlans;
 use EnergyCRM\Domain\Forms\MobilePlans;
 use EnergyCRM\Persistence\ContractQueries;
 use EnergyCRM\Persistence\ContractRepository;
@@ -111,7 +112,12 @@ final class CatalogueController implements Controller
             'mobile_pricing'   => MobilePlans::pricingTable(),
             // (380) Προϋποθέσεις παρόχου ανά πρόγραμμα (κωδικός => κείμενο),
             // κάτω από το πρόγραμμα στη «Νέα αίτηση». Σταθερό κείμενο, όχι βάση.
-            'program_notes'    => DeiCatalogue::notes(),
+            // (516) και του ΗΡΩΝ (κλίμακες, κλιμακωτό πάγιο, διάρκεια).
+            'program_notes'    => DeiCatalogue::notes() + HeronPlans::notes(),
+            // (516) ΗΡΩΝ: η διάρκεια που προτείνει η φόρμα, και σε ποια
+            // τιμολόγια (Γ21/Γ22/Γ23) φαίνεται κάθε επαγγελματικό πρόγραμμα.
+            'program_terms'    => HeronPlans::terms(),
+            'program_tariffs'  => HeronPlans::tariffs(),
             // (481) ΔΕΗ Fiber: κάρτες προγραμμάτων και τελική τιμή στη φόρμα.
             'fiber_pricing'    => DeiFiber::pricingTable(),
             // Τι βάζει συνήθως ΑΥΤΟΣ ο πωλητής -- ταξιδεύει εδώ και όχι σε δική

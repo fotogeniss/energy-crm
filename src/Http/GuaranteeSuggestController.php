@@ -26,6 +26,7 @@ namespace EnergyCRM\Http;
 use EnergyCRM\Domain\Forms\DeiCatalogue;
 use EnergyCRM\Domain\Guarantee\GasMeterGuarantee;
 use EnergyCRM\Domain\Guarantee\GuaranteeMatch;
+use EnergyCRM\Domain\Guarantee\HeronGuarantee;
 use EnergyCRM\Domain\Guarantee\PowerGuarantee;
 use EnergyCRM\Persistence\GuaranteeRuleRepository;
 use EnergyCRM\Persistence\ProviderRepository;
@@ -135,6 +136,17 @@ final class GuaranteeSuggestController implements Controller
             ], 200);
         }
 
+        $heron = $this->heronTable($request, $contract);
+
+        if ($heron !== null) {
+            return new WP_REST_Response([
+                'ok'     => true,
+                'amount' => $heron['amount'],
+                'reason' => $heron['reason'],
+                'source' => HeronGuarantee::SOURCE,
+            ], 200);
+        }
+
         $amount = GuaranteeMatch::amountFor($this->rules->active(), $contract);
 
         return new WP_REST_Response([
@@ -190,18 +202,45 @@ final class GuaranteeSuggestController implements Controller
         );
     }
 
+    /**
+     * (516) Οι εγγυήσεις του ΗΡΩΝ: ρεύμα, ΗΡΩΝ. Κερδίζουν τους κανόνες των
+     * Ρυθμίσεων για τον ίδιο λόγο με την Protergia.
+     *
+     * @param array<string, int|string> $contract
+     * @return array{amount: float, reason: string}|null
+     */
+    private function heronTable(WP_REST_Request $request, array $contract): ?array
+    {
+        $heron = $this->slugOf((int) $contract['provider_id']) === HeronGuarantee::SLUG;
+
+        if ($contract['energy_type'] !== 'power' || ! $heron) {
+            return null;
+        }
+
+        return HeronGuarantee::suggest(
+            DeiCatalogue::kva((string) $contract['agreed_power']),
+            (string) $contract['category'],
+            (string) $request['activation_type']
+        );
+    }
+
     private function isProtergia(int $providerId): bool
     {
+        return $this->slugOf($providerId) === 'protergia';
+    }
+
+    private function slugOf(int $providerId): string
+    {
         if ($this->providers === null || $providerId <= 0) {
-            return false;
+            return '';
         }
 
         foreach ($this->providers->active() as $provider) {
             if ((int) $provider['id'] === $providerId) {
-                return (string) $provider['slug'] === 'protergia';
+                return (string) $provider['slug'];
             }
         }
 
-        return false;
+        return '';
     }
 }

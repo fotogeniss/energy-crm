@@ -222,7 +222,55 @@ class ECRM_Docs {
 		if ( $fiber ) {
 			$out['reminders'] = $fiber;
 		}
+
+		// (516) ΗΡΩΝ: τα δικαιολογητικά του, ως υπενθύμιση (δεν μετρούν στο «λείπουν»).
+		$heron = self::heron_reminders( $contract_id, (string) $activation_type, (string) $energy_type, $present );
+		if ( $heron ) {
+			$out['reminders'] = array_merge( $out['reminders'] ?? [], $heron );
+		}
 		return $out;
+	}
+
+	/**
+	 * (516) Υπενθυμίσεις ΗΡΩΝ για αυτή την αίτηση (κενό αν δεν ισχύουν).
+	 *
+	 * @param list<string> $present
+	 * @return list<string>
+	 */
+	private static function heron_reminders( int $contract_id, string $activation_type, string $energy_type, array $present ): array {
+		global $wpdb;
+
+		if ( $contract_id <= 0 || 'power' !== $energy_type ) {
+			return [];
+		}
+		$slug = (string) $wpdb->get_var( $wpdb->prepare(
+			'SELECT p.slug FROM %i c LEFT JOIN %i p ON p.id = c.provider_id WHERE c.id = %d',
+			ECRM_DB::table( 'contracts' ),
+			ECRM_DB::table( 'providers' ),
+			$contract_id
+		) );
+		if ( \EnergyCRM\Domain\Document\HeronDocs::SLUG !== $slug ) {
+			return [];
+		}
+		$full = \EnergyCRM\Services::contractDetails()->forDocument( $contract_id );
+		if ( null === $full ) {
+			return [];
+		}
+		$extras = json_decode( (string) ( $full['extra_json'] ?? '' ), true );
+		$extras = is_array( $extras ) ? $extras : [];
+
+		return \EnergyCRM\Domain\Document\HeronDocs::reminders(
+			[
+				'slug'          => $slug,
+				'energy'        => $energy_type,
+				'activation'    => $activation_type,
+				'category'      => (string) ( $full['category'] ?? '' ),
+				'customer_type' => (string) ( $full['customer_type'] ?? '' ),
+				'company_type'  => (string) ( $extras['company_type'] ?? '' ),
+			],
+			$present,
+			trim( (string) ( $extras['day_indication'] ?? '' ) ) !== '' ? 'day_indication' : ''
+		);
 	}
 
 	/**

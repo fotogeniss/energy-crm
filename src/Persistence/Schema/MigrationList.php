@@ -86,6 +86,7 @@ use EnergyCRM\Persistence\Schema\Migrations\SeedProtergiaPrices2026;
 use EnergyCRM\Persistence\Schema\Migrations\SeedProviderGrants;
 use EnergyCRM\Persistence\Schema\Migrations\SeedVoltonPlans;
 use EnergyCRM\Persistence\Schema\Migrations\SetProtergiaColoursFromForms;
+use EnergyCRM\Persistence\Schema\Migrations\UpdateHeronDecember2026;
 use EnergyCRM\Persistence\Schema\Migrations\UpdateVoltonBlueHomeNovember2026;
 use EnergyCRM\Persistence\Schema\Migrations\WidenCustomerPhoneColumn;
 use EnergyCRM\Persistence\Schema\Migrations\WidenEncryptedColumns;
@@ -175,6 +176,7 @@ final class MigrationList
             new SeedHeronPlans(),
             new AddDeiGasBenefit(),
             new AddDeiG22G23(),
+            new UpdateHeronDecember2026(),
         ];
     }
 }

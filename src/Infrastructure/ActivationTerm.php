@@ -22,6 +22,7 @@ namespace EnergyCRM\Infrastructure;
 use EnergyCRM\Domain\Contract\ContractLifecycle;
 use EnergyCRM\Domain\Contract\ContractStatus;
 use EnergyCRM\Domain\Contract\ContractTerm;
+use EnergyCRM\Domain\Forms\HeronPlans;
 use EnergyCRM\Persistence\ContractTransitions;
 
 final class ActivationTerm
@@ -49,7 +50,8 @@ final class ActivationTerm
 
         $term = ContractTerm::onActivation(
             $row['start_date'],
-            $row['term_months'],
+            // (516) Κενή διάρκεια: του προγράμματος (ΗΡΩΝ BLUE MORE 24 μήνες), αλλιώς 12.
+            $row['term_months'] ?? HeronPlans::termMonths($row['program_code']),
             $row['end_date'],
             current_time('Y-m-d')
         );

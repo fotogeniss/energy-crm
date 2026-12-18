@@ -50,7 +50,8 @@ final class ContractTransitions
     /**
      * (330) Είδος ενέργειας και διάρκεια -- για το `ActivationTerm`.
      *
-     * @return array{energy_type: string, start_date: ?string, term_months: ?int, end_date: ?string}|null
+     * @return array{energy_type: string, start_date: ?string, term_months: ?int, end_date: ?string,
+     *                program_code: string}|null
      */
     public function termOf(int $contractId): ?array
     {
@@ -58,7 +59,10 @@ final class ContractTransitions
 
         $row = $wpdb->get_row(
             $wpdb->prepare(
-                'SELECT energy_type, start_date, term_months, end_date FROM %i WHERE id = %d',
+                'SELECT c.energy_type, c.start_date, c.term_months, c.end_date,
+                        ( SELECT p.code FROM %i p WHERE p.id = c.program_id ) AS program_code
+                 FROM %i c WHERE c.id = %d',
+                Tables::name(Tables::PROGRAMS),
                 $this->table,
                 $contractId
             ),
@@ -70,10 +74,12 @@ final class ContractTransitions
         }
 
         return [
-            'energy_type' => (string) ($row['energy_type'] ?? ''),
-            'start_date'  => self::date($row['start_date'] ?? null),
-            'term_months' => (int) ($row['term_months'] ?? 0) > 0 ? (int) $row['term_months'] : null,
-            'end_date'    => self::date($row['end_date'] ?? null),
+            'energy_type'  => (string) ($row['energy_type'] ?? ''),
+            'start_date'   => self::date($row['start_date'] ?? null),
+            'term_months'  => (int) ($row['term_months'] ?? 0) > 0 ? (int) $row['term_months'] : null,
+            'end_date'     => self::date($row['end_date'] ?? null),
+            // (516) Για τη διάρκεια του προγράμματος, όταν η αίτηση δεν γράφει.
+            'program_code' => (string) ($row['program_code'] ?? ''),
         ];
     }
 

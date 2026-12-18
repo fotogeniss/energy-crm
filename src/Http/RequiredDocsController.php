@@ -21,6 +21,7 @@ use ECRM_Docs;
 use EnergyCRM\Access\NotAuthenticated;
 use EnergyCRM\Access\ScopeResolver;
 use EnergyCRM\Domain\Document\DeiFiberDocs;
+use EnergyCRM\Domain\Document\HeronDocs;
 use EnergyCRM\Domain\Document\ProtergiaDocs;
 use EnergyCRM\Domain\Forms\DeiCatalogue;
 use EnergyCRM\Persistence\ContractRepository;
@@ -119,10 +120,21 @@ final class RequiredDocsController implements Controller
                 array_values($required)
             ),
             // (489) ΔΕΗ Fiber επαγγελματικό: υπενθύμιση, όχι απαίτηση.
-            'remind'   => DeiFiberDocs::lines(
-                $energy,
-                (string) $request['category'],
-                (string) $request['customer_type']
+            // (516) ΗΡΩΝ: τα δικαιολογητικά του, επίσης υπενθύμιση.
+            'remind'   => array_merge(
+                DeiFiberDocs::lines(
+                    $energy,
+                    (string) $request['category'],
+                    (string) $request['customer_type']
+                ),
+                HeronDocs::lines([
+                    'slug'          => $this->slugOf((int) $request['provider_id']),
+                    'energy'        => $energy,
+                    'activation'    => (string) $request['activation_type'],
+                    'category'      => (string) $request['category'],
+                    'customer_type' => (string) $request['customer_type'],
+                    'company_type'  => (string) $request['company_type'],
+                ])
             ),
             'present'  => array_values($present),
         ], 200);
@@ -130,22 +142,9 @@ final class RequiredDocsController implements Controller
     /** @return DocList|null */
     private function protergia(WP_REST_Request $request, string $energy, string $createdAt): ?array
     {
-        $providerId = (int) $request['provider_id'];
+        $slug = $this->slugOf((int) $request['provider_id']);
 
-        if ($this->providers === null || $providerId <= 0) {
-            return null;
-        }
-
-        $slug = '';
-
-        foreach ($this->providers->active() as $provider) {
-            if ((int) $provider['id'] === $providerId) {
-                $slug = (string) $provider['slug'];
-                break;
-            }
-        }
-
-        if (! ProtergiaDocs::applies($slug, $energy, $createdAt)) {
+        if ($slug === '' || ! ProtergiaDocs::applies($slug, $energy, $createdAt)) {
             return null;
         }
 
@@ -157,5 +156,20 @@ final class RequiredDocsController implements Controller
             'company_type'  => (string) $request['company_type'],
             'kva'           => DeiCatalogue::kva((string) $request['agreed_power']),
         ]);
+    }
+
+    private function slugOf(int $providerId): string
+    {
+        if ($this->providers === null || $providerId <= 0) {
+            return '';
+        }
+
+        foreach ($this->providers->active() as $provider) {
+            if ((int) $provider['id'] === $providerId) {
+                return (string) $provider['slug'];
+            }
+        }
+
+        return '';
     }
 }

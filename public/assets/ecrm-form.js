@@ -74,6 +74,9 @@ import { openDialog } from '@energy-crm/dialog';
 		var programsCache = [];
 		// (380) Προϋποθέσεις ανά κωδικό προγράμματος (CatalogueController).
 		var programNotes = {};
+		// (516) ΗΡΩΝ: κωδικός => διάρκεια σε μήνες, και κωδικός => τιμολόγια (Γ21/Γ22/Γ23).
+		var programTerms = {};
+		var programTariffs = {};
 		var providersCache = [];
 		var mobilePricing = {};
 		// (481) ΔΕΗ Fiber: κωδικός => {label, speed, variant, offer, after} σε λεπτά (DeiFiber).
@@ -603,7 +606,9 @@ import { openDialog } from '@energy-crm/dialog';
 				// η λίστα -- η ανάποδη σειρά θα την έχτιζε με το τιμολόγιο που
 				// μόλις έπαψε να ισχύει.
 				if (field === 'category') { applyCategory(); }
-				if (field === 'energy_type' || field === 'category' || field === 'price_type') { renderPrograms(); }
+				// (516) Άλλο τιμολόγιο: ένα πρόγραμμα που δεν το δέχεται φεύγει.
+				if (field === 'invoice_code' || field === 'category') dropUnfitProgram();
+				if (field === 'energy_type' || field === 'category' || field === 'price_type' || field === 'invoice_code') { renderPrograms(); }
 				if (field === 'energy_type' || field === 'category') refreshKbDocs();
 				refreshProviderFields();
 				refreshGuaranteeSuggestion();
@@ -1673,7 +1678,7 @@ import { openDialog } from '@energy-crm/dialog';
 		fetch(api('/providers'), { headers: headers() })
 			.then(function (r) { return r.json(); })
 			.then(function (d) {
-				programsCache = d.programs || []; providersCache = d.providers || []; mobilePricing = d.mobile_pricing || {}; fiberPricing = d.fiber_pricing || {}; programNotes = d.program_notes || {}; renderProviders(d.providers || []); providersLoaded = true; renderVoltonPrograms();
+				programsCache = d.programs || []; providersCache = d.providers || []; mobilePricing = d.mobile_pricing || {}; fiberPricing = d.fiber_pricing || {}; programNotes = d.program_notes || {}; programTerms = d.program_terms || {}; programTariffs = d.program_tariffs || {}; renderProviders(d.providers || []); providersLoaded = true; renderVoltonPrograms();
 				// Επεξεργασία υπάρχουσας αίτησης: το applyEdit() καλεί selectProviderForEdit(c.provider_id)
 				// ΠΡΙΝ προλάβει να απαντήσει αυτό εδώ το fetch -- selectProvider() το βλέπει και
 				// απλώς αποθηκεύει pendingProvider, χωρίς state.provider_id/κλάση is-on ακόμα.
@@ -1884,8 +1889,37 @@ import { openDialog } from '@energy-crm/dialog';
 				if (state.energy_type && pr.energy_type !== state.energy_type) return false;
 				if (!categoryMatches(pr)) return false;
 				if (scoped && state.price_type && pr.price_type && pr.price_type !== state.price_type) return false;
+				// (516) Το πρόγραμμα που ήδη έχει η αίτηση μένει, για να μη χαθεί σε επεξεργασία.
+				if (!tariffFits(pr) && parseInt(pr.id, 10) !== state.program_id) return false;
 				return true;
 			});
+		}
+
+		// (516) ΗΡΩΝ: ένα επαγγελματικό πρόγραμμα φαίνεται μόνο στα τιμολόγια
+		// που το δέχονται (BASIC BUSINESS L σε Γ22/Γ23, τα BLUE σε Γ21/Γ23).
+		// Χωρίς τιμολόγιο επιλεγμένο, ή πρόγραμμα χωρίς περιορισμό: φαίνεται.
+		function tariffFits(pr) {
+			var list = pr && pr.code ? programTariffs[pr.code] : null;
+			return !list || !state.invoice_code || list.indexOf(state.invoice_code) !== -1;
+		}
+
+		function programById(id) {
+			return programsCache.filter(function (p) { return parseInt(p.id, 10) === id; })[0];
+		}
+
+		// (516) Η διάρκεια του προγράμματος στο «Διάρκεια Σύμβασης», μόνο όταν
+		// το πεδίο είναι κενό ή το είχε γεμίσει προηγούμενο πρόγραμμα: ό,τι
+		// διάλεξε ο πωλητής με το χέρι μένει.
+		function applyProgramTerm() {
+			var el = root.querySelector('select[name="term_months"]');
+			var pr = programById(state.program_id);
+			var months = pr && pr.code ? programTerms[pr.code] : null;
+			if (!el || !months) return;
+			var auto = el.getAttribute('data-auto-term');
+			if (el.value !== '' && el.value !== auto) return;
+			el.value = String(months);
+			el.setAttribute('data-auto-term', String(months));
+			el.dispatchEvent(new Event('change', { bubbles: true }));
 		}
 
 		// (289) «Χρώμα»: μόνο όσα χρώματα έχει ΠΡΑΓΜΑΤΙΚΑ ο πάροχος για αυτό το
@@ -1935,6 +1969,11 @@ import { openDialog } from '@energy-crm/dialog';
 			}
 		}
 
+		function dropUnfitProgram() {
+			var pr = programById(state.program_id);
+			if (pr && !tariffFits(pr)) state.program_id = null;
+		}
+
 		function renderPrograms() {
 			applyPriceTypeChips();
 			var sel = q('[data-program]');
@@ -1947,8 +1986,11 @@ import { openDialog } from '@energy-crm/dialog';
 				? '<option value="">—</option>'
 				: '<option value="">— δεν υπάρχει πρόγραμμα για αυτόν τον συνδυασμό —</option>';
 			opts.forEach(function (pr) { var o = document.createElement('option'); o.value = pr.id; o.textContent = pr.name; sel.appendChild(o); });
+			// (516) Ξαναχτισμένη λίστα (π.χ. άλλο τιμολόγιο): κρατά το πρόγραμμα που μένει διαθέσιμο.
+			if (state.program_id) sel.value = String(state.program_id);
 			sel.onchange = function () {
 				state.program_id = this.value ? parseInt(this.value, 10) : null;
+				applyProgramTerm();
 				// Orizon splits its forms by programme, so the field list can
 				// change without the provider changing.
 				refreshProviderFields();
@@ -3088,6 +3130,7 @@ import { openDialog } from '@energy-crm/dialog';
 								var on = b.getAttribute('data-val') === d.data[k];
 								b.classList.toggle('is-on', on); if (on) state.invoice_code = d.data[k];
 							});
+							dropUnfitProgram(); renderPrograms();
 						}
 						if (k === 'customer_type' && d.data[k]) {
 							var g = root.querySelector('.ecrm-chips[data-field="customer_type"]');
@@ -3888,7 +3931,9 @@ import { openDialog } from '@energy-crm/dialog';
 					// (489) ΔΕΗ Fiber επαγγελματικό: υπενθύμιση. Φαίνεται με «!» και
 					// φεύγει μόλις ανέβει έγγραφο του είδους της.
 					(d.remind || []).forEach(function (r) {
-						var ok = (r.kinds || []).some(function (k) { return have.indexOf(k) > -1; });
+						// (516) ΗΡΩΝ: οι ενδείξεις περνούν και γραμμένες στη φόρμα.
+						var ok = (r.kinds || []).some(function (k) { return have.indexOf(k) > -1; })
+							|| !!(r.field && fieldVal(r.field).trim());
 						rows.push({ label: r.label, ok: ok, remind: true });
 					});
 					return rows;

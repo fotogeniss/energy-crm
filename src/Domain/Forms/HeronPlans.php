@@ -42,6 +42,12 @@
  * το πρώτο πάγιο (0–150 kWh) και η τιμή **με** την έκπτωση. Τα BASIC είναι
  * «Ειδικό Τιμολόγιο» (βασική τιμή + Μηχανισμός Διακύμανσης), άρα `special`.
  *
+ * (516) Back office 18/12/2026: τα BASIC με την τελική χρέωση (0,29883 /
+ * 0,31828 / 0,31928 €/kWh), διάρκεια 24 μήνες στα BLUE MORE, οι δύο κλίμακες
+ * των BLUE ZONE και το κλιμακωτό πάγιο των BLUE SMART στις σημειώσεις, σε ποια
+ * τιμολόγια (Γ21/Γ22/Γ23) φαίνεται κάθε επαγγελματικό, και το BLUE ZONE MORE
+ * BUSINESS και για κοινόχρηστο Γ21.
+ *
  * @package EnergyCRM
  */
 
@@ -71,7 +77,7 @@ final class HeronPlans
     private const PLANS = [
         'heron_basic_home' => [
             'label' => 'ΗΡΩΝ BASIC HOME', 'energyType' => 'power', 'category' => 'home',
-            'priceType' => 'special', 'fixedCharge' => 5.00, 'priceKwh' => 0.115,
+            'priceType' => 'special', 'fixedCharge' => 5.00, 'priceKwh' => 0.29883,
         ],
         'heron_blue_simple_more_home' => [
             'label' => 'ΗΡΩΝ BLUE SIMPLE MORE HOME 2', 'energyType' => 'power', 'category' => 'home',
@@ -91,11 +97,11 @@ final class HeronPlans
         ],
         'heron_basic_business_s' => [
             'label' => 'ΗΡΩΝ BASIC BUSINESS S', 'energyType' => 'power', 'category' => 'business',
-            'priceType' => 'special', 'fixedCharge' => 5.00, 'priceKwh' => 0.124,
+            'priceType' => 'special', 'fixedCharge' => 5.00, 'priceKwh' => 0.31828,
         ],
         'heron_basic_business_l' => [
             'label' => 'ΗΡΩΝ BASIC BUSINESS L', 'energyType' => 'power', 'category' => 'business',
-            'priceType' => 'special', 'fixedCharge' => 5.00, 'priceKwh' => 0.126,
+            'priceType' => 'special', 'fixedCharge' => 5.00, 'priceKwh' => 0.31928,
         ],
         'heron_blue_smart_more_business' => [
             'label' => 'ΗΡΩΝ BLUE SMART MORE BUSINESS 2', 'energyType' => 'power', 'category' => 'business',
@@ -107,6 +113,11 @@ final class HeronPlans
         ],
         'heron_blue_zone_more_business' => [
             'label' => 'ΗΡΩΝ BLUE ZONE MORE BUSINESS', 'energyType' => 'power', 'category' => 'business',
+            'priceType' => 'fixed', 'fixedCharge' => 12.90, 'priceKwh' => 0.149,
+        ],
+        // (516) Το ίδιο πρόγραμμα για κοινόχρηστο Γ21, με το έντυπο του BUSINESS.
+        'heron_blue_zone_more_communal' => [
+            'label' => 'ΗΡΩΝ BLUE ZONE MORE BUSINESS (κοινόχρηστο)', 'energyType' => 'power', 'category' => 'communal',
             'priceType' => 'fixed', 'fixedCharge' => 12.90, 'priceKwh' => 0.149,
         ],
         // Email 2: HAPPY HOUR (δυναμικά) και HAPPY HOUR FOR ALL (κυμαινόμενα).
@@ -191,6 +202,7 @@ final class HeronPlans
         'heron_blue_zone_business'          => self::TAIL_BLUE,
         'heron_blue_zone_more_home'         => self::TAIL_BLUE,
         'heron_blue_zone_more_business'     => self::TAIL_BLUE,
+        'heron_blue_zone_more_communal'     => self::TAIL_BLUE,
         'heron_happy_hour_home'             => self::TAIL_HAPPY_HOUR,
         'heron_happy_hour_business_s'       => self::TAIL_HAPPY_HOUR,
         'heron_happy_hour_business_l'       => self::TAIL_HAPPY_HOUR,
@@ -207,6 +219,68 @@ final class HeronPlans
         'heron_gas_blue_more_home'          => self::TAIL_GAS,
         'heron_gas_max_business'            => self::TAIL_GAS,
         'heron_gas_pass'                    => self::TAIL_GAS,
+    ];
+
+    /** (516) Κωδικός => το έντυπο που τυπώνει, όταν δεν είναι ο ίδιος κωδικός. */
+    private const SHEET = [
+        'heron_blue_zone_more_communal' => 'heron_blue_zone_more_business',
+    ];
+
+    /**
+     * (516) Back office 18/12/2026: διάρκεια 24 μήνες (όχι 12). Ίδια με την
+     * «Ελάχιστη Διάρκεια Ισχύος του Ύψους των Χρεώσεων» της σελίδας 1.
+     */
+    private const TERMS = [
+        'heron_blue_simple_more_home'    => 24,
+        'heron_blue_smart_more_home'     => 24,
+        'heron_blue_zone_more_home'      => 24,
+        'heron_blue_smart_more_business' => 24,
+        'heron_blue_zone_more_business'  => 24,
+        'heron_blue_zone_more_communal'  => 24,
+    ];
+
+    /**
+     * (516) Σε ποια τιμολόγια του ΔΕΔΔΗΕ φαίνεται κάθε επαγγελματικό πρόγραμμα.
+     * Back office 18/12: τα BLUE επαγγελματικά για Γ21 και Γ23 (σε Γ22 δεν
+     * υπάρχει σταθερό), το BASIC BUSINESS S για Γ21 και Γ23, το BASIC BUSINESS
+     * L για Γ22 και Γ23. Όσα δεν είναι εδώ φαίνονται σε κάθε τιμολόγιο.
+     */
+    private const TARIFFS = [
+        'heron_basic_business_s'         => ['Γ21', 'Γ23'],
+        'heron_basic_business_l'         => ['Γ22', 'Γ23'],
+        'heron_blue_smart_more_business' => ['Γ21', 'Γ23'],
+        'heron_blue_zone_business'       => ['Γ21', 'Γ23'],
+        'heron_blue_zone_more_business'  => ['Γ21', 'Γ23'],
+        'heron_blue_zone_more_communal'  => ['Γ21'],
+    ];
+
+    private const SMART_FIXED = 'Κλιμακωτό πάγιο: 7,95 €/μήνα έως 150 kWh τον μήνα, 15,90 €/μήνα από 151 kWh.';
+
+    private const DYNAMIC = 'Η τιμή αλλάζει κάθε ώρα της ημέρας και κάθε μήνα.'
+        . ' Οι τιμές είναι στην ιστοσελίδα του ΗΡΩΝ.';
+
+    /**
+     * (516) Τι λέει η «Νέα αίτηση» κάτω από το πρόγραμμα. Στα BLUE ZONE η
+     * τιμή της βάσης είναι της πρώτης κλίμακας· εδώ γράφονται και οι δύο.
+     */
+    private const NOTES = [
+        'heron_basic_home'               => 'Τελική χρέωση 0,29883 €/kWh.',
+        'heron_basic_business_s'         => 'Τελική χρέωση 0,31828 €/kWh. Για Γ21 και Γ23.',
+        'heron_basic_business_l'         => 'Τελική χρέωση 0,31928 €/kWh. Για Γ22 και Γ23.',
+        'heron_blue_simple_more_home'    => 'Διάρκεια 24 μήνες.',
+        'heron_blue_smart_more_home'     => self::SMART_FIXED . ' Διάρκεια 24 μήνες.',
+        'heron_blue_smart_more_business' => self::SMART_FIXED . ' Διάρκεια 24 μήνες.',
+        'heron_blue_zone_home'           => 'Προμήθεια 0,149 €/kWh έως 200 kWh τον μήνα, 0,199 €/kWh πάνω από 200.',
+        'heron_blue_zone_more_home'      => 'Προμήθεια 0,139 €/kWh έως 200 kWh τον μήνα, 0,199 €/kWh πάνω από 200.'
+            . ' Διάρκεια 24 μήνες.',
+        'heron_blue_zone_business'       => 'Προμήθεια 0,159 €/kWh έως 200 kWh τον μήνα, 0,219 €/kWh πάνω από 200.',
+        'heron_blue_zone_more_business'  => 'Προμήθεια 0,149 €/kWh έως 200 kWh τον μήνα, 0,209 €/kWh πάνω από 200.'
+            . ' Διάρκεια 24 μήνες.',
+        'heron_blue_zone_more_communal'  => 'Προμήθεια 0,149 €/kWh έως 200 kWh τον μήνα, 0,209 €/kWh πάνω από 200.'
+            . ' Διάρκεια 24 μήνες. Κοινόχρηστο Γ21.',
+        'heron_happy_hour_home'          => self::DYNAMIC,
+        'heron_happy_hour_business_s'    => self::DYNAMIC,
+        'heron_happy_hour_business_l'    => self::DYNAMIC,
     ];
 
     private function __construct()
@@ -243,7 +317,35 @@ final class HeronPlans
      */
     public static function templateKey(string $code): string
     {
-        return self::exists($code) ? $code : '';
+        if (! self::exists($code)) {
+            return '';
+        }
+
+        return self::SHEET[$code] ?? $code;
+    }
+
+    /** (516) Η διάρκεια του προγράμματος σε μήνες, ή null όταν ο κατάλογος δεν τη γράφει. */
+    public static function termMonths(string $code): ?int
+    {
+        return self::TERMS[$code] ?? null;
+    }
+
+    /** @return array<string, int> */
+    public static function terms(): array
+    {
+        return self::TERMS;
+    }
+
+    /** @return array<string, list<string>> */
+    public static function tariffs(): array
+    {
+        return self::TARIFFS;
+    }
+
+    /** @return array<string, string> */
+    public static function notes(): array
+    {
+        return self::NOTES;
     }
 
     /** Οι Γενικοί Όροι που ακολουθούν το έντυπο. */

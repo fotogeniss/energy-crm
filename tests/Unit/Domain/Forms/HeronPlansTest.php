@@ -20,20 +20,23 @@ final class HeronPlansTest extends TestCase
 {
     private const FORMS = __DIR__ . '/../../../../assets/forms';
 
-    public function testTheTwentySixProgramsOfTheSixEmails(): void
+    public function testTheTwentySixProgramsOfTheSixEmailsAndTheCommunal(): void
     {
         $categories = array_count_values(array_column(HeronPlans::all(), 'category'));
 
-        self::assertCount(26, HeronPlans::codes());
-        self::assertSame(['home' => 14, 'business' => 12], $categories);
+        // (516) +1: το BLUE ZONE MORE BUSINESS και για κοινόχρηστο Γ21.
+        self::assertCount(27, HeronPlans::codes());
+        self::assertSame(['home' => 14, 'business' => 12, 'communal' => 1], $categories);
         self::assertCount(5, array_filter(HeronPlans::all(), static fn (array $p): bool => $p['energyType'] === 'gas'));
     }
 
     public function testPricesAreThoseOfPageOne(): void
     {
         $expected = [
-            'heron_basic_home'               => [5.00, 0.115, 'special'],
-            'heron_basic_business_l'         => [5.00, 0.126, 'special'],
+            // (516) Back office 18/12: η τελική χρέωση.
+            'heron_basic_home'               => [5.00, 0.29883, 'special'],
+            'heron_basic_business_s'         => [5.00, 0.31828, 'special'],
+            'heron_basic_business_l'         => [5.00, 0.31928, 'special'],
             'heron_blue_simple_more_home'    => [0.00, 0.235, 'fixed'],
             'heron_blue_zone_business'       => [14.90, 0.159, 'fixed'],
             'heron_blue_smart_more_business' => [7.95, 0.194, 'fixed'],
@@ -60,7 +63,7 @@ final class HeronPlansTest extends TestCase
         foreach (HeronPlans::codes() as $code) {
             self::assertLessThanOrEqual(32, strlen($code), $code . ' > VARCHAR(32)');
             self::assertSame(HeronPlans::SLUG, FormTemplates::provider($code), $code);
-            self::assertSame($code, HeronPlans::templateKey($code));
+            self::assertSame(HeronPlans::SLUG, FormTemplates::provider(HeronPlans::templateKey($code)), $code);
         }
 
         self::assertSame('', HeronPlans::templateKey('Σταθερό Οικιακό'));
@@ -70,18 +73,19 @@ final class HeronPlansTest extends TestCase
     public function testEachSheetHasThreePagesAndTheFamilyTerms(): void
     {
         foreach (HeronPlans::codes() as $code) {
-            $map = $this->map($code);
+            $sheet = HeronPlans::templateKey($code);
+            $map   = $this->map($sheet);
 
             self::assertIsArray($map, $code);
-            self::assertSame(HeronPlans::tail($code), FormTemplates::tail($code, $map), $code);
-            self::assertCount(self::layout($code)[0], FormTemplates::pagePaths(self::FORMS, $code, $map), $code);
+            self::assertSame(HeronPlans::tail($code), FormTemplates::tail($sheet, $map), $code);
+            self::assertCount(self::layout($code)[0], FormTemplates::pagePaths(self::FORMS, $sheet, $map), $code);
         }
     }
 
     public function testTheCustomerSignsWhereTheFormAsks(): void
     {
         foreach (HeronPlans::codes() as $code) {
-            $map   = $this->map($code);
+            $map   = $this->map(HeronPlans::templateKey($code));
             $pages = array_map(static fn (array $s): int => (int) $s['page'], $map['sigs']);
 
             // Η «ΥΠΟΓΡΑΦΗ ΕΚΠΡΟΣΩΠΟΥ» της σελίδας 2 είναι του πωλητή: μένει κενή.
@@ -104,7 +108,7 @@ final class HeronPlansTest extends TestCase
         $source = (string) file_get_contents(__DIR__ . '/../../../../includes/class-ecrm-formfill.php');
 
         foreach (HeronPlans::codes() as $code) {
-            $map = $this->map($code);
+            $map = $this->map(HeronPlans::templateKey($code));
 
             foreach (array_keys($map['fields']) as $field) {
                 self::assertStringContainsString("'" . $field . "'", $source, $code . ': ' . $field);
