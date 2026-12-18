@@ -35,7 +35,10 @@
  * Ανάμεσα στις ενδιάμεσες καταστάσεις η αίτηση πάει ελεύθερα, επιλογή του
  * ιδιοκτήτη: το back office ξέρει τι έγινε, ο γράφος όχι.
  *
- * ## Πληρωτέα είναι ΜΟΝΟ η ΕΝΕΡΓΟΣ
+ * ## Πληρωτέα είναι ΜΟΝΟ η ΕΝΕΡΓΟΣ (ως 18/12/2026)
+ *
+ * (517) Από 18/12/2026 και η Επιβεβαίωση ΘΑΛΗΣ (προσωρινά) και το Closed:
+ * βλ. `isPayable()`.
  *
  * Η οριστικοποίηση δεν πληρώνει, ό,τι κι αν φαίνεται «ολοκληρωμένο» σε
  * αυτήν. Ήταν ρητή διόρθωση του ιδιοκτήτη μέσα στη σχεδίαση, και είναι ο
@@ -87,7 +90,7 @@ enum ContractStatus: string
     /** Κινητή. */
     case Debt = 'debt';
 
-    /** ΠΛΗΡΩΤΕΑ. Εδώ και μόνο εδώ κλειδώνει προμήθεια. */
+    /** ΠΛΗΡΩΤΕΑ. Εδώ κλειδώνει οριστικά η προμήθεια (και στο Closed που ακολουθεί). */
     case Active = 'active';
 
     /** Κινητή. */
@@ -95,6 +98,13 @@ enum ContractStatus: string
 
     /** Κινητή: απόρριψη φορητότητας. */
     case MnpReject = 'mnp_reject';
+
+    /**
+     * (517) Μετά το «Ενεργός»: η σύμβαση έκλεισε κανονικά και η προμήθεια
+     * μένει. Μπαίνει μόνο από «Ενεργός», και γυρνά μόνο σε «Ενεργός» ή
+     * «Ακυρώθηκε».
+     */
+    case Closed = 'closed';
 
     /**
      * Τέλος, για κάθε λόγο. Αντικαθιστά τις παλιές Διακοπή, Ακυρώθηκε από
@@ -122,6 +132,7 @@ enum ContractStatus: string
             self::Active            => 'Ενεργός',
             self::ForReview         => 'For review',
             self::MnpReject         => 'MP reject',
+            self::Closed            => 'Closed',
             self::Cancelled         => 'Ακυρώθηκε',
         };
     }
@@ -161,10 +172,51 @@ enum ContractStatus: string
         return $this === self::Cancelled;
     }
 
-    /** Πληρωτέα είναι μόνο η Ενεργός. */
+    /**
+     * (517) Πληρωτέα: Επιβεβαίωση ΘΑΛΗΣ, Ενεργός και Closed (απόφαση
+     * ιδιοκτήτη 18/12/2026). Η Επιβεβαίωση ΘΑΛΗΣ είναι προσωρινή: χάνεται αν
+     * η αίτηση πάει σε «Απόρριψη ΘΑΛΗΣ» (ή ακυρωθεί) χωρίς να γίνει ποτέ
+     * Ενεργός, εκτός αν έχει ήδη μπει σε πληρωμένη εκκαθάριση.
+     */
     public function isPayable(): bool
     {
-        return $this === self::Active;
+        return in_array($this, [self::ThalisConfirmed, self::Active, self::Closed], true);
+    }
+
+    /** (517) Πληρωτέα μόνο όσο δεν χάθηκε (βλ. `isPayable()`). */
+    public function isProvisionallyPayable(): bool
+    {
+        return $this === self::ThalisConfirmed;
+    }
+
+    /**
+     * (517) Οι πληρωτέες που κρατούν την προμήθεια όπου κι αν πάει μετά η αίτηση.
+     *
+     * @return list<string>
+     */
+    public static function lastingPayableValues(): array
+    {
+        return [self::Active->value, self::Closed->value];
+    }
+
+    /**
+     * (517) Οι πληρωτέες που χάνονται με απόρριψη/ακύρωση.
+     *
+     * @return list<string>
+     */
+    public static function provisionalPayableValues(): array
+    {
+        return [self::ThalisConfirmed->value];
+    }
+
+    /**
+     * (517) Όπου χάνεται η προσωρινή προμήθεια (της Επιβεβαίωσης ΘΑΛΗΣ).
+     *
+     * @return list<string>
+     */
+    public static function losingValues(): array
+    {
+        return [self::ThalisRejected->value, self::Cancelled->value];
     }
 
     public function isCancellation(): bool
@@ -172,10 +224,10 @@ enum ContractStatus: string
         return $this === self::Cancelled;
     }
 
-    /** Ούτε πρόχειρο, ούτε Ενεργός, ούτε τέλος: οι καταστάσεις της δουλειάς. */
+    /** Ούτε πρόχειρο, ούτε Ενεργός/Closed, ούτε τέλος: οι καταστάσεις της δουλειάς. */
     public function isIntermediate(): bool
     {
-        return ! in_array($this, [self::Draft, self::Active, self::Cancelled], true);
+        return ! in_array($this, [self::Draft, self::Active, self::Closed, self::Cancelled], true);
     }
 
     /**
@@ -205,7 +257,10 @@ enum ContractStatus: string
      */
     public static function exitsActive(self $from, self $to): bool
     {
-        return $from === self::Active && $to !== self::Active;
+        // (517) Ενεργός ↔ Closed δεν αλλάζει την προμήθεια· έξοδος από Closed αλλού, ναι.
+        $settled = [self::Active, self::Closed];
+
+        return in_array($from, $settled, true) && ! in_array($to, $settled, true);
     }
 
     /**
@@ -216,7 +271,8 @@ enum ContractStatus: string
      *   για υπογραφή)· η Presale μένει νόμιμη για εισαγωγές και παλιούς πελάτες.
      * - Από κάθε ενδιάμεση: σε κάθε άλλη ενδιάμεση, στην Ενεργό, ή ακύρωση.
      * - Από την Ενεργό: πίσω σε ενδιάμεση για διόρθωση, ή ακύρωση. Και τα δύο
-     *   θέλουν το `ecrm_exit_active`.
+     *   θέλουν το `ecrm_exit_active`. (517) Και στο Closed.
+     * - (517) Από το Closed: πίσω σε Ενεργό, ή ακύρωση.
      * - Από την ακύρωση: πουθενά.
      *
      * Κανένα βήμα πίσω στο πρόχειρο. Ποιες ενδιάμεσες ανήκουν σε ποιο είδος
@@ -234,10 +290,20 @@ enum ContractStatus: string
             return [];
         }
 
+        // (517) Από το Closed: πίσω σε Ενεργός, ή ακύρωση.
+        if ($this === self::Closed) {
+            return [self::Active, self::Cancelled];
+        }
+
         $out = [];
 
         foreach (self::cases() as $case) {
             if ($case === $this || $case === self::Draft) {
+                continue;
+            }
+
+            // (517) Στο Closed μπαίνει μόνο από το Ενεργός.
+            if ($case === self::Closed && $this !== self::Active) {
                 continue;
             }
 

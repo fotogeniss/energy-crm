@@ -11,16 +11,19 @@ declare(strict_types=1);
 
 namespace EnergyCRM\Http;
 
+use ECRM_Commissions;
 use ECRM_Notifications;
 use EnergyCRM\Access\Capability;
 use EnergyCRM\Access\NotAuthenticated;
 use EnergyCRM\Access\ScopeResolver;
 use EnergyCRM\Domain\Analytics\Month;
+use EnergyCRM\Domain\Team\Groups;
 use EnergyCRM\GatewayIntake\Http\GatewayIntakeController;
 use EnergyCRM\Infrastructure\MonthlyStoreReport;
 use EnergyCRM\Infrastructure\StalePriceNotice;
 use EnergyCRM\Infrastructure\TicketNotices;
 use EnergyCRM\Persistence\NotificationRepository;
+use EnergyCRM\Services;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -123,11 +126,59 @@ final class NotificationsController implements Controller
 
         if ($request['bell']) {
             $data = $this->withoutCleared($data, $scope->actorId());
+        } else {
+            // (517) Η οθόνη «Εκκρεμότητες»: συνεργάτης, ομάδα, προμήθεια, Παρατήρηση Back office.
+            $data['rows']           = self::forPendingScreen($data['rows']);
+            $data['show_money']     = current_user_can(Capability::VIEW_COMMISSIONS);
+            $data['can_backoffice'] = PendingRemarksController::canWriteProvider();
         }
 
         $data['unread'] = $this->notifications->unreadCount($scope->actorId());
 
         return new WP_REST_Response($data, 200);
+    }
+
+    /**
+     * (517) Ό,τι δείχνει η οθόνη «Εκκρεμότητες» πάνω από τη γραμμή: ποιος
+     * συνεργάτης, σε ποια ομάδα, πόση προμήθεια (μόνο σε όσους βλέπουν
+     * Προμήθειες, ίδιοι κανόνες με την οθόνη τους) και η τρέχουσα
+     * «Παρατήρηση Back office». Οι γραμμές είναι ήδη μέσα στο scope.
+     *
+     * @param list<array<string, mixed>> $rows
+     * @return list<array<string, mixed>>
+     */
+    private static function forPendingScreen(array $rows): array
+    {
+        $money   = current_user_can(Capability::VIEW_COMMISSIONS);
+        $network = null;
+        $groups  = Groups::nameByPerson(
+            Services::groups()->all(),
+            static function () use (&$network): array {
+                return $network ??= Services::network()->partnerNetworkIds();
+            }
+        );
+        $remarks = Services::pendingRemarks()->latestBackOffice(
+            array_map(static fn (array $r): int => (int) ($r['id'] ?? 0), $rows)
+        );
+        $names   = [];
+
+        foreach ($rows as $i => $row) {
+            $partner = (int) ($row['partner_id'] ?? 0);
+
+            if (! isset($names[$partner])) {
+                $user             = $partner > 0 ? get_userdata($partner) : false;
+                $names[$partner]  = $user ? (string) $user->display_name : '';
+            }
+
+            $rows[$i]['partner']    = $names[$partner];
+            $rows[$i]['group']      = $groups[$partner] ?? '';
+            $rows[$i]['commission'] = $money ? round((float) ECRM_Commissions::amount_for($row), 2) : null;
+            $rows[$i]['bo_remark']  = $remarks[(int) ($row['id'] ?? 0)] ?? null;
+
+            unset($rows[$i]['provider_id'], $rows[$i]['program_id']);
+        }
+
+        return $rows;
     }
 
     /**

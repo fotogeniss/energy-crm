@@ -1590,13 +1590,16 @@ export function addCompanion(id) {
  * Κάρτες που ανοίγουν/κλείνουν με βελάκι (docs/UI-REMARKS-RAIL.html, εκδοχή Β,
  * εγκρίθηκε 03/11). Κλειστές: πόσες + η τελευταία. Ανοιχτές: κουτί νέας
  * παρατήρησης (όπου επιτρέπεται) και όλο το ιστορικό, νεότερη πρώτη. */
-var REMARK_LABELS = { remark_provider: 'Παρατηρήσεις Protergia', remark_agent: 'Παρατηρήσεις Agent' };
+var REMARK_LABELS = { remark_provider: 'Παρατηρήσεις Protergia', remark_agent: 'Παρατηρήσεις Agent', remark_backoffice: 'Παρατηρήσεις Back office' };
+// (517) kind => τύπος γεγονότος.
+var REMARK_TYPES = { provider: 'remark_provider', agent: 'remark_agent', backoffice: 'remark_backoffice' };
+var REMARK_HINTS = { provider: 'Νέα παρατήρηση της Protergia…', agent: 'Γράψε τι έγινε με την αίτηση…', backoffice: 'Τι λείπει ή τι έγινε, για τον συνεργάτη…' };
 
 // Ποια κάρτα είναι ανοιχτή, ανά αίτηση -- για να μένει ανοιχτή μετά την αποθήκευση.
 var remarkOpen = {};
 
 function remarkBlock(kind, label, editable, max, c) {
-	var type = kind === 'provider' ? 'remark_provider' : 'remark_agent';
+	var type = REMARK_TYPES[kind] || 'remark_agent';
 	var list = (c.events || []).filter(function (e) { return e.type === type; });
 	var open = !!remarkOpen[c.id + ':' + kind];
 	var last = list[0];
@@ -1605,9 +1608,9 @@ function remarkBlock(kind, label, editable, max, c) {
 		: '<div class="ecrm-rm__last is-none">Καμία παρατήρηση ακόμα.</div>';
 	var form = editable
 		? '<div class="ecrm-rm__new"><textarea class="ecrm-rm__ta" maxlength="' + esc(String(max)) + '" data-remark-text="' + kind + '" placeholder="' +
-			(kind === 'provider' ? 'Νέα παρατήρηση της Protergia…' : 'Γράψε τι έγινε με την αίτηση…') + '"></textarea>' +
+			esc(REMARK_HINTS[kind] || '') + '"></textarea>' +
 			'<div class="ecrm-rm__row"><button type="button" class="ecrm-btn ecrm-btn--primary ecrm-btn--sm" data-remark-save="' + kind + '">Αποθήκευση</button></div></div>'
-		: (kind === 'provider' ? '<p class="ecrm-rm__ro">Μόνο ο Back office γράφει εδώ.</p>' : '');
+		: (kind !== 'agent' ? '<p class="ecrm-rm__ro">Μόνο ο Back office γράφει εδώ.</p>' : '');
 	var r = c.remarks || {};
 	var hist = list.length
 		? '<ul class="ecrm-rm__hist">' + list.map(function (e, i) {
@@ -1633,6 +1636,8 @@ function remarksCard(c) {
 	var r = c.remarks;
 	if (!r) { return ''; }
 	return '<div class="ecrm-remarks">' +
+		// (517) Πρώτες οι «Παρατηρήσεις Back office»: σε κάθε αίτηση, γράφει μόνο ο Back office.
+		('can_backoffice' in r && isSignature() ? remarkBlock('backoffice', 'Παρατηρήσεις Back office', !!r.can_backoffice, r.max, c) : '') +
 		(r.show_provider ? remarkBlock('provider', 'Παρατηρήσεις Protergia', !!r.can_provider, r.max, c) : '') +
 		remarkBlock('agent', 'Παρατηρήσεις Agent', true, r.max, c) +
 		'</div>';
@@ -1661,7 +1666,7 @@ function bindRemarks(view, c) {
 				.then(function (res) {
 					if (res && res.ok) {
 						c.events = (c.events || []).filter(function (e) { return String(e.id) !== String(eid); });
-						if (c.remarks && res.remarks) { c.remarks.provider = c.remarks.show_provider ? res.remarks.provider : null; c.remarks.agent = res.remarks.agent; }
+						if (c.remarks && res.remarks) { c.remarks.provider = c.remarks.show_provider ? res.remarks.provider : null; c.remarks.agent = res.remarks.agent; c.remarks.backoffice = res.remarks.backoffice || null; }
 						remarkOpen[c.id + ':' + kind] = true;
 						redrawRemarks(view, c);
 						toast('Η παρατήρηση διαγράφηκε.');
@@ -1698,13 +1703,14 @@ function bindRemarks(view, c) {
 						c.events.unshift({
 							id: cur ? cur.id : 0,
 							user_id: c.remarks ? c.remarks.me : 0,
-							type: kind === 'provider' ? 'remark_provider' : 'remark_agent',
+							type: REMARK_TYPES[kind] || 'remark_agent',
 							message: cur ? cur.text : text,
 							actor: cur ? cur.actor : '',
 							created_at: cur ? cur.created_at : ''
 						});
 						if (kind === 'provider' && c.remarks) { c.remarks.provider = cur || null; }
 						if (kind === 'agent' && c.remarks) { c.remarks.agent = cur || null; }
+						if (kind === 'backoffice' && c.remarks) { c.remarks.backoffice = cur || null; }
 						remarkOpen[c.id + ':' + kind] = true;
 						redrawRemarks(view, c);
 						toast('Αποθηκεύτηκε.');

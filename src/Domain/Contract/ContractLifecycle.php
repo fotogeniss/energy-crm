@@ -251,7 +251,11 @@ final class ContractLifecycle
         // πιο πάνω, πριν φτάσουμε ποτέ σε αυτό το σημείο.
         // Από 05/10/2026 ακυρώνεται και αίτηση που δούλεψε (η παλιά Διακοπή).
         // Αυτή κρατάει την προμήθειά της, οπότε δεν βγαίνει από την παρτίδα.
-        if ($target->isCancellation() && ! $this->cancellation->keepsCommission($contractId)) {
+        // (517) Και η «Απόρριψη ΘΑΛΗΣ»: η προσωρινή προμήθεια της Επιβεβαίωσης
+        // ΘΑΛΗΣ χάνεται, οπότε βγαίνει από την απλήρωτη παρτίδα (αν δεν έγινε ποτέ Ενεργή).
+        $loses = $target->isCancellation() || $target === ContractStatus::ThalisRejected;
+
+        if ($loses && ! $this->cancellation->keepsCommission($contractId)) {
             $this->payouts->releaseFromPendingBatch($contractId);
         }
 

@@ -403,6 +403,7 @@ class ECRM_Notifications {
 
 		$rows = $wpdb->get_results( $wpdb->prepare(
 			"SELECT c.id, c.code, c.status, c.updated_at, c.energy_type, c.extra_json,
+				c.partner_user_id, c.provider_id, c.program_id, c.category,
 				DATEDIFF(NOW(), c.updated_at) AS age_days,
 				cu.first_name, cu.last_name, cu.company_name
 			 FROM {$ct} c LEFT JOIN {$cu} cu ON cu.id = c.customer_id
@@ -438,6 +439,13 @@ class ECRM_Notifications {
 				// (390) Οι επόμενες καταστάσεις, για το μενού των Εκκρεμοτήτων·
 				// το δικαίωμα αλλαγής το κρίνει ο NotificationsController.
 				'allowed_next' => \EnergyCRM\Domain\Contract\ContractStatus::nextSlugsFor( $r ),
+				// (517) Για τις Εκκρεμότητες: συνεργάτης, ομάδα και προμήθεια
+				// (τα συμπληρώνει ο NotificationsController).
+				'partner_id'   => (int) $r['partner_user_id'],
+				'provider_id'  => (int) $r['provider_id'],
+				'program_id'   => (int) $r['program_id'],
+				'energy_type'  => (string) $r['energy_type'],
+				'category'     => (string) $r['category'],
 			];
 		}
 		// Stale first.

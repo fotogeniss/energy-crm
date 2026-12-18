@@ -39,7 +39,7 @@ final class ContractStatusTest extends TestCase
             [
                 'Πρόχειρο', 'Presale', 'Καταχώρηση', 'Αναμονή υπογραφής', 'Προς οριστικοποίηση',
                 'Οριστικοποίηση', 'Επιβεβαίωση ΘΑΛΗΣ', 'Απόρριψη ΘΑΛΗΣ', 'Εκκρεμότητα',
-                'Επανέλεγχος', 'Ενεργός', 'Ακυρώθηκε',
+                'Επανέλεγχος', 'Ενεργός', 'Closed', 'Ακυρώθηκε',
             ],
             self::labelsOf(StatusTrack::POWER)
         );
@@ -63,7 +63,7 @@ final class ContractStatusTest extends TestCase
             [
                 'Πρόχειρο', 'Presale', 'Καταχώρηση', 'Αναμονή υπογραφής', 'Ολοκλήρωση υπογραφής',
                 'Αναμονή παράδοσης SIM', 'Παράδοση SIM', 'Οριστικοποίηση', 'Εκκρεμότητα',
-                'Οφειλή', 'Ενεργός', 'For review', 'MP reject', 'Ακυρώθηκε',
+                'Οφειλή', 'Ενεργός', 'For review', 'MP reject', 'Closed', 'Ακυρώθηκε',
             ],
             self::labelsOf(StatusTrack::MOBILE)
         );
@@ -112,7 +112,8 @@ final class ContractStatusTest extends TestCase
             }
 
             foreach (ContractStatus::cases() as $to) {
-                if ($to === $from || $to === ContractStatus::Draft) {
+                // (517) Στο Closed μπαίνει μόνο από το Ενεργός.
+                if ($to === $from || $to === ContractStatus::Draft || $to === ContractStatus::Closed) {
                     continue;
                 }
 
@@ -170,11 +171,33 @@ final class ContractStatusTest extends TestCase
         );
     }
 
-    public function testOnlyActiveIsPayable(): void
+    /** (517) Πληρωτέα: Επιβεβαίωση ΘΑΛΗΣ (προσωρινά), Ενεργός και Closed. */
+    public function testThalisActiveAndClosedArePayable(): void
     {
+        $payable = [ContractStatus::ThalisConfirmed, ContractStatus::Active, ContractStatus::Closed];
+
         foreach (ContractStatus::cases() as $status) {
-            self::assertSame($status === ContractStatus::Active, $status->isPayable(), $status->value);
+            self::assertSame(in_array($status, $payable, true), $status->isPayable(), $status->value);
         }
+
+        self::assertTrue(ContractStatus::ThalisConfirmed->isProvisionallyPayable());
+        self::assertFalse(ContractStatus::Active->isProvisionallyPayable());
+        self::assertSame(['active', 'closed'], ContractStatus::lastingPayableValues());
+        self::assertSame(['thalis_confirmed'], ContractStatus::provisionalPayableValues());
+        self::assertSame(['thalis_rejected', 'cancelled'], ContractStatus::losingValues());
+    }
+
+    /** (517) Closed: μόνο από Ενεργός, και πίσω μόνο σε Ενεργός ή ακύρωση. */
+    public function testClosedFollowsActiveOnly(): void
+    {
+        self::assertTrue(ContractStatus::Active->canMoveTo(ContractStatus::Closed));
+        self::assertFalse(ContractStatus::Finalisation->canMoveTo(ContractStatus::Closed));
+        self::assertFalse(ContractStatus::ThalisConfirmed->canMoveTo(ContractStatus::Closed));
+        self::assertSame([ContractStatus::Active, ContractStatus::Cancelled], ContractStatus::Closed->allowedNext());
+        self::assertFalse(ContractStatus::Closed->isIntermediate());
+        self::assertFalse(ContractStatus::exitsActive(ContractStatus::Active, ContractStatus::Closed));
+        self::assertTrue(ContractStatus::exitsActive(ContractStatus::Closed, ContractStatus::Cancelled));
+        self::assertNotContains('closed', ContractStatus::intermediateValues());
     }
 
     public function testExitsActiveIsTrueOnlyWhenLeavingActive(): void

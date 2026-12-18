@@ -239,6 +239,32 @@ final class Groups
     }
 
     /**
+     * (517) Το όνομα της ομάδας κάθε ανθρώπου, για τις Εκκρεμότητες. Πρώτα οι
+     * ομάδες με μέλη διαλεγμένα με το χέρι, μετά οι ομάδες «δίκτυο»: όποιος
+     * είναι ρητά μέλος μιας ομάδας φαίνεται εκεί, όχι στο δίκτυο.
+     *
+     * @param list<Group>                  $groups
+     * @param (callable(): list<int>)|null $networkIds
+     * @return array<int, string>
+     */
+    public static function nameByPerson(array $groups, ?callable $networkIds = null): array
+    {
+        $out     = [];
+        $ordered = [
+            ...array_filter($groups, static fn (array $g): bool => ! $g['network']),
+            ...array_filter($groups, static fn (array $g): bool => $g['network']),
+        ];
+
+        foreach ($ordered as $g) {
+            foreach (self::peopleOf($g, $networkIds) as $person) {
+                $out[$person] ??= $g['name'];
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * Αποθήκευση μίας ομάδας (νέας με id 0). Τα μέλη της φεύγουν από όποια
      * άλλη ομάδα ήταν: η μεταφορά την έχει ήδη επιβεβαιώσει η οθόνη.
      *

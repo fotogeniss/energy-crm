@@ -417,6 +417,8 @@ html:has(.ecrm-app[data-theme="dark"]) { background: var(--page-canvas-dark); }
 .ecrm-badge--active { background: var(--st-active-bg); color: var(--st-active); }
 .ecrm-badge--cancelled { background: var(--st-cancel-bg); color: var(--st-cancel); }
 .ecrm-badge--terminated { background: var(--st-term-bg); color: var(--st-term); }
+/* (517) Closed: μετά το Ενεργός. */
+.ecrm-badge--closed { background: var(--st-term-bg); color: var(--st-term); }
 
 /* --- responsive --- */
 @media (max-width: 860px) {
@@ -1174,6 +1176,7 @@ button.ecrm-avatar:focus-visible { outline: 2px solid var(--amber); outline-offs
 .ecrm-expbanner--routed { border-left-color: var(--st-routed); } .ecrm-expbanner--routed .ecrm-expbanner__ico { background: var(--st-routed-bg); color: var(--st-routed); }
 .ecrm-expbanner--active { border-left-color: var(--st-active); } .ecrm-expbanner--active .ecrm-expbanner__ico { background: var(--st-active-bg); color: var(--st-active); }
 .ecrm-expbanner--cancelled { border-left-color: var(--st-cancel); } .ecrm-expbanner--cancelled .ecrm-expbanner__ico { background: var(--st-cancel-bg); color: var(--st-cancel); }
+.ecrm-expbanner--closed { border-left-color: var(--st-term); } .ecrm-expbanner--closed .ecrm-expbanner__ico { background: var(--st-term-bg); color: var(--st-term); }
 .ecrm-expbanner--terminated { border-left-color: var(--st-term); } .ecrm-expbanner--terminated .ecrm-expbanner__ico { background: var(--st-term-bg); color: var(--st-term); }
 
 .ecrm-expcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
@@ -1803,6 +1806,7 @@ button.ecrm-avatar:focus-visible { outline: 2px solid var(--amber); outline-offs
 .ecrm-tabdot--active { background: var(--st-active); }
 .ecrm-tabdot--cancelled { background: var(--st-cancel); }
 .ecrm-tabdot--terminated { background: var(--st-term); }
+.ecrm-tabdot--closed { background: var(--st-term); }
 .ecrm-tab.is-on .ecrm-tabdot { box-shadow: 0 0 0 2px var(--chrome-ring); }
 @media (max-width: 600px) {
 	.ecrm-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }

@@ -8,6 +8,9 @@
  *   «Εκκρεμότητα». Εκτός «Εκκρεμότητας» δεν φαίνεται.
  * - **Agent:** ό,τι γράφει όποιος χειρίζεται την αίτηση, σε κάθε αίτηση,
  *   όποια κατάσταση κι αν έχει.
+ * - (517) **Back office:** τι λείπει ή τι έγινε, για τον συνεργάτη. Τη γράφει
+ *   μόνο ο Back office (και ο διαχειριστής), σε κάθε κατάσταση· τη βλέπουν
+ *   όλοι όσοι βλέπουν την αίτηση (λίστα, πλαϊνό, Εκκρεμότητες).
  *
  * Κάθε αποθήκευση είναι νέα γραμμή στο `events`, η τρέχουσα είναι η
  * τελευταία. Καμία γραμμή δεν αλλάζει ή σβήνεται· η «διαγραφή» (από αυτόν που
@@ -27,9 +30,23 @@ final class PendingRemarks
 {
     public const PROVIDER = 'provider';
     public const AGENT    = 'agent';
+    public const BACKOFFICE = 'backoffice';
 
     public const EVENT_PROVIDER = 'remark_provider';
     public const EVENT_AGENT    = 'remark_agent';
+    public const EVENT_BACKOFFICE = 'remark_backoffice';
+
+    private const EVENTS = [
+        self::PROVIDER   => self::EVENT_PROVIDER,
+        self::AGENT      => self::EVENT_AGENT,
+        self::BACKOFFICE => self::EVENT_BACKOFFICE,
+    ];
+
+    private const LABELS = [
+        self::PROVIDER   => 'Παρατηρήσεις Protergia',
+        self::AGENT      => 'Παρατηρήσεις Agent',
+        self::BACKOFFICE => 'Παρατηρήσεις Back office',
+    ];
 
     /**
      * Διαγραφή: δεν σβήνεται γραμμή του `events` (το ιστορικό είναι append-only).
@@ -50,22 +67,30 @@ final class PendingRemarks
     /** @return list<string> */
     public static function kinds(): array
     {
-        return [self::PROVIDER, self::AGENT];
+        return [self::PROVIDER, self::AGENT, self::BACKOFFICE];
+    }
+
+    /** @return list<string> */
+    public static function eventTypes(): array
+    {
+        return array_values(self::EVENTS);
     }
 
     public static function eventType(string $kind): string
     {
-        return $kind === self::PROVIDER ? self::EVENT_PROVIDER : self::EVENT_AGENT;
+        return self::EVENTS[$kind] ?? self::EVENT_AGENT;
     }
 
     public static function kindOf(string $eventType): string
     {
-        return $eventType === self::EVENT_PROVIDER ? self::PROVIDER : self::AGENT;
+        $kind = array_search($eventType, self::EVENTS, true);
+
+        return is_string($kind) ? $kind : self::AGENT;
     }
 
     public static function label(string $kind): string
     {
-        return $kind === self::PROVIDER ? 'Παρατηρήσεις Protergia' : 'Παρατηρήσεις Agent';
+        return self::LABELS[$kind] ?? self::LABELS[self::AGENT];
     }
 
     /** Φαίνεται η «Παρατηρήσεις Protergia» σε αυτή την κατάσταση; */
@@ -86,7 +111,7 @@ final class PendingRemarks
 
     public static function isRemark(string $eventType): bool
     {
-        return in_array($eventType, [self::EVENT_PROVIDER, self::EVENT_AGENT], true);
+        return in_array($eventType, self::EVENTS, true);
     }
 
     /**
@@ -107,6 +132,10 @@ final class PendingRemarks
 
         if ($kind === self::PROVIDER && ! $isBackOffice) {
             return 'Τις «Παρατηρήσεις Protergia» τις γράφει το Back office.';
+        }
+
+        if ($kind === self::BACKOFFICE && ! $isBackOffice) {
+            return 'Τις «Παρατηρήσεις Back office» τις γράφει το Back office.';
         }
 
         if ($kind === self::PROVIDER && ! self::showsProvider($status)) {

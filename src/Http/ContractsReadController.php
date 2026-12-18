@@ -46,6 +46,8 @@ final class ContractsReadController implements Controller
     /** Καταστάσεις που δεν περιμένουν τίποτα — δεν «κάθονται», τελείωσαν. */
     private const SETTLED_STATUSES = [
         'active',
+        // (517) Μετά το Ενεργός: ούτε αυτό περιμένει κάτι.
+        'closed',
         'cancelled',
     ];
 
@@ -122,10 +124,31 @@ final class ContractsReadController implements Controller
 
         return new WP_REST_Response([
             'ok'       => true,
-            'rows'     => $this->withSignatureWait($this->withAllowedNext($this->withOwnerNames($rows))),
+            'rows'     => $this->withBackOfficeRemark(
+                $this->withSignatureWait($this->withAllowedNext($this->withOwnerNames($rows)))
+            ),
             'counts'   => $this->counts($scope),
             'statuses' => ECRM_DB::statuses(),
         ], 200);
+    }
+
+    /**
+     * (517) Η τρέχουσα «Παρατήρηση Back office» κάθε γραμμής, για τη λίστα.
+     *
+     * @param list<array<string, mixed>> $rows
+     * @return list<array<string, mixed>>
+     */
+    private function withBackOfficeRemark(array $rows): array
+    {
+        $latest = Services::pendingRemarks()->latestBackOffice(
+            array_map(static fn (array $r): int => (int) ($r['id'] ?? 0), $rows)
+        );
+
+        foreach ($rows as $i => $row) {
+            $rows[$i]['bo_remark'] = $latest[(int) ($row['id'] ?? 0)]['text'] ?? null;
+        }
+
+        return $rows;
     }
 
     public function show(WP_REST_Request $request): WP_REST_Response
@@ -230,6 +253,9 @@ final class ContractsReadController implements Controller
             'provider'      => $showsProvider ? $remarks['provider'] : null,
             'show_provider' => $showsProvider,
             'can_provider'  => $showsProvider && PendingRemarksController::canWriteProvider(),
+            // (517) «Παρατηρήσεις Back office»: σε κάθε αίτηση, γράφει μόνο ο Back office.
+            'backoffice'     => $remarks['backoffice'],
+            'can_backoffice' => PendingRemarksController::canWriteProvider(),
             // Ποιος βλέπει κάδο: αυτός που την έγραψε, ή Back office / admin σε όλες.
             'me'            => $this->scopes->forCurrentUser()->actorId(),
             'can_delete_any' => PendingRemarksController::canWriteProvider(),

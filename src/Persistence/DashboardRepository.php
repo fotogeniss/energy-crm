@@ -60,7 +60,7 @@ final class DashboardRepository
      *
      * @var list<string>
      */
-    private const NOT_OPEN = ['active', 'cancelled'];
+    private const NOT_OPEN = ['active', 'closed', 'cancelled'];
 
     private CustomerFields $fields;
 

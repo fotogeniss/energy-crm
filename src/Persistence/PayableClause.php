@@ -20,6 +20,8 @@ declare(strict_types=1);
 
 namespace EnergyCRM\Persistence;
 
+use EnergyCRM\Domain\Contract\ContractStatus;
+
 final class PayableClause
 {
     private function __construct()
@@ -31,25 +33,51 @@ final class PayableClause
      * ΠΡΕΠΕΙ να έχει το $alias: στο υποερώτημα, ένα σκέτο `id` θα διάβαζε το
      * id του γεγονότος.
      *
+     * (517) Δύο είδη πληρωτέας: η Ενεργός και το Closed κρατούν την
+     * προμήθεια όπου κι αν πάει μετά η αίτηση· η Επιβεβαίωση ΘΑΛΗΣ την κρατά
+     * μόνο όσο η αίτηση δεν είναι σε «Απόρριψη ΘΑΛΗΣ» ή «Ακυρώθηκε», εκτός αν
+     * μπήκε ήδη σε πληρωμένη εκκαθάριση (απόφαση ιδιοκτήτη 18/12/2026).
+     *
      * @param list<string> $payable
      *
      * @return array{0: string, 1: list<string>}
      */
     public static function earned(array $payable, string $alias): array
     {
-        $in = self::placeholders($payable);
+        $in      = self::placeholders($payable);
+        $sql     = "({$alias}.status IN ({$in})";
+        $params  = $payable;
+        $lasting = array_values(array_intersect($payable, ContractStatus::lastingPayableValues()));
+        $interim = array_values(array_diff($payable, $lasting));
 
-        return [
-            "({$alias}.status IN ({$in}) OR EXISTS (SELECT 1 FROM %i pe "
-            . "WHERE pe.contract_id = {$alias}.id AND pe.to_status IN ({$in})))",
-            [...$payable, Tables::name(Tables::EVENTS), ...$payable],
-        ];
+        if ($lasting !== []) {
+            $sql    .= " OR EXISTS (SELECT 1 FROM %i pe WHERE pe.contract_id = {$alias}.id"
+                . ' AND pe.to_status IN (' . self::placeholders($lasting) . '))';
+            $params = [...$params, Tables::name(Tables::EVENTS), ...$lasting];
+        }
+
+        if ($interim !== []) {
+            $losing  = ContractStatus::losingValues();
+            $sql    .= " OR (EXISTS (SELECT 1 FROM %i pp WHERE pp.contract_id = {$alias}.id"
+                . ' AND pp.to_status IN (' . self::placeholders($interim) . '))'
+                . " AND ({$alias}.status NOT IN (" . self::placeholders($losing) . ')'
+                . " OR EXISTS (SELECT 1 FROM %i po WHERE po.id = {$alias}.payout_id AND po.status = 'paid')))";
+            $params = [
+                ...$params,
+                Tables::name(Tables::EVENTS),
+                ...$interim,
+                ...$losing,
+                Tables::name(Tables::PAYOUTS),
+            ];
+        }
+
+        return [$sql . ')', $params];
     }
 
     /**
-     * Η αντίθετη: δεν έγινε ποτέ πληρωτέα. Για την «αναμενόμενη» προμήθεια,
-     * ώστε μια αίτηση που κέρδισε και μετά πήγε σε «Εκκρεμότητα» να μη
-     * μετρά δύο φορές.
+     * Η αντίθετη: δεν έγινε ποτέ πληρωτέα (ή έχασε την προσωρινή). Για την
+     * «αναμενόμενη» προμήθεια, ώστε μια αίτηση που κέρδισε και μετά πήγε σε
+     * «Εκκρεμότητα» να μη μετρά δύο φορές.
      *
      * @param list<string> $payable
      *
@@ -57,12 +85,9 @@ final class PayableClause
      */
     public static function neverEarned(array $payable, string $alias): array
     {
-        $in = self::placeholders($payable);
+        [$sql, $params] = self::earned($payable, $alias);
 
-        return [
-            "NOT EXISTS (SELECT 1 FROM %i pe WHERE pe.contract_id = {$alias}.id AND pe.to_status IN ({$in}))",
-            [Tables::name(Tables::EVENTS), ...$payable],
-        ];
+        return ['NOT ' . $sql, $params];
     }
 
     /**

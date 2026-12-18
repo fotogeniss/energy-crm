@@ -79,6 +79,8 @@ final class ContractQueries
      * γεγονός εισόδου, όπως το StatusDwellRepository· όχι το updated_at, που
      * αλλάζει και με μια σημείωση). null αν δεν υπάρχει γεγονός.
      *
+     * (517) `activated_at`: η πρώτη φορά που έγινε «Ενεργός» (μένει και στο Closed).
+     *
      * @return list<array<string, mixed>>
      */
     public function search(
@@ -93,6 +95,8 @@ final class ContractQueries
         [$clause, $scopeParams] = ScopeClause::forScope($scope, 'c');
 
         $params     = [
+            Tables::name(Tables::EVENTS),
+            // (517) activated_at: η πρώτη φορά που έγινε Ενεργός.
             Tables::name(Tables::EVENTS),
             $this->table,
             Tables::name(Tables::CUSTOMERS),
@@ -154,7 +158,9 @@ final class ContractQueries
                         p.logo_url AS provider_logo, g.name AS program_name,
                         cu.first_name, cu.last_name, cu.company_name, cu.afm, cu.phone,
                         ( SELECT MAX(e.created_at) FROM %i e
-                           WHERE e.contract_id = c.id AND e.to_status = c.status ) AS status_since
+                           WHERE e.contract_id = c.id AND e.to_status = c.status ) AS status_since,
+                        ( SELECT MIN(a.created_at) FROM %i a
+                           WHERE a.contract_id = c.id AND a.to_status = 'active' ) AS activated_at
                  FROM %i c
                  LEFT JOIN %i cu ON cu.id = c.customer_id
                  LEFT JOIN %i p  ON p.id  = c.provider_id
@@ -504,7 +510,7 @@ final class ContractQueries
             $params = [...$params, ...$codes];
             $order  = 'c.code ASC';
         } else {
-            $where = "c.status NOT IN ('active', 'cancelled', 'draft')";
+            $where = "c.status NOT IN ('active', 'closed', 'cancelled', 'draft')";
             $order = 'c.updated_at ASC';
         }
 

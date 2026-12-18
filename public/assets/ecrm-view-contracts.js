@@ -528,10 +528,105 @@ function expandPanel(c, view) {
 		(can('ecrm_delete_contract') ? '<button type="button" class="ecrm-btn ecrm-btn--danger ecrm-btn--sm" data-exp-del>' + svgIcon('trash') + ' Διαγραφή</button>' : '') +
 		'</div>';
 
-	return banner + cards + actions;
+	return banner + boCard(c) + cards + actions;
+}
+
+/* (517) «Παρατηρήσεις Back office» πρώτες στο πλαϊνό: η τελευταία ως
+ * συννεφάκι, πόσες παλαιότερες (ανοίγουν), και για τον Back office γραφή με
+ * Enter ή με έτοιμες φράσεις. Οι υπόλοιποι τη βλέπουν μόνο. */
+var BO_QUICK = ['Λείπει ταυτότητα', 'Λείπει λογαριασμός', 'Λείπουν ενδείξεις', 'Καλέστε τον πελάτη'];
+
+function boHistory(c) {
+	return (c.events || []).filter(function (e) { return e.type === 'remark_backoffice'; })
+		.sort(function (a, b) { return String(b.created_at).localeCompare(String(a.created_at)); });
+}
+
+function boCard(c) {
+	var r = c.remarks;
+	if (!r || !isSignature()) return '';
+	var list = boHistory(c);
+	var cur = r.backoffice;
+	if (!cur && !r.can_backoffice) return '';
+	var older = list.slice(1);
+	var bubble = cur
+		? '<div class="sig-bo__msg">' + esc(cur.text) + '<small>' + esc(cur.actor || '') + ' · ' + esc(fmtStamp(cur.created_at)) + '</small></div>'
+		: '<div class="sig-bo__msg is-none">Καμία παρατήρηση ακόμα.</div>';
+	var hist = older.length
+		? '<details class="sig-bo__old"><summary>' + older.length + (older.length === 1 ? ' παλαιότερη' : ' παλαιότερες') + '</summary><ul>' +
+			older.map(function (e) {
+				return '<li>' + esc(e.message || '') + '<small>' + esc(e.actor || '') + ' · ' + esc(fmtStamp(e.created_at)) + '</small></li>';
+			}).join('') + '</ul></details>'
+		: '';
+	var write = r.can_backoffice
+		? '<div class="sig-bo__quick">' + BO_QUICK.map(function (q) {
+			return '<button type="button" data-bo-quick="' + esc(q) + '">+ ' + esc(q) + '</button>';
+		}).join('') + '</div>' +
+		'<div class="sig-bo__in"><input type="text" maxlength="' + esc(String(r.max || 1000)) + '" data-bo-text placeholder="Νέα παρατήρηση…" aria-label="Νέα παρατήρηση Back office">' +
+		'<button type="button" data-bo-save>Αποθήκευση</button></div>'
+		: '';
+	return '<div class="sig-bo" data-bo>' +
+		'<div class="sig-bo__h"><span class="sig-bo__ic" aria-hidden="true">✎</span><b>Παρατηρήσεις Back office</b>' +
+		'<small>τη βλέπει και ο συνεργάτης</small></div>' + bubble + hist + write + '</div>';
+}
+
+function bindBo(box, c, view) {
+	var input = box.querySelector('[data-bo-text]');
+	var save = box.querySelector('[data-bo-save]');
+	if (!input || !save) return;
+	box.querySelectorAll('[data-bo-quick]').forEach(function (b) {
+		b.addEventListener('click', function () {
+			var q = b.getAttribute('data-bo-quick');
+			input.value = input.value.trim() ? input.value.trim() + '. ' + q : q;
+			input.focus();
+		});
+	});
+	input.addEventListener('keydown', function (e) {
+		if (e.key === 'Enter') { e.preventDefault(); save.click(); }
+	});
+	save.addEventListener('click', function () {
+		var text = input.value.trim();
+		if (!text) { toast('Γράψε μια παρατήρηση.', false); input.focus(); return; }
+		save.disabled = true;
+		saveBoRemark(c.id, text).then(function (res) {
+			save.disabled = false;
+			if (!res || !res.ok) { toast((res && res.error) || 'Αποτυχία.', false); return; }
+			var cur = res.remarks && res.remarks.backoffice;
+			c.remarks.backoffice = cur;
+			c.events = c.events || [];
+			if (cur) c.events.unshift({ id: cur.id, type: 'remark_backoffice', message: cur.text, actor: cur.actor, created_at: cur.created_at });
+			var el = box.querySelector('[data-bo]');
+			if (el) {
+				var tmp = document.createElement('div');
+				tmp.innerHTML = boCard(c);
+				if (tmp.firstChild) { el.replaceWith(tmp.firstChild); bindBo(box, c, view); }
+			}
+			markRowBo(view, c.id, cur ? cur.text : '');
+			toast('Η παρατήρηση αποθηκεύτηκε.');
+		}).catch(function () { save.disabled = false; toast('Σφάλμα δικτύου.', false); });
+	});
+}
+
+function saveBoRemark(id, text) {
+	return fetch(api('/contracts/' + id + '/remarks'), {
+		method: 'POST',
+		headers: Object.assign({ 'Content-Type': 'application/json' }, H()),
+		body: JSON.stringify({ kind: 'backoffice', text: text }),
+	}).then(function (r) { return r.json(); });
+}
+
+function markRowBo(view, id, text) {
+	var row = view && view.querySelector('.sig-crow[data-id="' + id + '"] .sig-crow__who small');
+	if (!row) return;
+	var old = row.querySelector('.sig-crow__bo');
+	if (old) old.remove();
+	if (!text) return;
+	var tmp = document.createElement('span');
+	tmp.innerHTML = boChip(text);
+	if (tmp.firstChild) row.insertBefore(tmp.firstChild, row.firstChild);
 }
 
 function bindExpand(box, c, view) {
+	bindBo(box, c, view);
 	var open = box.querySelector('[data-exp-open]');
 	if (open) open.addEventListener('click', function () { openDetail(c.id); });
 	var edit = box.querySelector('[data-exp-edit]');
@@ -726,8 +821,10 @@ function sigCardsHTML(rows, statuses, showOwner) {
 
 		out += '<div class="sig-crow ecrm-rowlink" data-id="' + r.id + '" data-status="' + esc(r.status) + '">' +
 			'<input type="checkbox" class="ecrm-rowcheck sig-crow__check" data-cid="' + r.id + '" aria-label="Επιλογή">' +
-			'<span class="sig-crow__av" style="--h:' + tint(name) + '">' + esc(initials(name)) + '</span>' +
-			'<span class="sig-crow__who"><b>' + esc(name) + '</b><small>' + subLine(r) + '</small></span>' +
+			// (517) Η μέρα καταχώρησης στη θέση του εικονιδίου, σαν φύλλο ημερολογίου.
+			regTile(r.created_at, name) +
+			'<span class="sig-crow__who"><b>' + esc(name) + '</b><small>' + boChip(r.bo_remark) + subLine(r) +
+				activeMobile(r.activated_at) + '</small></span>' +
 			'<span class="sig-crow__prov">' + providerMark(r.provider_name, r.provider_logo) + '<span><b>' + esc(r.provider_name || '—') + '</b>' +
 			'<small>' + esc(r.program_name || '') + '</small></span></span>' +
 			(showOwner ? '<span class="sig-crow__owner">' + esc(ownerLine(r)) + '</span>' : '') +
@@ -737,11 +834,40 @@ function sigCardsHTML(rows, statuses, showOwner) {
 				(r.status_since ? '<button type="button" class="sig-crow__since" data-sthist="' + r.id + '" aria-haspopup="dialog"' +
 					' title="Ιστορικό σταδίων">από ' + esc(fmtDate(r.status_since)) + '</button>' : '') + '</span>' +
 			'<span class="sig-crow__when">' + esc(sigWhen(r.updated_at, group)) + '</span>' +
-			'<span class="sig-crow__act' + (act.quiet ? ' is-quiet' : '') + '">' + esc(act.txt) + '</span>' +
+			// (517) Κάτω από την ενέργεια, πότε ενεργοποιήθηκε (η πρώτη φορά «Ενεργός»).
+			'<span class="sig-crow__end"><span class="sig-crow__act' + (act.quiet ? ' is-quiet' : '') + '">' + esc(act.txt) + '</span>' +
+				activePill(r.activated_at) + '</span>' +
 			'</div>';
 	});
 
 	return out + '</div>';
+}
+
+/* (517) Γεωργία μέσω ιδιοκτήτη 18/12/2026: ημερομηνία καταχώρησης μπροστά
+ * από τον πελάτη, ημερομηνία ενεργοποίησης δίπλα στην «Παρακολούθηση», και οι
+ * «Παρατηρήσεις Back office» να φαίνονται. Εγκρίθηκε το mockup v3. */
+var REG_MONTHS = ['ΙΑΝ', 'ΦΕΒ', 'ΜΑΡ', 'ΑΠΡ', 'ΜΑΙ', 'ΙΟΥΝ', 'ΙΟΥΛ', 'ΑΥΓ', 'ΣΕΠ', 'ΟΚΤ', 'ΝΟΕ', 'ΔΕΚ'];
+var BOLT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>';
+
+function regTile(created, name) {
+	var m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(created || '');
+	if (!m) return '<span class="sig-crow__av" style="--h:' + tint(name) + '">' + esc(initials(name)) + '</span>';
+	var title = 'Καταχώρηση ' + m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? ' ' + m[4] + ':' + m[5] : '');
+	return '<span class="sig-crow__av sig-crow__cal" style="--h:' + tint(name) + '" title="' + esc(title) + '" aria-label="' + esc(title) + '">' +
+		'<i>' + esc(REG_MONTHS[parseInt(m[2], 10) - 1] || '') + '</i><b>' + esc(m[3]) + '</b></span>';
+}
+
+function boChip(text) {
+	if (!text) return '';
+	return '<span class="sig-crow__bo" title="' + esc('Παρατηρήσεις Back office: ' + text) + '">✎ BO: ' + esc(text) + '</span>';
+}
+
+function activePill(at) {
+	return at ? '<span class="sig-crow__on">' + BOLT + 'Ενεργή ' + esc(fmtDate(at)) + '</span>' : '';
+}
+
+function activeMobile(at) {
+	return at ? '<span class="sig-crow__on-m"> · Ενεργή ' + esc(fmtDate(at)) + '</span>' : '';
 }
 
 function openInspector(view, id) {

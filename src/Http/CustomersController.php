@@ -281,7 +281,10 @@ final class CustomersController implements Controller
         foreach ($contracts as $c) {
             $status = ContractStatus::tryFromSlug((string) ($c['status'] ?? ''));
 
-            if ($status !== null && ! $status->isTerminal()) {
+            // (517) Το Closed έκλεισε: δεν μετρά ως ζωντανή σύμβαση ούτε ως λήξη που έρχεται.
+            $closed = $status === ContractStatus::Closed;
+
+            if ($status !== null && ! $status->isTerminal() && ! $closed) {
                 $activeCount++;
             }
 
@@ -294,7 +297,7 @@ final class CustomersController implements Controller
             // ζώνης ώρας με το (72)/(110).
             if (
                 $endDate !== '' && $status !== null
-                && $status !== ContractStatus::Draft && ! $status->isTerminal()
+                && $status !== ContractStatus::Draft && ! $status->isTerminal() && ! $closed
             ) {
                 if ($nextExpiry === null || $endDate < (string) $nextExpiry['end_date']) {
                     $nextExpiry = [
