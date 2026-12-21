@@ -112,8 +112,8 @@ final class CatalogueController implements Controller
             'mobile_pricing'   => MobilePlans::pricingTable(),
             // (380) Προϋποθέσεις παρόχου ανά πρόγραμμα (κωδικός => κείμενο),
             // κάτω από το πρόγραμμα στη «Νέα αίτηση». Σταθερό κείμενο, όχι βάση.
-            // (516) και του ΗΡΩΝ (κλίμακες, κλιμακωτό πάγιο, διάρκεια).
-            'program_notes'    => DeiCatalogue::notes() + HeronPlans::notes(),
+            // (518) Του ΗΡΩΝ όχι: τα λέει το «Τι λέω στον πελάτη» (SalesScript).
+            'program_notes'    => DeiCatalogue::notes(),
             // (516) ΗΡΩΝ: η διάρκεια που προτείνει η φόρμα, και σε ποια
             // τιμολόγια (Γ21/Γ22/Γ23) φαίνεται κάθε επαγγελματικό πρόγραμμα.
             'program_terms'    => HeronPlans::terms(),

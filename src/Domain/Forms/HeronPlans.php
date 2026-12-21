@@ -254,33 +254,44 @@ final class HeronPlans
         'heron_blue_zone_more_communal'  => ['Γ21'],
     ];
 
-    private const SMART_FIXED = 'Κλιμακωτό πάγιο: 7,95 €/μήνα έως 150 kWh τον μήνα, 15,90 €/μήνα από 151 kWh.';
-
-    private const DYNAMIC = 'Η τιμή αλλάζει κάθε ώρα της ημέρας και κάθε μήνα.'
-        . ' Οι τιμές είναι στην ιστοσελίδα του ΗΡΩΝ.';
+    /** (518) Κλιμακωτό πάγιο των BLUE SMART MORE: [έως kWh/μήνα, €/μήνα έως εκεί, €/μήνα πάνω]. */
+    private const SMART_FIXED = [150, 7.95, 15.90];
 
     /**
-     * (516) Τι λέει η «Νέα αίτηση» κάτω από το πρόγραμμα. Στα BLUE ZONE η
-     * τιμή της βάσης είναι της πρώτης κλίμακας· εδώ γράφονται και οι δύο.
+     * (518) Ό,τι λέει ο πωλητής στον πελάτη («Τι λέω στον πελάτη»), Back office
+     * 18/12/2026. Ο ιδιοκτήτης 21/12: «δεν αλλάξαμε το τι λέω στον πελάτη, το
+     * οποίο είναι το ζητούμενο»· το πράσινο πλαίσιο της (516) έφυγε.
+     *
+     * - `tiers`: χρέωση προμήθειας [έως kWh/μήνα, €/kWh έως εκεί, €/kWh πάνω].
+     * - `fixed_steps`: κλιμακωτό πάγιο, όπως το `SMART_FIXED`.
+     * - `final`: τελική χρέωση €/kWh (BASIC).
+     * - `hourly`: δυναμικό, η τιμή αλλάζει κάθε ώρα και κάθε μήνα.
+     * - `smart_meter`: μόνο για ευφυείς μετρητές (σελ. 1 των HAPPY HOUR).
+     * - `no_discount`: η τιμή χωρίς έκπτωση συνέπειας (σελ. 1 των BLUE SMART MORE).
+     *
+     * Στα BLUE ZONE η σελ. 1 γράφει και τα όρια της διπλής εγγραφής (150 kWh
+     * ημέρα / 50 kWh νύχτα), και ότι πάνω από το όριο η δεύτερη τιμή ισχύει σε
+     * όλη την κατανάλωση του μήνα.
+     *
+     * Η διάρκεια έρχεται από το `TERMS` (αλλιώς 12 μήνες).
+     *
+     * @var array<string, array{tiers?: array{int, float, float}, fixed_steps?: array{int, float, float},
+     *                          final?: float, hourly?: bool, smart_meter?: bool, no_discount?: float}>
      */
-    private const NOTES = [
-        'heron_basic_home'               => 'Τελική χρέωση 0,29883 €/kWh.',
-        'heron_basic_business_s'         => 'Τελική χρέωση 0,31828 €/kWh. Για Γ21 και Γ23.',
-        'heron_basic_business_l'         => 'Τελική χρέωση 0,31928 €/kWh. Για Γ22 και Γ23.',
-        'heron_blue_simple_more_home'    => 'Διάρκεια 24 μήνες.',
-        'heron_blue_smart_more_home'     => self::SMART_FIXED . ' Διάρκεια 24 μήνες.',
-        'heron_blue_smart_more_business' => self::SMART_FIXED . ' Διάρκεια 24 μήνες.',
-        'heron_blue_zone_home'           => 'Προμήθεια 0,149 €/kWh έως 200 kWh τον μήνα, 0,199 €/kWh πάνω από 200.',
-        'heron_blue_zone_more_home'      => 'Προμήθεια 0,139 €/kWh έως 200 kWh τον μήνα, 0,199 €/kWh πάνω από 200.'
-            . ' Διάρκεια 24 μήνες.',
-        'heron_blue_zone_business'       => 'Προμήθεια 0,159 €/kWh έως 200 kWh τον μήνα, 0,219 €/kWh πάνω από 200.',
-        'heron_blue_zone_more_business'  => 'Προμήθεια 0,149 €/kWh έως 200 kWh τον μήνα, 0,209 €/kWh πάνω από 200.'
-            . ' Διάρκεια 24 μήνες.',
-        'heron_blue_zone_more_communal'  => 'Προμήθεια 0,149 €/kWh έως 200 kWh τον μήνα, 0,209 €/kWh πάνω από 200.'
-            . ' Διάρκεια 24 μήνες. Κοινόχρηστο Γ21.',
-        'heron_happy_hour_home'          => self::DYNAMIC,
-        'heron_happy_hour_business_s'    => self::DYNAMIC,
-        'heron_happy_hour_business_l'    => self::DYNAMIC,
+    private const FACTS = [
+        'heron_blue_smart_more_home'     => ['fixed_steps' => self::SMART_FIXED, 'no_discount' => 0.299],
+        'heron_blue_smart_more_business' => ['fixed_steps' => self::SMART_FIXED, 'no_discount' => 0.299],
+        'heron_blue_zone_home'           => ['tiers' => [200, 0.149, 0.199]],
+        'heron_blue_zone_more_home'      => ['tiers' => [200, 0.139, 0.189]],
+        'heron_blue_zone_business'       => ['tiers' => [200, 0.159, 0.219]],
+        'heron_blue_zone_more_business'  => ['tiers' => [200, 0.149, 0.209]],
+        'heron_blue_zone_more_communal'  => ['tiers' => [200, 0.149, 0.209]],
+        'heron_basic_home'               => ['final' => 0.29883],
+        'heron_basic_business_s'         => ['final' => 0.31828],
+        'heron_basic_business_l'         => ['final' => 0.31928],
+        'heron_happy_hour_home'          => ['hourly' => true, 'smart_meter' => true],
+        'heron_happy_hour_business_s'    => ['hourly' => true, 'smart_meter' => true],
+        'heron_happy_hour_business_l'    => ['hourly' => true, 'smart_meter' => true],
     ];
 
     private function __construct()
@@ -342,10 +353,15 @@ final class HeronPlans
         return self::TARIFFS;
     }
 
-    /** @return array<string, string> */
-    public static function notes(): array
+    /**
+     * (518) Τα στοιχεία του «Τι λέω στον πελάτη» για ένα πρόγραμμα, με τη διάρκεια.
+     *
+     * @return array{term: int|null, tiers?: array{int, float, float}, fixed_steps?: array{int, float, float},
+     *               final?: float, hourly?: bool, smart_meter?: bool, no_discount?: float}
+     */
+    public static function facts(string $code): array
     {
-        return self::NOTES;
+        return ['term' => self::termMonths($code)] + (self::FACTS[$code] ?? []);
     }
 
     /** Οι Γενικοί Όροι που ακολουθούν το έντυπο. */
