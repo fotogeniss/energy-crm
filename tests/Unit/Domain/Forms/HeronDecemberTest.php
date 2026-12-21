@@ -152,6 +152,6 @@ final class HeronDecemberTest extends TestCase
         self::assertStringContainsString('function tariffFits(pr)', $js);
         self::assertStringContainsString('function applyProgramTerm()', $js);
         self::assertStringContainsString("field === 'invoice_code'", $js);
-        self::assertStringContainsString('HeronPlans::termMonths($row[\'program_code\'])', $term);
+        self::assertStringContainsString('ProgramTerm::months($row[\'program_code\'])', $term);
     }
 }

@@ -53,7 +53,7 @@ import { loadProfile } from '@energy-crm/view-profile';
 
 	// ---- routing ----------------------------------------------------------
 	var loaded = {};
-	var VIEWS = ['dashboard','new-contract','leads','contracts','pending','documents','tasks','customers','renewals','network','team','commissions','calc','kb','teamlive','groups','escalations','tickets','analytics','import','profile'];
+	var VIEWS = ['dashboard','new-contract','leads','contracts','pending','documents','tasks','customers','renewals','network','team','commissions','calc','kb','teamlive','groups','escalations','tickets','analytics','import','profile','training','install'];
 	var suppressHash = false;
 	// (379) «Το προφίλ μου»: ποια ενότητα ανοίγει (#profile/notifications).
 	var profileSection = '';

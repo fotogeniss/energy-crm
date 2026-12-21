@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace EnergyCRM\Domain\Sales;
 
 use EnergyCRM\Domain\Forms\HeronPlans;
+use EnergyCRM\Domain\Forms\ProgramTerm;
 use EnergyCRM\Domain\Pricing\ProgramPricing;
 
 final class SalesScript
@@ -48,7 +49,7 @@ final class SalesScript
         // (518) Ό,τι ορίζει ο πάροχος για το πρόγραμμα (ΗΡΩΝ: διάρκεια, κλίμακες,
         // κλιμακωτό πάγιο, τελική χρέωση, δυναμικό ανά ώρα).
         $facts = HeronPlans::facts((string) ($program['code'] ?? ''));
-        $term  = $facts['term'] ?? 12;
+        $term  = ProgramTerm::months((string) ($program['code'] ?? '')) ?? 12;
 
         $label = self::TYPE_LABEL[$type] ?? '';
 

@@ -56,13 +56,18 @@ final class HeronGuarantee
     /**
      * @return array{amount: float, reason: string}|null
      */
-    public static function suggest(float $kva, string $category, string $activation): ?array
+    public static function suggest(float $kva, string $category, string $activation, string $payment = ''): ?array
     {
         if (! isset(self::LABEL[$category]) || in_array($activation, self::NO_TABLE, true)) {
             return null;
         }
 
         $label = self::LABEL[$category];
+
+        // (520) Σελ. 1, «Λοιπές πιστώσεις», σε κάθε αίτηση ρεύματος του ΗΡΩΝ.
+        if ($payment === 'standing_order') {
+            return ['amount' => 0.0, 'reason' => $label . ' · μηδενική με πάγια εντολή και εμπρόθεσμη εξόφληση'];
+        }
 
         if ($category === 'home') {
             return [

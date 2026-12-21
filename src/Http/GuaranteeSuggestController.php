@@ -220,7 +220,8 @@ final class GuaranteeSuggestController implements Controller
         return HeronGuarantee::suggest(
             DeiCatalogue::kva((string) $contract['agreed_power']),
             (string) $contract['category'],
-            (string) $request['activation_type']
+            (string) $request['activation_type'],
+            (string) $request['payment_method']
         );
     }
 

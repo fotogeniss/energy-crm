@@ -1010,6 +1010,10 @@
 	.ecrm-app[data-ui="signature"] .sig-crow__owner,
 	.ecrm-app[data-ui="signature"] .sig-crow__act,
 	.ecrm-app[data-ui="signature"] .sig-crow__end { display: none; }
+	/* (520) Σήμα και «από …» το ένα κάτω από το άλλο: δίπλα δίπλα έπιαναν 213px και
+	 * άφηναν το όνομα του πελάτη με ένα γράμμα. */
+	.ecrm-app[data-ui="signature"] .sig-crow__st { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+	.ecrm-app[data-ui="signature"] .sig-crow .sig-crow__st .ecrm-badge { width: auto; max-width: 100%; }
 	/* (517) Χωρίς τη στήλη της ενέργειας, η ενεργοποίηση πάει κάτω από το όνομα. */
 	.ecrm-app[data-ui="signature"] .sig-crow__on-m { display: inline; }
 }
@@ -1018,7 +1022,11 @@
 	.ecrm-app[data-ui="signature"] .sig-crow__check,
 	.ecrm-app[data-ui="signature"] .sig-crow__when { display: none; }
 	.ecrm-app[data-ui="signature"] .sig-crow,
-	.ecrm-app[data-ui="signature"] .sig-crow:has(.sig-crow__owner) { grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; padding: 10px 12px; }
+	.ecrm-app[data-ui="signature"] .sig-crow:has(.sig-crow__owner) { grid-template-columns: 40px minmax(0, 1fr); gap: 8px 10px; padding: 10px 12px; }
+	/* (520) Κινητό: το όνομα σε όλο το πλάτος, το στάδιο στη δική του γραμμή από κάτω. */
+	.ecrm-app[data-ui="signature"] .sig-crow__st { grid-column: 2; flex-flow: row wrap; align-items: center; gap: 4px 8px; }
+	.ecrm-app[data-ui="signature"] .sig-crow__since { flex-basis: auto; padding-left: 0; }
+	.ecrm-app[data-ui="signature"] .sig-crow__who small { white-space: normal; }
 	.ecrm-app[data-ui="signature"] .sig-crow__av { width: 40px; height: 40px; border-radius: 12px; }
 }
 
