@@ -57,6 +57,12 @@ final class SavedFiltersController implements Controller
                     'status' => ['type' => 'string', 'default' => '', 'sanitize_callback' => 'sanitize_text_field'],
                     'q'      => ['type' => 'string', 'default' => '', 'sanitize_callback' => 'sanitize_text_field'],
                     'scope'  => ['type' => 'string', 'default' => 'own', 'enum' => ['own', 'team']],
+                    // (519) Όλη η οθόνη, όπως η διεύθυνση: κατάσταση, φίλτρα, διάστημα.
+                    'view'   => [
+                        'type'              => 'string',
+                        'default'           => '',
+                        'sanitize_callback' => [self::class, 'cleanView'],
+                    ],
                 ],
             ],
         ]);
@@ -90,6 +96,7 @@ final class SavedFiltersController implements Controller
             'status' => (string) $request['status'],
             'q'      => (string) $request['q'],
             'scope'  => (string) $request['scope'],
+            'view'   => (string) $request['view'],
         ];
 
         $this->persist($filters);
@@ -135,5 +142,26 @@ final class SavedFiltersController implements Controller
     private function actor(): int
     {
         return $this->scopes->forCurrentUser()->actorId();
+    }
+
+    /**
+     * (519) Μόνο τα κλειδιά της λίστας Αιτήσεων, ως query string, μέχρι 300 χαρακτήρες.
+     */
+    public static function cleanView(mixed $value): string
+    {
+        parse_str(substr((string) $value, 0, 300), $parts);
+        $keep = [];
+
+        $keys = [
+            'status', 'reason', 'group', 'partner', 'seller', 'provider', 'period', 'from', 'to', 'basis', 'scope',
+        ];
+
+        foreach ($keys as $k) {
+            if (isset($parts[$k]) && is_string($parts[$k]) && preg_match('/^[\w-]{1,40}$/u', $parts[$k]) === 1) {
+                $keep[$k] = $parts[$k];
+            }
+        }
+
+        return http_build_query($keep);
     }
 }

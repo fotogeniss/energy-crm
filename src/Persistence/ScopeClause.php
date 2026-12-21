@@ -79,8 +79,9 @@ final class ScopeClause
             // Η μέρα ως ακέραιος ΕΕΕΕΜΜΗΗ: οι παράμετροι μένουν ακέραιοι, και η
             // σύγκριση γίνεται πάνω στην τοπική ώρα της στήλης (K12), χωρίς
             // μετατροπή ζώνης.
-            $day = '(YEAR(' . $prefix . 'created_at) * 10000 + MONTH(' . $prefix . 'created_at) * 100 + DAY('
-                . $prefix . 'created_at))';
+            // (520) «Άλλαξαν»: η τελευταία αλλαγή (updated_at), όπως οι ομάδες «Άλλαξαν σήμερα» της λίστας.
+            $col = $prefix . ($filter->byChange ? 'updated_at' : 'created_at');
+            $day = '(YEAR(' . $col . ') * 10000 + MONTH(' . $col . ') * 100 + DAY(' . $col . '))';
 
             if ($filter->from !== '') {
                 $sql     .= ' AND ' . $day . ' >= %d';

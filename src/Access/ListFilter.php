@@ -2,7 +2,8 @@
 
 /**
  * (503) Τα φίλτρα της λίστας Αιτήσεων: Ομάδα, Συνεργάτης, Πωλητής, Πάροχος,
- * Διάστημα.
+ * Διάστημα. (520) Το διάστημα μετρά την καταχώρηση ή, με `byChange`, την
+ * τελευταία αλλαγή («Άλλαξαν», ιδιοκτήτης 21/12/2026).
  *
  * Δεν είναι δικαίωμα, είναι στένεμα: το `ScopeClause` τα προσθέτει ΜΕΤΑ το
  * scope του χρήστη (K8), οπότε ένα φίλτρο δεν δείχνει ποτέ κάτι που ο χρήστης
@@ -25,12 +26,14 @@ final class ListFilter
      * @param int            $providerId 0 = όλοι
      * @param string         $from       Y-m-d ή ''
      * @param string         $to         Y-m-d ή '' (συμπεριλαμβάνεται)
+     * @param bool           $byChange   (520) το διάστημα μετρά την τελευταία αλλαγή, όχι την καταχώρηση
      */
     private function __construct(
         public readonly ?array $ownerIds,
         public readonly int $providerId,
         public readonly string $from,
         public readonly string $to,
+        public readonly bool $byChange = false,
     ) {
     }
 
@@ -42,8 +45,13 @@ final class ListFilter
     /**
      * @param list<list<int>> $ownerSets κάθε φίλτρο κατόχου (ομάδα, συνεργάτης, πωλητής)· τομή
      */
-    public static function of(array $ownerSets, int $providerId, string $from, string $to): self
-    {
+    public static function of(
+        array $ownerSets,
+        int $providerId,
+        string $from,
+        string $to,
+        bool $byChange = false,
+    ): self {
         $owners = null;
 
         foreach ($ownerSets as $set) {
@@ -58,7 +66,7 @@ final class ListFilter
             sort($owners);
         }
 
-        return new self($owners, max(0, $providerId), self::day($from), self::day($to));
+        return new self($owners, max(0, $providerId), self::day($from), self::day($to), $byChange);
     }
 
     public function isEmpty(): bool

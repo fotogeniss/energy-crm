@@ -236,7 +236,13 @@ final class ContractListFiltersController implements Controller
             $sets[] = [$sellerId];
         }
 
-        return ListFilter::of($sets, (int) $request['provider'], (string) $request['from'], (string) $request['to']);
+        return ListFilter::of(
+            $sets,
+            (int) $request['provider'],
+            (string) $request['from'],
+            (string) $request['to'],
+            (string) $request['basis'] === 'changed'
+        );
     }
 
     /**

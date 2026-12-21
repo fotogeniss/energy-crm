@@ -1362,6 +1362,15 @@
 .ecrm-app[data-ui="signature"] .sig-pick__o.is-sel { background: var(--sig-green-tint); color: var(--sig-green-ink); }
 .ecrm-app[data-ui="signature"] .sig-pick__t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ecrm-app[data-ui="signature"] .sig-cfp__seg { display: flex; flex-wrap: wrap; gap: 6px; }
+/* (520) «Καταχώρηση | Άλλαξαν» δίπλα στον τίτλο ΔΙΑΣΤΗΜΑ. */
+.ecrm-app[data-ui="signature"] .sig-cfp__lrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.ecrm-app[data-ui="signature"] .sig-cfp__lrow .sig-cfp__l { margin: 0; }
+.ecrm-app[data-ui="signature"] .sig-cfp__basis { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--sig-fill); }
+.ecrm-app[data-ui="signature"] .sig-cfp__basis button {
+	padding: 5px 11px; border: 0; border-radius: 999px; cursor: pointer; background: transparent;
+	font: inherit; font-size: var(--fs-12); font-weight: 700; color: var(--sig-ink-2);
+}
+.ecrm-app[data-ui="signature"] .sig-cfp__basis button.is-on { background: var(--sig-solid); color: var(--sig-ink); box-shadow: var(--sig-lift); }
 .ecrm-app[data-ui="signature"] .sig-cfp__p {
 	height: 32px; padding: 0 11px; border: 0; border-radius: 9px; background: var(--sig-fill); color: var(--sig-ink-2);
 	font: inherit; font-size: var(--fs-13); font-weight: 600; cursor: pointer;

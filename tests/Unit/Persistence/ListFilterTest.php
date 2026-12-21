@@ -54,6 +54,21 @@ final class ListFilterTest extends TestCase
         );
     }
 
+    /** (520) «Άλλαξαν»: το διάστημα μετρά την τελευταία αλλαγή. */
+    public function testChangedCountsTheLastChange(): void
+    {
+        $scope = UserScope::forAdministrator(1)->withListFilter(ListFilter::of([], 0, '2026-12-21', '', true));
+
+        self::assertSame(
+            [
+                ' AND (YEAR(c.updated_at) * 10000 + MONTH(c.updated_at) * 100 + DAY(c.updated_at)) >= %d',
+                [20261221],
+            ],
+            ScopeClause::forScope($scope, 'c')
+        );
+        self::assertFalse(ListFilter::of([], 0, '', '')->byChange);
+    }
+
     public function testAnAdministratorIsFilteredToo(): void
     {
         $scope = UserScope::forAdministrator(1)->withListFilter(ListFilter::of([[5]], 0, '', ''));
