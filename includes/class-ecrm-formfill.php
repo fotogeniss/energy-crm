@@ -1024,23 +1024,27 @@ class ECRM_FormFill {
 				// (293) Πιο χοντρή πινελιά: το pad γράφει ~0,15mm στο χαρτί,
 				// σχεδόν αόρατο σε φωτοτυπία. Αν δεν γίνεται (χωρίς GD, αδιαφανές
 				// φόντο), τυπώνεται το πρωτότυπο όπως πριν.
-				$ink = \EnergyCRM\Infrastructure\SignatureInk::thicken(
-					$img,
-					\EnergyCRM\Infrastructure\SignatureInk::radiusPx(
-						is_array( $size ) ? (int) $size[0] : 0,
-						$place['w']
-					)
+				$radius = \EnergyCRM\Infrastructure\SignatureInk::radiusPx(
+					is_array( $size ) ? (int) $size[0] : 0,
+					$place['w']
 				);
+				// (521) Μία φορά ανά υπογραφή και πάχος, όχι σε κάθε θέση: με
+				// 3-5 θέσεις το έντυπο αργούσε δευτερόλεπτα, και το PDF έβαζε
+				// την ίδια εικόνα άλλες τόσες φορές.
+				$ink_key = $img . '|' . $radius;
+				if ( ! array_key_exists( $ink_key, $ink_tmp ) ) {
+					$ink_tmp[ $ink_key ] = \EnergyCRM\Infrastructure\SignatureInk::thicken( $img, $radius );
+				}
+				$ink = $ink_tmp[ $ink_key ];
 				$pdf->Image( $ink ?? $img, $place['x'], $place['y'], $place['w'], $place['h'] );
 
-				// Το tFPDF έχει ήδη διαβάσει την εικόνα στη μνήμη. Σβήνεται
-				// μετά το τέλος όλων των σελίδων, ώστε κανένα νέο προσωρινό
+				// Το tFPDF έχει ήδη διαβάσει την εικόνα στη μνήμη. Σβήνεται πιο
+				// κάτω, μετά το τέλος όλων των σελίδων, ώστε κανένα νέο προσωρινό
 				// αρχείο να μην πάρει το ίδιο όνομα όσο ζει η cache του tFPDF.
-				if ( $ink !== null ) { $ink_tmp[] = $ink; }
 			}
 		}
 
-		foreach ( $ink_tmp as $t ) { @unlink( $t ); }
+		foreach ( array_filter( $ink_tmp ) as $t ) { @unlink( $t ); }
 	}
 
 	/**

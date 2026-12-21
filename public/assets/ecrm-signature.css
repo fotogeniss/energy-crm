@@ -1318,6 +1318,9 @@
 	border-radius: 18px; background: var(--sig-solid); box-shadow: var(--sig-float), 0 0 0 1px var(--sig-hair);
 }
 .ecrm-app[data-ui="signature"] .sig-cfp[hidden] { display: none; }
+/* (521) Όσο είναι ανοιχτά τα φίλτρα, το στρογγυλό κουμπί του βοηθού κρύβεται:
+ * σε χαμηλή οθόνη έπεφτε πάνω στο «Κλείσιμο». */
+.ecrm-app[data-ui="signature"]:has(.ecrm-view.is-active .sig-cfp:not([hidden])) .ecrm-litsa__fab { display: none; }
 .ecrm-app[data-ui="signature"] .sig-cfp__h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-size: var(--fs-15); }
 .ecrm-app[data-ui="signature"] .sig-cfp__close {
 	width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: var(--sig-fill); color: var(--sig-ink-2);

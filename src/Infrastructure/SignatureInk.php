@@ -126,19 +126,20 @@ final class SignatureInk
         imagefill($dst, 0, 0, (int) imagecolorallocatealpha($dst, 0, 0, 0, 127));
         imagealphablending($dst, true);
 
+        // (521) Αντιγράφεται μόνο το κομμάτι με μελάνι: το διάφανο γύρω δεν
+        // πρόσθετε τίποτα και έτρωγε τον χρόνο. Το αποτέλεσμα είναι ίδιο.
+        [$left, $top, $right, $bottom] = self::inkBox($src, $w, $h);
+
         foreach ([...self::offsets($r), [0, 0]] as [$dx, $dy]) {
-            // Αρνητική μετατόπιση = κόβουμε από την πηγή, όχι γράφουμε έξω
-            // από τον προορισμό.
-            imagecopy(
-                $dst,
-                $src,
-                max(0, $dx),
-                max(0, $dy),
-                max(0, -$dx),
-                max(0, -$dy),
-                $w - abs($dx),
-                $h - abs($dy)
-            );
+            // Ό,τι θα έπεφτε έξω από τον προορισμό κόβεται από την πηγή.
+            $x1 = max($left, -$dx);
+            $y1 = max($top, -$dy);
+            $x2 = min($right, $w - 1 - $dx);
+            $y2 = min($bottom, $h - 1 - $dy);
+
+            if ($x2 >= $x1 && $y2 >= $y1) {
+                imagecopy($dst, $src, $x1 + $dx, $y1 + $dy, $x1, $y1, $x2 - $x1 + 1, $y2 - $y1 + 1);
+            }
         }
 
         imagedestroy($src);
@@ -166,6 +167,38 @@ final class SignatureInk
         }
 
         return $tmp;
+    }
+
+    /**
+     * (521) Το ορθογώνιο που περιέχει όλο το μελάνι. Κενή εικόνα: δεξιά -1,
+     * άρα δεν αντιγράφεται τίποτα.
+     *
+     * @return array{int, int, int, int} x1, y1, x2, y2 (μέσα και τα δύο άκρα)
+     */
+    private static function inkBox(\GdImage $img, int $w, int $h): array
+    {
+        // Παλέτα: το imagecolorat() δίνει δείκτη, όχι διαφάνεια. Όλη η εικόνα.
+        if (! imageistruecolor($img)) {
+            return [0, 0, $w - 1, $h - 1];
+        }
+
+        $x1 = $w;
+        $y1 = $h;
+        $x2 = -1;
+        $y2 = -1;
+
+        for ($y = 0; $y < $h; $y++) {
+            for ($x = 0; $x < $w; $x++) {
+                if (((int) imagecolorat($img, $x, $y) >> 24 & 127) !== 127) {
+                    $x1 = min($x1, $x);
+                    $x2 = max($x2, $x);
+                    $y1 = min($y1, $y);
+                    $y2 = $y;
+                }
+            }
+        }
+
+        return [$x1, $y1, $x2, $y2];
     }
 
     /** Οι τέσσερις γωνίες σχεδόν πλήρως διάφανες = φόντο canvas. */
