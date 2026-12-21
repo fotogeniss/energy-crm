@@ -1,4 +1,10 @@
 <?php
+
+// (522) Μόνο από γραμμή εντολών: από browser δεν τρέχει τίποτα.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 /**
  * Πόσο κοστίζει ΤΩΡΑ το `ORDER BY updated_at` της λίστας συμβάσεων, ενώ το
  * composite index (partner_user_id, status, created_at) καλύπτει created_at.

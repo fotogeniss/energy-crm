@@ -20,6 +20,12 @@
 
 declare(strict_types=1);
 
+// (522) Μόνο από γραμμή εντολών: από browser δεν τρέχει τίποτα.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 require_once dirname(__DIR__) . '/includes/lib/tfpdf/tfpdf.php';
 
 // Same value as ECRM_FormFill::BASELINE — kept in sync by hand since this

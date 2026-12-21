@@ -1,4 +1,10 @@
 <?php
+
+// (522) Μόνο από γραμμή εντολών: από browser δεν τρέχει τίποτα.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 /**
  * Καθαρίζει ό,τι έφτιαξε το measure-realistic-seed.php -- όλους τους
  * συνθετικούς λογαριασμούς (marker ecrm_synthreal, τιμές store/seller) και

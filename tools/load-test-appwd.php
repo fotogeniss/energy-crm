@@ -1,4 +1,10 @@
 <?php
+
+// (522) Μόνο από γραμμή εντολών: από browser δεν τρέχει τίποτα.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 /**
  * Φτιάχνει Application Passwords για μερικούς συνθετικούς λογαριασμούς, ώστε
  * το tools/load-test-concurrency.js να μπορεί να κάνει πραγματικά,

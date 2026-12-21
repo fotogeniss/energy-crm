@@ -1,4 +1,10 @@
 <?php
+
+// (522) Μόνο από γραμμή εντολών: από browser δεν τρέχει τίποτα.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 /**
  * Καθαρίζει ό,τι έφτιαξε το measure-deep-hierarchy.php -- τους 50
  * συνθετικούς λογαριασμούς της αλυσίδας (marker ecrm_synthdeep). Καμία

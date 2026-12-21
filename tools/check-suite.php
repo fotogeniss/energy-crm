@@ -58,6 +58,12 @@
 
 declare(strict_types=1);
 
+// (522) Μόνο από γραμμή εντολών: από browser δεν τρέχει τίποτα.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
 $root = dirname(__DIR__);
 $args = array_slice($argv, 1);
 

@@ -1,4 +1,10 @@
 <?php
+
+// (522) Μόνο από γραμμή εντολών: από browser δεν τρέχει τίποτα.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
 /**
  * Καθαρίζει ό,τι έφτιαξε το measure-stress.php -- όλους τους συνθετικούς
  * χρήστες (marker ecrm_synthstress, οποιαδήποτε τιμή: director/manager/
