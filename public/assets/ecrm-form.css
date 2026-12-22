@@ -1043,6 +1043,9 @@
 .ecrm-input.is-invalid { border-color: var(--st-cancel) !important; box-shadow: 0 0 0 3px rgba(239,68,68,.12); }
 .ecrm-input.is-warn { border-color: var(--st-pending) !important; }
 .ecrm-fieldnote { display:block; font-size:var(--fs-12); margin-top:4px; }
+/* (525) Το display της κλάσης κερδίζει το [hidden] του browser (HiddenStaysHiddenTest). */
+.ecrm-fieldnote[hidden],
+.ecrm-field[hidden] { display: none; }
 .ecrm-fieldnote.is-err { color:var(--st-cancel); }
 .ecrm-fieldnote.is-warn { color: var(--st-pending); }
 

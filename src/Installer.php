@@ -35,18 +35,7 @@ final class Installer
     {
         LegacyLoader::loadFiles();
 
-        ECRM_DB::install();
-        ECRM_Files::dir();
-        ECRM_DB::install_roles();
-        ECRM_Providers::seed();
-        ECRM_Providers::backfill();
-        Services::network()->rebuildAll();
-
-        // dbDelta has just built the tables in their final shape, so replaying
-        // historical migrations would be noise. Record them as done instead.
-        self::migrations()->markAllApplied();
-
-        update_option(self::VERSION_OPTION, ECRM_DB::DB_VERSION);
+        self::setUp();
 
         ECRM_Notifications::schedule();
         flush_rewrite_rules();
@@ -78,6 +67,15 @@ final class Installer
     {
         LegacyLoader::loadFiles();
 
+        // (525) Χωρίς αποθηκευμένη έκδοση δεν έχει στηθεί ποτέ (αρχεία που μπήκαν
+        // χωρίς ενεργοποίηση): τα migrations θα «έτρεχαν» σε πίνακες που δεν
+        // υπάρχουν και θα σημειώνονταν όλα ως έτοιμα.
+        if (get_option(self::VERSION_OPTION) === false) {
+            self::setUp();
+
+            return;
+        }
+
         // Migrations are cheap to check and independent of the schema version,
         // so a failed one retries on the next request instead of being stranded
         // behind a version number that already moved on.
@@ -90,6 +88,24 @@ final class Installer
         ECRM_DB::install();
         ECRM_DB::install_roles();
         ECRM_Providers::backfill();
+        Services::network()->rebuildAll();
+
+        update_option(self::VERSION_OPTION, ECRM_DB::DB_VERSION);
+    }
+
+    private static function setUp(): void
+    {
+        ECRM_DB::install();
+        ECRM_Files::dir();
+        ECRM_DB::install_roles();
+        // (525) Τρέχουν, δεν σημειώνονται απλώς ως «έγιναν»: το install() στήνει
+        // την παλιά μορφή των πινάκων, και στήλες, ευρετήρια, τιμές και
+        // αποσύρσεις προγραμμάτων μπαίνουν μόνο από τα migrations. Θέλουν τους
+        // παρόχους ήδη μέσα· τα αρχικά προγράμματα θέλουν τις νέες στήλες.
+        $created = ECRM_Providers::seed();
+        ECRM_Providers::backfill();
+        self::migrations()->run();
+        ECRM_Providers::seedPrograms($created);
         Services::network()->rebuildAll();
 
         update_option(self::VERSION_OPTION, ECRM_DB::DB_VERSION);

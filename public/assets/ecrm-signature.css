@@ -4011,6 +4011,7 @@
 .ecrm-app[data-ui="signature"] .ecrm-fiber__cap { border: 0; border-radius: 99px; padding: 8px 14px; background: var(--sig-solid); box-shadow: 0 0 0 1px var(--sig-hair); color: var(--sig-ink-2); font: inherit; font-size: var(--fs-13); font-weight: 600; cursor: pointer; }
 .ecrm-app[data-ui="signature"] .ecrm-fiber__cap.is-on { color: var(--sig-green-ink); background: var(--sig-green-wash); box-shadow: 0 0 0 1.5px var(--sig-green); }
 .ecrm-app[data-ui="signature"] .ecrm-fiber__total { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 14px; background: var(--sig-green-wash); box-shadow: 0 0 0 1px var(--sig-hair-2); }
+.ecrm-app[data-ui="signature"] .ecrm-fiber__total[hidden] { display: none; } /* (525) */
 .ecrm-app[data-ui="signature"] .ecrm-fiber__total > span { display: grid; font-size: var(--fs-12); color: var(--sig-ink-3); }
 .ecrm-app[data-ui="signature"] .ecrm-fiber__total small { font-size: var(--fs-12); color: var(--sig-green-ink); font-weight: 700; }
 .ecrm-app[data-ui="signature"] .ecrm-fiber__total b { font-size: var(--fs-18); color: var(--sig-ink); white-space: nowrap; }

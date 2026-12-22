@@ -3418,6 +3418,8 @@ import { openDialog } from '@energy-crm/dialog';
 				: '<span class="sig-paper__pname">' + esc(rows.provider || 'Πάροχος') + '</span>';
 			var afm = [readField('afm') ? 'ΑΦΜ ' + readField('afm') : '', !isCompany && readField('adt') ? 'ΑΔΤ ' + readField('adt') : ''].filter(Boolean).join(' · ');
 			var addr = [[readField('street'), readField('street_no')].filter(Boolean).join(' '), readField('city')].filter(Boolean).join(', ');
+			// (525) Μόνο ο νομός λείπει: το λέμε, αντί για ολόκληρη τη διεύθυνση.
+			var addrFix = readField('street') && readField('city') ? 'Συμπλήρωσε νομό' : 'Συμπλήρωσε διεύθυνση';
 			var badge = missing
 				? '<span class="sig-paper__badge is-warn">' + esc(missing === 1 ? 'Λείπει 1 στοιχείο' : 'Λείπουν ' + missing + ' στοιχεία') + '</span>'
 				: '<span class="sig-paper__badge is-ok">Έτοιμη για υπογραφή</span>';
@@ -3427,7 +3429,7 @@ import { openDialog } from '@energy-crm/dialog';
 				'<h4>Στοιχεία πελάτη</h4>' +
 				sigPaperLine(isCompany ? 'Επωνυμία' : 'Ονοματεπώνυμο', rows.customer, ok.identity, isCompany ? 'Συμπλήρωσε επωνυμία' : 'Συμπλήρωσε όνομα', 3) +
 				sigPaperLine(isCompany ? 'ΑΦΜ' : 'ΑΦΜ / ΑΔΤ', afm, ok.afmAdt, isCompany ? 'Συμπλήρωσε ΑΦΜ' : 'Συμπλήρωσε ΑΦΜ και ΑΔΤ', 3) +
-				sigPaperLine('Διεύθυνση', addr, ok.address, 'Συμπλήρωσε διεύθυνση', 3) +
+				sigPaperLine('Διεύθυνση', addr, ok.address, addrFix, 3) +
 				sigPaperLine('Επικοινωνία', readField('mobile') || readField('phone'), ok.contact, 'Συμπλήρωσε τηλέφωνο', 3) +
 				sigPaperLine('Πρόγραμμα', rows.program, ok.providerProgram, 'Διάλεξε πρόγραμμα', 1) +
 				'<div class="sig-paper__sign"><span>Υπογραφή πελάτη</span><em><i></i>Περιμένει υπογραφή</em></div>';

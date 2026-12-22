@@ -110,20 +110,6 @@ final class MigrationRunner
         return $done;
     }
 
-    /**
-     * Record every migration as done without running it.
-     *
-     * Used on a fresh install, where dbDelta has just created the tables in
-     * their final shape and replaying historical changes would be noise.
-     */
-    public function markAllApplied(): void
-    {
-        update_option(
-            self::OPTION,
-            array_map(static fn (Migration $m): string => $m->id(), $this->migrations)
-        );
-    }
-
     /** @return list<string> */
     public function applied(): array
     {

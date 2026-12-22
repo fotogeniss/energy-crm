@@ -203,9 +203,18 @@ class ECRM_Tracking {
 
 	// --- Customer-friendly stages -------------------------------------------
 
-	/** Ordered journey shown to the customer. */
-	public static function stages(): array {
-		return [ 'Καταχώρηση', 'Περιμένει υπογραφή', 'Αποστολή SIM', 'Οριστικοποίηση', 'Ενεργοποίηση' ];
+	/**
+	 * Ordered journey shown to the customer.
+	 *
+	 * (525) Το βήμα της SIM μόνο σε αίτηση με γραμμή κινητής: πελάτης ρεύματος
+	 * έβλεπε «✓ Αποστολή SIM» για κάρτα που δεν ζήτησε ποτέ.
+	 *
+	 * @return list<string>
+	 */
+	public static function stages( bool $mobile ): array {
+		return $mobile
+			? [ 'Καταχώρηση', 'Περιμένει υπογραφή', 'Αποστολή SIM', 'Οριστικοποίηση', 'Ενεργοποίηση' ]
+			: [ 'Καταχώρηση', 'Περιμένει υπογραφή', 'Οριστικοποίηση', 'Ενεργοποίηση' ];
 	}
 
 	/** (524) Ο πάροχος αυτής της αίτησης δέχεται μόνο υπογραφή σε χαρτί (ΔΕΗ). */
@@ -266,11 +275,10 @@ class ECRM_Tracking {
 	}
 
 	/** Map an internal status to a stage index (0-based) or -1 if cancelled. */
-	public static function stage_index( string $status ): int {
+	public static function stage_index( string $status, bool $mobile ): int {
 		// Το `awaiting_sim` παίρνει δικό του βήμα (07/09): για τον πελάτη που
-		// περιμένει courier ΕΙΝΑΙ ξεχωριστό βήμα, και η αίτηση χωρίς κινητή
-		// απλώς το προσπερνά -- η μπάρα δείχνει 3 από 5 αντί για 2, που είναι
-		// η αλήθεια για εκείνη τη σύμβαση.
+		// περιμένει courier ΕΙΝΑΙ ξεχωριστό βήμα. (525) Χωρίς κινητή το βήμα
+		// δεν υπάρχει καθόλου, άρα ό,τι είναι μετά την υπογραφή κατεβαίνει ένα.
 		$map = [
 			'draft'              => 0,
 			'presale'            => 0,
@@ -291,7 +299,9 @@ class ECRM_Tracking {
 		if ( 'cancelled' === $status ) {
 			return -1;
 		}
-		return $map[ $status ] ?? 3;
+		$index = $map[ $status ] ?? 3;
+
+		return $mobile || $index < 3 ? $index : $index - 1;
 	}
 
 	/** Allowed upload MIME types → file extension. */
@@ -370,7 +380,8 @@ class ECRM_Tracking {
 		}
 
 		$status = (string) $row['status'];
-		$idx    = self::stage_index( $status );
+		$mobile = \EnergyCRM\Domain\Contract\MobileLine::isPresent( $row );
+		$idx    = self::stage_index( $status, $mobile );
 		$labels = ECRM_DB::statuses();
 		$name   = $row['company_name'] ?: trim( ( $row['first_name'] ?? '' ) . ' ' . ( $row['last_name'] ?? '' ) );
 
@@ -399,7 +410,7 @@ class ECRM_Tracking {
 			'status_label' => $labels[ $status ] ?? $status,
 			'cancelled'    => ( $idx < 0 ),
 			'stage'        => max( 0, $idx ),
-			'stages'       => self::stages(),
+			'stages'       => self::stages( $mobile ),
 			'updated_at'   => $row['updated_at'],
 			'created_at'   => $row['created_at'],
 			// «Υπέγραψα εγώ», όχι «υπέγραψαν όλοι» -- δες το σχόλιο πάνω.

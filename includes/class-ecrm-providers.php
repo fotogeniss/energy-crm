@@ -59,11 +59,18 @@ class ECRM_Providers {
 		}
 	}
 
-	public static function seed(): void {
+	/**
+	 * (525) Μόνο οι πάροχοι. Τα προγράμματα τα βάζουν τα migrations, που ξέρουν
+	 * τιμές και αποσύρσεις· όσοι μείνουν χωρίς κανένα παίρνουν τα αρχικά τους
+	 * από τη seedPrograms().
+	 *
+	 * @return array<int,array<string,mixed>> Οι γραμμές όσων μόλις προστέθηκαν, με κλειδί το id.
+	 */
+	public static function seed(): array {
 		global $wpdb;
 		$providers = ECRM_DB::table( 'providers' );
-		$programs  = ECRM_DB::table( 'programs' );
 		$order     = 0;
+		$created   = [];
 
 		foreach ( self::defaults() as $row ) {
 			$exists = $wpdb->get_var(
@@ -84,8 +91,26 @@ class ECRM_Providers {
 					],
 					[ '%s', '%s', '%s', '%s', '%s', '%d', '%d' ]
 				);
-				$provider_id = (int) $wpdb->insert_id;
+				$created[ (int) $wpdb->insert_id ] = $row;
+			}
+			$order++;
+		}
 
+		return $created;
+	}
+
+	/**
+	 * (525) Αρχικά προγράμματα, μετά τα migrations, μόνο σε νέο πάροχο χωρίς κανένα.
+	 *
+	 * @param array<int,array<string,mixed>> $created Ό,τι επέστρεψε η seed().
+	 */
+	public static function seedPrograms( array $created ): void {
+		global $wpdb;
+		$programs = ECRM_DB::table( 'programs' );
+
+		foreach ( $created as $provider_id => $row ) {
+			$has = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$programs} WHERE provider_id = %d", $provider_id ) );
+			if ( $has === 0 ) {
 				// One starter program per energy the provider sells, so the form
 				// is usable out of the box. Without a program the dropdown
 				// reads "—" and the agent has nothing to pick.
@@ -215,7 +240,6 @@ class ECRM_Providers {
 					);
 				}
 			}
-			$order++;
 		}
 	}
 }
