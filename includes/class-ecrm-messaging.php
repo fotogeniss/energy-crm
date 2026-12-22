@@ -81,6 +81,20 @@ class ECRM_Messaging {
 			return;
 		}
 
+		// (524) ΔΕΗ: το «Υπογράψτε εδώ: …» δεν έχει νόημα, η υπογραφή είναι σε χαρτί.
+		if ( 'awaiting_signature' === $to ) {
+			global $wpdb;
+			$slug = (string) $wpdb->get_var( $wpdb->prepare(
+				'SELECT p.slug FROM %i c LEFT JOIN %i p ON p.id = c.provider_id WHERE c.id = %d',
+				ECRM_DB::table( 'contracts' ),
+				ECRM_DB::table( 'providers' ),
+				$contract_id
+			) );
+			if ( \EnergyCRM\Domain\Contract\PaperSignature::appliesTo( $slug ) ) {
+				return;
+			}
+		}
+
 		self::send_for_status( $contract_id, $to );
 	}
 

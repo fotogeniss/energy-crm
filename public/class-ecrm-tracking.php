@@ -208,6 +208,18 @@ class ECRM_Tracking {
 		return [ 'Καταχώρηση', 'Περιμένει υπογραφή', 'Αποστολή SIM', 'Οριστικοποίηση', 'Ενεργοποίηση' ];
 	}
 
+	/** (524) Ο πάροχος αυτής της αίτησης δέχεται μόνο υπογραφή σε χαρτί (ΔΕΗ). */
+	private static function signs_on_paper( int $contract_id ): bool {
+		global $wpdb;
+
+		return \EnergyCRM\Domain\Contract\PaperSignature::appliesTo( (string) $wpdb->get_var( $wpdb->prepare(
+			'SELECT p.slug FROM %i c LEFT JOIN %i p ON p.id = c.provider_id WHERE c.id = %d',
+			ECRM_DB::table( 'contracts' ),
+			ECRM_DB::table( 'providers' ),
+			$contract_id
+		) ) );
+	}
+
 	/** Statuses where the customer is allowed to e-sign from the tracking link. */
 	public static function signable_statuses(): array {
 		return [ 'awaiting_signature' ];
@@ -346,7 +358,7 @@ class ECRM_Tracking {
 		$pr = ECRM_DB::table( 'providers' );
 		$row = $wpdb->get_row( $wpdb->prepare(
 			"SELECT c.code, c.status, c.energy_type, c.activation_type, c.updated_at, c.created_at, c.signed_at, c.extra_json,
-			        p.name AS provider_name,
+			        p.name AS provider_name, p.slug AS provider_slug,
 			        cu.first_name, cu.last_name, cu.company_name
 			 FROM {$ct} c
 			 LEFT JOIN {$cu} cu ON cu.id = c.customer_id
@@ -372,7 +384,10 @@ class ECRM_Tracking {
 		$role_required = in_array( $role, $state['required'], true );
 		$role_signed   = in_array( $role, $state['collected'], true );
 		$waiting_other = $role_signed && ! $state['complete'];
-		$signable      = in_array( $status, self::signable_statuses(), true );
+		// (524) ΔΕΗ: υπογραφή μόνο σε χαρτί, ποτέ από εδώ.
+		$on_paper      = \EnergyCRM\Domain\Contract\PaperSignature::appliesTo( (string) ( $row['provider_slug'] ?? '' ) );
+		$awaiting      = in_array( $status, self::signable_statuses(), true );
+		$signable      = $awaiting && ! $on_paper;
 		$expired       = self::sign_expired( $id );
 
 		return new WP_REST_Response( [
@@ -400,6 +415,8 @@ class ECRM_Tracking {
 			// (354b) Λεπτά που μένει κλειδωμένο το ΑΦΜ μετά από 5 λάθη· 0 = ανοιχτό.
 			'afm_locked'   => (int) ceil( self::afm_locked_seconds( $id, $role ) / 60 ),
 			'sign_expired' => ( $signable && $role_required && ! $role_signed && $expired ),
+			// (524) Τι λέμε στη θέση του πλαισίου υπογραφής.
+			'paper_note'   => $on_paper && $awaiting && ! $role_signed ? \EnergyCRM\Domain\Contract\PaperSignature::REFUSED_CUSTOMER : '',
 			'docs'         => self::docs_payload( $id, $status, $row['activation_type'] ?? '', $row['energy_type'] ?? '' ),
 			'company'      => class_exists( 'ECRM_Admin' ) ? (string) ECRM_Admin::get( 'company_name' ) : '',
 		], 200 );
@@ -437,6 +454,11 @@ class ECRM_Tracking {
 		 * στη σελίδα τι να ζωγραφίσει, αυτό εδώ το επιβάλλει. Καρτέλα ανοιχτή
 		 * από προχθές δεν υπογράφει επειδή το κουμπί της είναι ακόμη εκεί.
 		 */
+		// (524) ΔΕΗ: ούτε με σύνδεσμο που είχε ήδη σταλεί.
+		if ( self::signs_on_paper( $id ) ) {
+			return new WP_REST_Response( [ 'ok' => false, 'error' => \EnergyCRM\Domain\Contract\PaperSignature::REFUSED_CUSTOMER ], 409 );
+		}
+
 		if ( self::sign_expired( $id ) ) {
 			// 410 και όχι 400: ο σύνδεσμος ΗΤΑΝ έγκυρος, απλώς όχι πια.
 			return new WP_REST_Response( [
@@ -764,6 +786,10 @@ class ECRM_Tracking {
 		}
 		$id   = $v['id'];
 		$role = $v['role'];
+
+		if ( self::signs_on_paper( $id ) ) {
+			return new WP_REST_Response( [ 'ok' => false, 'error' => \EnergyCRM\Domain\Contract\PaperSignature::REFUSED_CUSTOMER ], 409 );
+		}
 
 		if ( self::sign_expired( $id ) ) {
 			return new WP_REST_Response( [
@@ -1408,6 +1434,8 @@ echo \EnergyCRM\Infrastructure\LocalFonts::styleTag( ECRM_URL ); // phpcs:ignore
 					'<label class="consent"><input type="checkbox" id="consent"> '+esc(CONSENT_TEXT)+'</label>'+
 					'<button type="button" class="btn btn--sign" id="dosign" disabled>Υπογραφή & Αποστολή</button>'+
 				'</div>';
+		} else if (d.paper_note) {
+			tail += '<div class="sign"><h2>Υπογραφή αίτησης</h2><p class="lead">'+esc(d.paper_note)+'</p></div>';
 		} else if (d.sign_expired) {
 			// Η ΚΑΤΑΣΤΑΣΗ ΑΠΟ ΠΑΝΩ ΜΕΝΕΙ. Χάνεται μόνο το κουμπί: εδώ ο
 			// σύνδεσμος υπογραφής ΕΙΝΑΙ ο σύνδεσμος παρακολούθησης, και ο

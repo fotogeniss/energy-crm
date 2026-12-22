@@ -91,6 +91,18 @@ final class UploadCheck
     }
 
     /**
+     * (523) Το όριο που ισχύει στ' αλήθεια, σε MB: το δικό μας ή του server,
+     * όποιο είναι μικρότερο. Στις 22/12/2026 ο server δεχόταν ως 2 MB και το
+     * μήνυμα έλεγε «Ξεπερνά τα 12MB» σε αρχείο 2 MB.
+     */
+    public static function limitMb(int $serverBytes): int
+    {
+        $limit = $serverBytes > 0 ? min(self::MAX_BYTES, $serverBytes) : self::MAX_BYTES;
+
+        return max(1, intdiv($limit, 1024 * 1024));
+    }
+
+    /**
      * Το μέγεθος βγάζει νόημα;
      *
      * @return string Κενό όταν είναι εντάξει, αλλιώς ο λόγος απόρριψης.

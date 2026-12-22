@@ -605,6 +605,8 @@ class ECRM_Shortcodes {
 							<button type="button" class="ecrm-chip <?php echo $first ? 'is-on' : ''; ?>" data-val="<?php echo esc_attr( $v ); ?>"><?php echo esc_html( $l ); ?></button>
 						<?php $first = false; endforeach; ?>
 					</div>
+					<?php // (523) Μόνο ΔΕΗ, επαγγελματικό ή κοινόχρηστο με τύπο «Ιδιώτης» (syncCompanyHint). ?>
+					<small class="ecrm-fieldnote is-warn" data-company-hint hidden>Για ΟΕ, ΕΕ, ΙΚΕ, ΕΠΕ, ΑΕ ή πολυκατοικία διάλεξε «Εταιρεία»: τα στοιχεία τυπώνονται στο τμήμα της εταιρείας.</small>
 				</div>
 
 				<?php

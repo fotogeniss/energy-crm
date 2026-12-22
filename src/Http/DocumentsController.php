@@ -22,6 +22,7 @@ use ECRM_Files;
 use EnergyCRM\Access\ScopeResolver;
 use EnergyCRM\Domain\Document\SystemKind;
 use EnergyCRM\Infrastructure\ErrorLog;
+use EnergyCRM\Infrastructure\UploadCheck;
 use EnergyCRM\Persistence\ContractRepository;
 use EnergyCRM\Persistence\FileRepository;
 use RuntimeException;
@@ -56,7 +57,7 @@ final class DocumentsController implements Controller
      */
     private const REASONS = [
         'bad_type'      => 'Δεκτά μόνο JPG, PNG, WEBP ή PDF.',
-        'too_large'     => 'Ξεπερνά τα 12MB — δοκίμασε μικρότερη ανάλυση.',
+        'too_large'     => 'Ξεπερνά τα %dMB — δοκίμασε μικρότερη ανάλυση.',
         'empty'         => 'Το αρχείο είναι άδειο ή κατεστραμμένο.',
         'upload_failed' => 'Το ανέβασμα δεν ολοκληρώθηκε — δοκίμασε ξανά.',
         'too_many'      => 'Δέχεται μέχρι %d αρχεία τη φορά.',
@@ -220,7 +221,11 @@ final class DocumentsController implements Controller
     {
         if (isset(self::REASONS[$reason])) {
             // Τα μηνύματα χωρίς placeholder περνούν από τη sprintf αμετάβλητα.
-            return sprintf(self::REASONS[$reason], self::MAX_FILES);
+            $number = $reason === 'too_large'
+                ? UploadCheck::limitMb((int) wp_max_upload_size())
+                : self::MAX_FILES;
+
+            return sprintf(self::REASONS[$reason], $number);
         }
 
         $ext = strtolower((string) pathinfo($filename, PATHINFO_EXTENSION));

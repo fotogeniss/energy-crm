@@ -46,6 +46,8 @@ class ECRM_Docs {
 			'payment_proof'       => 'Απόδειξη εξόφλησης',
 			'installments'        => 'Δοσολόγιο διακανονισμού',
 			'manager_decl'        => 'ΥΔ διαχειριστή πολυκατοικίας',
+			// (524) ΔΕΗ: το χαρτί που υπέγραψε ο πελάτης, στη θέση της ηλεκτρονικής υπογραφής.
+			\EnergyCRM\Domain\Contract\PaperSignature::KIND => 'Υπογεγραμμένη αίτηση',
 			'other'         => 'Άλλο έγγραφο',
 		] );
 	}
@@ -207,6 +209,10 @@ class ECRM_Docs {
 		if ( 'mobile' === (string) $energy_type && in_array( 'telecom_bill', $present, true ) ) {
 			$present[] = 'provider_bill';
 		}
+		// (524) ΔΕΗ: μαζί και η υπογεγραμμένη αίτηση.
+		if ( self::needs_signed_form( $contract_id ) ) {
+			$required[] = \EnergyCRM\Domain\Contract\PaperSignature::KIND;
+		}
 		$items = []; $missing = [];
 		foreach ( $required as $slug ) {
 			$ok = in_array( $slug, $present, true );
@@ -229,6 +235,27 @@ class ECRM_Docs {
 			$out['reminders'] = array_merge( $out['reminders'] ?? [], $heron );
 		}
 		return $out;
+	}
+
+	/** (524) Ζητά αυτή η αίτηση υπογραφή σε χαρτί; */
+	private static function needs_signed_form( int $contract_id ): bool {
+		global $wpdb;
+
+		if ( $contract_id <= 0 ) {
+			return false;
+		}
+		$row = $wpdb->get_row( $wpdb->prepare(
+			'SELECT p.slug, c.signed_at, c.status FROM %i c LEFT JOIN %i p ON p.id = c.provider_id WHERE c.id = %d',
+			ECRM_DB::table( 'contracts' ),
+			ECRM_DB::table( 'providers' ),
+			$contract_id
+		), ARRAY_A );
+
+		return is_array( $row ) && \EnergyCRM\Domain\Contract\PaperSignature::needsForm(
+			(string) ( $row['slug'] ?? '' ),
+			(string) ( $row['signed_at'] ?? '' ),
+			(string) ( $row['status'] ?? '' )
+		);
 	}
 
 	/**

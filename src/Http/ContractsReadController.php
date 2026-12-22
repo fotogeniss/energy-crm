@@ -26,6 +26,7 @@ use EnergyCRM\Access\ScopeResolver;
 use EnergyCRM\Access\UserScope;
 use EnergyCRM\Domain\Contract\CloseReason;
 use EnergyCRM\Domain\Contract\ContractStatus;
+use EnergyCRM\Domain\Contract\PaperSignature;
 use EnergyCRM\Domain\Contract\PendingRemarks;
 use EnergyCRM\Domain\Contract\SignatureRoles;
 use EnergyCRM\Domain\Contract\StuckRule;
@@ -205,6 +206,8 @@ final class ContractsReadController implements Controller
             (string) ($row['activation_type'] ?? ''),
             (string) ($row['energy_type'] ?? '')
         );
+        // (524) ΔΕΗ: η οθόνη δεν δείχνει «Στείλε για υπογραφή».
+        $row['paper_signature'] = PaperSignature::appliesTo((string) ($row['provider_slug'] ?? ''));
         $row['doc_kinds']     = ECRM_Docs::kinds();
         $row['doc_expirable'] = ECRM_Docs::expirable_kinds();
         $row['doc_expired']   = ECRM_Docs::expired_docs($id);

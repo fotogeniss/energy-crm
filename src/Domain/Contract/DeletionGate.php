@@ -76,6 +76,14 @@ final class DeletionGate
             return self::WAS_SIGNED;
         }
 
+        // (524) ΔΕΗ: υπογεγραμμένη σε χαρτί.
+        if (
+            PaperSignature::appliesTo($row['provider_slug'])
+            && $this->contracts->hasFileOfKind($contractId, PaperSignature::KIND)
+        ) {
+            return self::WAS_SIGNED;
+        }
+
         // (442) Ενεργή τώρα, ή μέσα σε παρτίδα εκκαθάρισης. Παλιές αιτήσεις
         // και εισαγωγές δεν έχουν γεγονός «Ενεργή» ούτε signed_at, οπότε
         // διαγράφονταν ενώ ήταν Ενεργές ή είχαν ήδη πληρωθεί, και η παρτίδα

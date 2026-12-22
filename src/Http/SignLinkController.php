@@ -58,6 +58,7 @@ use EnergyCRM\Access\ScopeResolver;
 use EnergyCRM\Access\UserScope;
 use EnergyCRM\Domain\Contract\ContractLifecycle;
 use EnergyCRM\Domain\Contract\ContractStatus;
+use EnergyCRM\Domain\Contract\PaperSignature;
 use EnergyCRM\Domain\Contract\SignatureRoles;
 use EnergyCRM\Infrastructure\DocumentQueue;
 use EnergyCRM\Infrastructure\DraftExitGate;
@@ -136,6 +137,11 @@ final class SignLinkController implements Controller
 
         if ($contract === null) {
             return new WP_REST_Response(['ok' => false, 'error' => 'Δεν βρέθηκε η σύμβαση.'], 404);
+        }
+
+        // (524) ΔΕΗ: μόνο σε χαρτί. Πρώτα από κάθε άλλο έλεγχο.
+        if (PaperSignature::appliesTo((string) ($contract['provider_slug'] ?? ''))) {
+            return new WP_REST_Response(['ok' => false, 'error' => PaperSignature::REFUSED], 422);
         }
 
         $role  = (string) ($request['role'] ?? SignatureRoles::MOBILE);

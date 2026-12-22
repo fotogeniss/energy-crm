@@ -109,6 +109,21 @@ final class DeiCatalogue
     public const GREEN_PASS_V2_FROM = '2026-12-15 00:00:00';
 
     /**
+     * (523) Green Pass Pro, στα επαγγελματικά ρεύματος (Back office 21/12/2026,
+     * ιδιοκτήτης 22/12: «όλα»). Δύο σελίδες, υπογραφή στη δεύτερη. Ό,τι
+     * υπογράφηκε πριν δεν το είχε στο πακέτο και ξανατυπώνεται χωρίς (K1).
+     */
+    public const GREEN_PASS_PRO = 'dei_greenpass_pro';
+
+    public const GREEN_PASS_PRO_FROM = '2026-12-22 00:00:00';
+
+    /**
+     * (523) Προγράμματα που προσφέρονται και σε δεύτερη κατηγορία: το Γ21
+     * είναι και το τιμολόγιο των κοινόχρηστων χώρων (Γεωργία, 22/12/2026).
+     */
+    private const ALSO_IN = ['dei_g21' => ['communal']];
+
+    /**
      * (424) Ό,τι υπογράφηκε πριν από αυτή τη μέρα, υπογράφηκε πάνω στην
      * «Αίτηση Προσφοράς». Ξανατυπώνεται σε εκείνη, με την υπογραφή του: η
      * υπογραφή του πελάτη δεν μπαίνει ποτέ σε έντυπο που δεν υπέγραψε (K1).
@@ -462,6 +477,23 @@ final class DeiCatalogue
         return trim($signedAt) !== '' && $signedAt < self::GREEN_PASS_V2_FROM ? self::GREEN_PASS_V1 : self::GREEN_PASS;
     }
 
+    /** (523) Επαγγελματικό που τυπώνει Green Pass Pro. */
+    private static function hasGreenPassPro(string $code, string $signedAt): bool
+    {
+        return (self::PLANS[$code]['category'] ?? '') === 'business'
+            && (trim($signedAt) === '' || $signedAt >= self::GREEN_PASS_PRO_FROM);
+    }
+
+    /**
+     * (523) Κωδικός => οι επιπλέον κατηγορίες όπου φαίνεται στη «Νέα αίτηση».
+     *
+     * @return array<string, list<string>>
+     */
+    public static function alsoIn(): array
+    {
+        return self::ALSO_IN;
+    }
+
     /** (492) Η αίτηση αερίου: η νέα, ή η παλιά για ό,τι υπογράφηκε πάνω της (K1). */
     public static function gasApplication(string $signedAt = ''): string
     {
@@ -489,12 +521,16 @@ final class DeiCatalogue
 
         // (424) Τα προγράμματα που πουλάμε: ακριβώς το πακέτο του ιδιοκτήτη.
         // Αίτηση/Σύμβαση (με Όρους Τιμολόγησης), Green Pass στα οικιακά,
-        // Ειδικοί Όροι. Χωρίς Γενικούς Όρους και Προσυμβατική.
+        // (523) Green Pass Pro στα επαγγελματικά, Ειδικοί Όροι. Χωρίς Γενικούς Όρους και Προσυμβατική.
         if (self::isPackaged($code, $signedAt)) {
             $keys = [self::application($code, $kva, $signedAt)];
 
             if ((self::PLANS[$code]['category'] ?? '') === 'home' && ! in_array($code, self::NO_GREEN_PASS, true)) {
                 $keys[] = self::greenPass($signedAt);
+            }
+
+            if (self::hasGreenPassPro($code, $signedAt)) {
+                $keys[] = self::GREEN_PASS_PRO;
             }
 
             $keys[] = self::termsSheet($code, $signedAt);
@@ -555,7 +591,7 @@ final class DeiCatalogue
             self::PRECONTRACT_HOME, self::PRECONTRACT_BUSINESS,
             self::CONTRACT_SMALL, self::CONTRACT_LARGE, self::GREEN_PASS, self::TERMS_4ALL_V1,
             self::CONTRACT_SMALL_V1, self::CONTRACT_LARGE_V1, self::APP_GAS_V1, self::GREEN_PASS_V1,
-            self::TERMS_G1_V1,
+            self::TERMS_G1_V1, self::GREEN_PASS_PRO,
         ];
 
         foreach (array_keys(self::PLANS) as $code) {

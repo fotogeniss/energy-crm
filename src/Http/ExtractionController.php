@@ -47,6 +47,7 @@ use EnergyCRM\Domain\Contract\ExtraFields;
 use EnergyCRM\Domain\Contract\SignedFieldsLock;
 use EnergyCRM\Infrastructure\ExtractionGate;
 use EnergyCRM\Infrastructure\PrintedFields;
+use EnergyCRM\Infrastructure\UploadCheck;
 use EnergyCRM\Persistence\ContractRepository;
 use EnergyCRM\Persistence\CustomerRepository;
 use EnergyCRM\Persistence\FileRepository;
@@ -326,8 +327,15 @@ final class ExtractionController implements Controller
         } else {
             $kinds     = (array) $request->get_param('kinds');
             $documents = [];
+            $tooLarge  = false;
 
             foreach (self::normalise($uploads) as $index => $upload) {
+                if (in_array($upload['error'] ?? 0, [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true)) {
+                    // (523) Να λέει το μέγεθος, όχι «μη υποστηριζόμενα αρχεία».
+                    $tooLarge = true;
+                    continue;
+                }
+
                 if (($upload['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
                     continue;
                 }
@@ -347,7 +355,12 @@ final class ExtractionController implements Controller
 
             if ($documents === []) {
                 return new WP_REST_Response(
-                    ['ok' => false, 'error' => 'Μη υποστηριζόμενα αρχεία (μόνο PDF/JPG/PNG).'],
+                    [
+                        'ok'    => false,
+                        'error' => $tooLarge
+                            ? sprintf('Το αρχείο ξεπερνά τα %dMB.', UploadCheck::limitMb((int) wp_max_upload_size()))
+                            : 'Μη υποστηριζόμενα αρχεία (μόνο PDF/JPG/PNG).',
+                    ],
                     400
                 );
             }

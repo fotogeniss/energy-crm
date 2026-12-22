@@ -118,7 +118,7 @@ final class DeiCatalogueTest extends TestCase
             DeiCatalogue::paperwork('dei_myhome_4all', 40.0)
         );
         self::assertSame(
-            ['dei_symvasi_megalou', 'dei_eo_mybusiness_enter'],
+            ['dei_symvasi_megalou', 'dei_greenpass_pro', 'dei_eo_mybusiness_enter'],
             DeiCatalogue::paperwork('dei_mybusiness_enter', 40.0)
         );
         self::assertSame(
@@ -376,7 +376,7 @@ final class DeiCatalogueTest extends TestCase
             DeiCatalogue::paperwork('dei_mybuilding_gascontrol', 40.0)
         );
         self::assertSame(
-            ['dei_symvasi_mikrou', 'dei_eo_g21'],
+            ['dei_symvasi_mikrou', 'dei_greenpass_pro', 'dei_eo_g21'],
             DeiCatalogue::paperwork('dei_g21', 15.0)
         );
         self::assertSame('Τριακόσια ευρώ (300,00 €)', DeiCatalogue::gasGuarantee('dei_mybuilding_gascontrol'));

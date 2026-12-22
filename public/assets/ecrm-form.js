@@ -77,6 +77,7 @@ import { openDialog } from '@energy-crm/dialog';
 		// (516) ΗΡΩΝ: κωδικός => διάρκεια σε μήνες, και κωδικός => τιμολόγια (Γ21/Γ22/Γ23).
 		var programTerms = {};
 		var programTariffs = {};
+		var programAlso = {};
 		var providersCache = [];
 		var mobilePricing = {};
 		// (481) ΔΕΗ Fiber: κωδικός => {label, speed, variant, offer, after} σε λεπτά (DeiFiber).
@@ -326,6 +327,44 @@ import { openDialog } from '@energy-crm/dialog';
 				el.hidden = !isVolton;
 			});
 		}
+
+		function isDeiProvider() {
+			var dei = providersCache.filter(function (p) { return p.slug === 'dei'; })[0];
+			return !!dei && parseInt(dei.id, 10) === state.provider_id;
+		}
+
+		// (523) ΔΕΗ: εταιρεία και κοινόχρηστα τυπώνονται στο «ή της εταιρείας με
+		// στοιχεία» μόνο με τύπο πελάτη «Εταιρεία». Στα κοινόχρηστα μπαίνει μόνο
+		// του· στα επαγγελματικά το θυμίζει, γιατί μπορεί να είναι και ατομική.
+		var autoCompany = false;
+		function syncCompanyHint(categoryChanged) {
+			var on = isDeiProvider() && (state.energy_type === 'power' || state.energy_type === 'gas');
+			if (on && categoryChanged && state.category === 'communal' && state.customer_type === 'individual') {
+				setChip('customer_type', 'company');
+				autoCompany = true;
+				applyCustomerType();
+			} else if (categoryChanged && autoCompany && state.category === 'home') {
+				// Πάτησε «Κοινόχρηστα» και γύρισε σε οικιακό: γυρίζει και ο τύπος.
+				autoCompany = false;
+				if (state.customer_type === 'company' && !readField('company_name')) { setChip('customer_type', 'individual'); applyCustomerType(); }
+			}
+			var hint = q('[data-company-hint]');
+			if (hint) hint.hidden = !(on && state.category !== 'home' && state.customer_type === 'individual');
+		}
+
+		// (523) Ο τύπος που διάβασε το AI. Ποτέ από Εταιρεία/Ατομική σε Ιδιώτη: το
+		// «Ιδιώτης» είναι η απάντησή του όταν αμφιβάλλει, και έσβηνε την επιλογή
+		// του συνεργάτη μαζί με την επωνυμία.
+		function setReadCustomerType(val) {
+			if (['individual', 'sole_prop', 'company'].indexOf(val) === -1) return;
+			if (val === 'individual' && state.customer_type && state.customer_type !== 'individual') return;
+			setChip('customer_type', val);
+			applyCustomerType();
+			syncCompanyHint(false);
+		}
+
+		// (426)/(523) Ποσό εγγύησης: αριθμός, ή «μηδέν» με γράμματα.
+		function isAmount(v) { return /\d/.test(v || '') || /^\s*μηδ[εέ]ν/i.test(v || ''); }
 
 		function isVoltonProvider() {
 			return providerName().toLowerCase().indexOf('volton') !== -1;
@@ -610,6 +649,7 @@ import { openDialog } from '@energy-crm/dialog';
 				if (field === 'invoice_code' || field === 'category') dropUnfitProgram();
 				if (field === 'energy_type' || field === 'category' || field === 'price_type' || field === 'invoice_code') { renderPrograms(); }
 				if (field === 'energy_type' || field === 'category') refreshKbDocs();
+				syncCompanyHint(field === 'category' || field === 'energy_type');
 				refreshProviderFields();
 				refreshGuaranteeSuggestion();
 			});
@@ -1678,7 +1718,7 @@ import { openDialog } from '@energy-crm/dialog';
 		fetch(api('/providers'), { headers: headers() })
 			.then(function (r) { return r.json(); })
 			.then(function (d) {
-				programsCache = d.programs || []; providersCache = d.providers || []; mobilePricing = d.mobile_pricing || {}; fiberPricing = d.fiber_pricing || {}; programNotes = d.program_notes || {}; programTerms = d.program_terms || {}; programTariffs = d.program_tariffs || {}; renderProviders(d.providers || []); providersLoaded = true; renderVoltonPrograms();
+				programsCache = d.programs || []; providersCache = d.providers || []; mobilePricing = d.mobile_pricing || {}; fiberPricing = d.fiber_pricing || {}; programNotes = d.program_notes || {}; programTerms = d.program_terms || {}; programTariffs = d.program_tariffs || {}; programAlso = d.program_also || {}; renderProviders(d.providers || []); providersLoaded = true; renderVoltonPrograms();
 				// Επεξεργασία υπάρχουσας αίτησης: το applyEdit() καλεί selectProviderForEdit(c.provider_id)
 				// ΠΡΙΝ προλάβει να απαντήσει αυτό εδώ το fetch -- selectProvider() το βλέπει και
 				// απλώς αποθηκεύει pendingProvider, χωρίς state.provider_id/κλάση is-on ακόμα.
@@ -1765,6 +1805,7 @@ import { openDialog } from '@energy-crm/dialog';
 					hideUsual();
 					var lab = q('[data-selprov]'); if (lab) lab.textContent = 'Επιλεγμένος πάροχος: ' + p.name;
 					limitEnergyToProvider();
+					syncCompanyHint(true);
 					renderPrograms();
 					refreshKbDocs();
 					refreshProviderFields();
@@ -1878,6 +1919,8 @@ import { openDialog } from '@energy-crm/dialog';
 			if (state.energy_type === 'gas' && isProtergiaProvider()) return true;
 			// (481) Τα έντυπα ΔΕΗ Fiber είναι ίδια για οικιακό και επαγγελματικό.
 			if (state.energy_type === 'internet') return true;
+			// (523) ΔΕΗ Γ21: επαγγελματικό που είναι και το τιμολόγιο των κοινόχρηστων.
+			if ((programAlso[pr.code] || []).indexOf(state.category) !== -1) return true;
 			return !(state.category && pr.category && pr.category !== state.category);
 		}
 
@@ -2932,6 +2975,7 @@ import { openDialog } from '@energy-crm/dialog';
 					['payment_proof', 'Απόδειξη εξόφλησης'],
 					['installments', 'Δοσολόγιο'],
 					['manager_decl', 'ΥΔ διαχειριστή'],
+					['signed_form', 'Υπογεγραμμένη αίτηση'],
 					['other', 'Άλλο']
 				];
 				var kindSel = '<select class="ecrm-kind" data-i="' + i + '">' +
@@ -3132,13 +3176,7 @@ import { openDialog } from '@energy-crm/dialog';
 							});
 							dropUnfitProgram(); renderPrograms();
 						}
-						if (k === 'customer_type' && d.data[k]) {
-							var g = root.querySelector('.ecrm-chips[data-field="customer_type"]');
-							if (g) g.querySelectorAll('.ecrm-chip').forEach(function (b) {
-								var on = b.getAttribute('data-val') === d.data[k];
-								b.classList.toggle('is-on', on); if (on) state.customer_type = d.data[k];
-							});
-						}
+						if (k === 'customer_type' && d.data[k]) { setReadCustomerType(d.data[k]); }
 					});
 					state.extracted_json = JSON.stringify(d.data);
 					statusEl.textContent = '';
@@ -3259,6 +3297,9 @@ import { openDialog } from '@energy-crm/dialog';
 		}
 
 		function updateSummary() {
+			// (524) ΔΕΗ: υπογραφή μόνο σε χαρτί. Ο server αρνείται το ίδιο (PaperSignature).
+			var onPaper = isDeiProvider();
+			qa('[data-act="email"], [data-act="livelink"]').forEach(function (b) { b.hidden = onPaper; });
 			var box = root.querySelector('[data-summary]');
 			if (!box) return;
 
@@ -3402,11 +3443,15 @@ import { openDialog } from '@energy-crm/dialog';
 					body: '<p>Φτιάχνεται σύνδεσμος υπογραφής. Τον ανοίγεις εδώ, ή του τον δίνεις να τον ανοίξει στο κινητό του.</p>' +
 						'<button type="button" class="ecrm-btn ecrm-btn--primary" data-sig-run="livelink">Φτιάξε σύνδεσμο υπογραφής</button>' },
 				{ key: 'paper', title: 'Σε χαρτί', sub: 'Τυπώνεις την αίτηση και υπογράφει με στυλό',
-					body: '<p>Μετά ανέβασε τη σκαναρισμένη στην καρτέλα της αίτησης.</p>' +
+					body: '<p>Μετά ανέβασε τη σκαναρισμένη στην καρτέλα της αίτησης' + (isDeiProvider() ? ', ως «Υπογεγραμμένη αίτηση». Χωρίς αυτήν η αίτηση δεν προχωρά' : '') + '.</p>' +
 						'<button type="button" class="ecrm-btn ecrm-btn--primary" data-sig-run="pdf">Τύπωσε την αίτηση</button>' }
 			];
+			var paperOnly = isDeiProvider();
+			if (paperOnly) WAYS = WAYS.filter(function (w) { return w.key === 'paper'; });
+			wrap.querySelector('.sig-s4__ways > p').textContent = paperOnly
+				? 'Στη ΔΕΗ η υπογραφή γίνεται μόνο σε χαρτί.' : 'Διάλεξε έναν τρόπο. Αλλάζεις όποτε θες.';
 			wrap.querySelector('[data-sig-ways]').innerHTML = WAYS.map(function (w) {
-				var on = w.key === sigWay;
+				var on = paperOnly || w.key === sigWay;
 				var bodyHtml = w.body; // χτισμένο πιο πάνω, με esc() σε ό,τι ήρθε από τη φόρμα
 				return '<div class="sig-way' + (on ? ' is-on' : '') + '">' +
 					'<button type="button" class="sig-way__row" data-sig-way="' + esc(w.key) + '" aria-expanded="' + (on ? 'true' : 'false') + '">' +
@@ -3854,7 +3899,7 @@ import { openDialog } from '@energy-crm/dialog';
 		// (426) Το μήνυμα «γράψε το ποσό» φεύγει μόλις γραφτεί ποσό.
 		var guaranteeInput = root.querySelector('[name="guarantee"]');
 		if (guaranteeInput) guaranteeInput.addEventListener('input', function () {
-			if (/\d/.test(this.value)) fieldNote(this, '', 'err');
+			if (isAmount(this.value)) fieldNote(this, '', 'err');
 		});
 		var supEl = root.querySelector('[name="supply_number"]');
 		if (supEl) supEl.addEventListener('blur', function () {
@@ -4057,7 +4102,7 @@ import { openDialog } from '@energy-crm/dialog';
 			}
 			// (426) Εγγύηση ΔΕΗ: υποχρεωτική, το 0 μετράει ως ποσό. Ο server
 			// αρνείται το ίδιο (DraftExitGate::MISSING_GUARANTEE).
-			if (status === FINAL && printed.requiresGuarantee && !/\d/.test(readField('guarantee'))) {
+			if (status === FINAL && printed.requiresGuarantee && !isAmount(readField('guarantee'))) {
 				var guaranteeEl = root.querySelector('[name="guarantee"]');
 				toast('Η ΔΕΗ ζητά ποσό εγγύησης στην αίτηση.', false);
 				fieldNote(guaranteeEl, 'Γράψε το ποσό της εγγύησης (0 αν δεν υπάρχει).', 'err');

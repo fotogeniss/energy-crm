@@ -153,3 +153,11 @@ test('dueClock() cuts the local time without a time zone', () => {
 	assert.equal(dueClock(''), '');
 	assert.equal(dueClock(null, true), '');
 });
+
+test('(524) ΔΕΗ: το υπογεγραμμένο χαρτί μετρά στην «Υπογραφή», όχι στα «Χαρτιά»', () => {
+	const at = (ok) => ({ status: 'registration', doc_checklist: { complete: ok, items: [{ kind: 'id_card', ok: true }, { kind: 'signed_form', ok }] } });
+	const states = (c) => contractStages(c).map((x) => x.state).join(',');
+	assert.equal(states(at(false)), 'ok,ok,now,next,next');
+	assert.equal(contractStages(at(true)).some((x) => x.ready), true);
+	assert.equal(contractStages(at(false)).some((x) => x.ready), false);
+});

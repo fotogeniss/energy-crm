@@ -118,6 +118,8 @@ final class CatalogueController implements Controller
             // τιμολόγια (Γ21/Γ22/Γ23) φαίνεται κάθε επαγγελματικό πρόγραμμα.
             'program_terms'    => HeronPlans::terms(),
             'program_tariffs'  => HeronPlans::tariffs(),
+            // (523) ΔΕΗ Γ21: και στα κοινόχρηστα.
+            'program_also'     => DeiCatalogue::alsoIn(),
             // (481) ΔΕΗ Fiber: κάρτες προγραμμάτων και τελική τιμή στη φόρμα.
             'fiber_pricing'    => DeiFiber::pricingTable(),
             // Τι βάζει συνήθως ΑΥΤΟΣ ο πωλητής -- ταξιδεύει εδώ και όχι σε δική

@@ -160,11 +160,15 @@ export function contractStages(c) {
 	var rank = STAGE_RANK[st] !== undefined ? STAGE_RANK[st] : 0;
 	var ck = c.doc_checklist && c.doc_checklist.items && c.doc_checklist.items.length ? c.doc_checklist : null;
 	var expired = (c.doc_expired || []).length > 0;
-	var docsOk = ck ? (!!ck.complete && !expired) : (c.files || []).length > 0;
+	// (524) ΔΕΗ: η υπογραφή είναι σε χαρτί, γραμμή «signed_form» του checklist.
+	// Μετρά στο βήμα «Υπογραφή», όχι και στα «Χαρτιά».
+	var paper = ck ? ck.items.filter(function (it) { return it.kind === 'signed_form'; })[0] : null;
+	var docsDone = ck && (paper ? ck.items.every(function (it) { return it.ok || it === paper; }) : !!ck.complete);
+	var docsOk = ck ? (docsDone && !expired) : (c.files || []).length > 0;
 	var sg = c.signatures;
 	var sigOk = sg && sg.required && sg.required.length > 1
 		? (sg.collected || []).length >= sg.required.length
-		: !!c.signed_at;
+		: !!c.signed_at || !!(paper && paper.ok);
 
 	var ok = [
 		st !== 'draft',

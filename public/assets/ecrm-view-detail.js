@@ -366,6 +366,10 @@ function renderDetail(view, d) {
 			{ ok: c.signatures.collected.indexOf('mobile') !== -1, txt: 'Υπογραφή πελάτη κινητής' },
 			{ ok: c.signatures.collected.indexOf('energy') !== -1, txt: 'Υπογραφή πελάτη ενέργειας' }
 		);
+	} else if (c.paper_signature && !c.signed_at) {
+		// (524) ΔΕΗ: μόνο σε χαρτί.
+		checks.push({ ok: (c.files || []).some(function (f) { return f.doc_kind === 'signed_form'; }), txt: 'Υπογεγραμμένη αίτηση',
+			hint: 'Τύπωσε την αίτηση, να την υπογράψει ο πελάτης, και ανέβασέ την στα έγγραφα.' });
 	} else {
 		checks.push({ ok: !!c.signed_at, txt: 'Υπογραφή πελάτη' });
 	}
@@ -453,7 +457,8 @@ function renderDetail(view, d) {
 	   πιο κάτω (querySelector μέσα στο view) δεν ξέρει ποια ζωγραφίστηκε. */
 	var printBtnHTML = '<button type="button" class="ecrm-btn ecrm-btn--ghost ecrm-btn--sm" data-printform="' + c.id + '"><svg class="ecrm-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 18H5a2 2 0 01-2-2v-4a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2h-2M7 15h10v6H7z"/></svg> <span>PDF<span class="sig-xl"> αίτησης</span></span></button>';
 	var editBtnHTML = '<button type="button" class="ecrm-btn ecrm-btn--primary ecrm-btn--sm" data-detail-edit>' + svgIcon('edit') + ' Επεξεργασία</button>';
-	var signBtnHTML = ( c.status !== 'active' && c.status !== 'cancelled'
+	// (524) ΔΕΗ: δεν υπάρχει ηλεκτρονική υπογραφή, άρα ούτε κουμπί.
+	var signBtnHTML = ( c.status !== 'active' && c.status !== 'cancelled' && !c.paper_signature
 		? '<button type="button" class="ecrm-btn ecrm-btn--primary" data-sign="' + c.id + '"><svg class="ecrm-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M4 16l9-9 3 3-9 9H4z"/><path d="M13 5l3 3"/></svg> Στείλε για υπογραφή</button>'
 		: '' );
 	// (326) «+ Αέριο / + Ρεύμα στον ίδιο πελάτη»: το γεμίζει η
@@ -499,6 +504,7 @@ function renderDetail(view, d) {
 				: ((c.files || []).length ? (c.files.length === 1 ? '1 έγγραφο' : c.files.length + ' έγγραφα') : 'κανένα έγγραφο'),
 			c.signed_at ? signStamp(c.signed_at).slice(0, 10)
 				: sg ? sg.collected.length + ' από ' + sg.required.length
+				: c.paper_signature ? 'σε χαρτί'
 				: (c.status === 'awaiting_signature' ? 'στάλθηκε' : ''),
 			'',
 			''

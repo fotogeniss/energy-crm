@@ -155,7 +155,9 @@ final class ContractTransitions
      * NULL για κάθε ανυπόγραφη σύμβαση, και ο καλών ρωτά «κενό;», όχι
      * «null ή κενό;».
      *
-     * @return array{activation_type: string, energy_type: string, signed_at: string}|null
+     * @return array{
+     *     activation_type: string, energy_type: string, signed_at: string, provider_slug: string
+     * }|null
      */
     public function paperworkFieldsOf(int $contractId): ?array
     {
@@ -163,8 +165,10 @@ final class ContractTransitions
 
         $row = $wpdb->get_row(
             $wpdb->prepare(
-                'SELECT activation_type, energy_type, signed_at FROM %i WHERE id = %d',
+                'SELECT c.activation_type, c.energy_type, c.signed_at, p.slug AS provider_slug
+                 FROM %i c LEFT JOIN %i p ON p.id = c.provider_id WHERE c.id = %d',
                 $this->table,
+                Tables::name(Tables::PROVIDERS),
                 $contractId
             ),
             ARRAY_A
@@ -178,7 +182,23 @@ final class ContractTransitions
             'activation_type' => (string) ($row['activation_type'] ?? ''),
             'energy_type'     => (string) ($row['energy_type'] ?? ''),
             'signed_at'       => (string) ($row['signed_at'] ?? ''),
+            'provider_slug'   => (string) ($row['provider_slug'] ?? ''),
         ];
+    }
+
+    /** (524) Έχει η αίτηση αρχείο αυτού του είδους; Χωρίς scope, όπως το paperworkFieldsOf(). */
+    public function hasFileOfKind(int $contractId, string $kind): bool
+    {
+        global $wpdb;
+
+        return (int) $wpdb->get_var(
+            $wpdb->prepare(
+                'SELECT COUNT(*) FROM %i WHERE contract_id = %d AND doc_kind = %s',
+                Tables::name(Tables::FILES),
+                $contractId,
+                $kind
+            )
+        ) > 0;
     }
 
     /**

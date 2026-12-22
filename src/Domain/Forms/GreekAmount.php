@@ -49,6 +49,11 @@ final class GreekAmount
      */
     public static function cents(string $typed): ?int
     {
+        // (523) «ΜΗΔΕΝ», «μηδέν ευρώ», «Μηδενική»: είναι ποσό, γραμμένο με γράμματα.
+        if (preg_match('/^\s*μηδ[εέ]ν/iu', $typed) === 1 && preg_match('/\d/', $typed) !== 1) {
+            return 0;
+        }
+
         $s = (string) preg_replace('/[^0-9.,]/', '', $typed);
 
         if ($s === '' || preg_match('/\d/', $s) !== 1) {

@@ -76,6 +76,7 @@ namespace EnergyCRM\Infrastructure;
 
 use ECRM_Docs;
 use EnergyCRM\Domain\Contract\ContractStatus;
+use EnergyCRM\Domain\Contract\PaperSignature;
 use EnergyCRM\Domain\Contract\StatusEntryGate;
 use EnergyCRM\Persistence\ContractTransitions;
 
@@ -137,6 +138,12 @@ final class PaperworkGate implements StatusEntryGate
         $pendingSignedAt = trim((string) ($pendingExtra['signed_at'] ?? ''));
 
         if ($pendingSignedAt !== '') {
+            return null;
+        }
+
+        // (524) ΔΕΗ: η υπογραφή είναι σε χαρτί, και το χαρτί το ζήτησε ήδη το
+        // missing_labels() παραπάνω ως «Υπογεγραμμένη αίτηση».
+        if (PaperSignature::appliesTo($row['provider_slug'])) {
             return null;
         }
 
