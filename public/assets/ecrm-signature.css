@@ -47,6 +47,12 @@
 	--sig-rose-t: #ff3c5a1f;
 	--sig-blue-t: #2f7cf61f;
 	--sig-island: #050505;
+	--sig-bar-top: #1f221e;
+	--sig-bar-bottom: #0a0b09;
+	--sig-bar-shine: #ffffff2b;
+	--sig-bar-edge: #ffffff14;
+	--sig-bar-press: #ffffff1c;
+	--sig-bar-badge: #d70f3c;
 	--sig-island-ink: #ffffff;
 	--sig-island-sub: #9be59d;
 	--sig-float: 0 16px 34px -14px rgba(16, 24, 16, .35);
@@ -4167,3 +4173,72 @@
 .ecrm-app[data-ui="signature"] .sig-tlrow.is-link { cursor: pointer; transition: background .15s; }
 .ecrm-app[data-ui="signature"] .sig-tlrow.is-link:hover { background: var(--sig-green-wash-2); }
 .ecrm-app[data-ui="signature"] .sig-tlrow.is-link:focus-visible { outline: 2px solid var(--sig-green); outline-offset: -2px; }
+
+/* (527) Κινητό: η πάνω μπάρα ως μαύρο «νησί», ίδιο σε ανοιχτή και σκούρα.
+ * Επιλογή ιδιοκτήτη 24/12, docs/UI-TOPBAR-MOBILE.html, Β. Στο τέλος του
+ * αρχείου ώστε να κερδίζει και το prefers-reduced-transparency. */
+@media (max-width: 860px) {
+	.ecrm-app[data-ui="signature"] .ecrm-topbar {
+		top: calc(8px + env(safe-area-inset-top)); margin: 10px 10px 0; padding: 7px 8px; gap: 4px;
+		border: 0; border-radius: 999px; color: var(--sig-island-ink);
+		background: linear-gradient(180deg, var(--sig-bar-top), var(--sig-bar-bottom));
+		-webkit-backdrop-filter: none; backdrop-filter: none;
+		box-shadow: var(--sig-float), inset 0 1px 0 var(--sig-bar-shine), inset 0 0 0 1px var(--sig-bar-edge);
+	}
+	.ecrm-app[data-ui="signature"] .ecrm-topbar__right { gap: 4px; margin-left: auto; }
+	.ecrm-app[data-ui="signature"] .ecrm-topbar .ecrm-burger,
+	.ecrm-app[data-ui="signature"] .ecrm-topbar .ecrm-bell {
+		width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--sig-island-ink);
+	}
+	.ecrm-app[data-ui="signature"] .ecrm-topbar .ecrm-burger:active,
+	.ecrm-app[data-ui="signature"] .ecrm-topbar .ecrm-bell:hover,
+	.ecrm-app[data-ui="signature"] .ecrm-topbar .ecrm-bell:active { background: var(--sig-bar-press); color: var(--sig-island-ink); }
+	/* Δύο γραμμές αντί για τρεις, η κάτω πιο κοντή. */
+	.ecrm-app[data-ui="signature"] .ecrm-burger path:nth-child(2) { display: none; }
+	.ecrm-app[data-ui="signature"] .ecrm-burger path:nth-child(1) { transform: translateY(2.5px); }
+	.ecrm-app[data-ui="signature"] .ecrm-burger path:nth-child(3) { transform: translate(1.5px, -2.5px) scaleX(.62); }
+	.ecrm-app[data-ui="signature"] .ecrm-topbar__brand {
+		font-size: var(--fs-17); letter-spacing: -.025em; white-space: nowrap; color: var(--sig-island-ink);
+	}
+	.ecrm-app[data-ui="signature"] .ecrm-topbar__brand strong { font-weight: 700; color: var(--sig-green-hi); }
+	.ecrm-app[data-ui="signature"] .ecrm-topbar .ecrm-topai {
+		flex: 0 0 38px; width: 38px; height: 38px; margin-right: 2px; border-radius: 50%;
+		background: linear-gradient(160deg, var(--sig-green-hi) -30%, var(--sig-btn-top) 35%, var(--sig-btn-bottom));
+		box-shadow: inset 0 1px 0 var(--sig-btn-shine), 0 6px 14px -6px var(--sig-btn-glow);
+	}
+	.ecrm-app[data-ui="signature"] .ecrm-topbar .ecrm-topai .ecrm-aide { width: 20px; height: 20px; color: var(--sig-on-btn); }
+	.ecrm-app[data-ui="signature"] .ecrm-topbar .ecrm-bell__badge { background: var(--sig-bar-badge); box-shadow: 0 0 0 2px var(--sig-bar-bottom); }
+	.ecrm-app[data-ui="signature"] .ecrm-topbar .ecrm-mewrap > .ecrm-avatar {
+		width: 36px; height: 36px; margin-left: 2px; background: var(--sig-bar-press); color: var(--sig-island-ink);
+	}
+	.ecrm-app[data-ui="signature"] .ecrm-topbar :is(.ecrm-burger, .ecrm-bell, .ecrm-topai, .ecrm-avatar):focus-visible {
+		outline: 2px solid var(--sig-green-hi); outline-offset: 1px;
+	}
+	/* Μικρό tablet: αναζήτηση και «Live» μένουν στη μπάρα, άρα διαβάζονται και στο μαύρο. */
+	.ecrm-app[data-ui="signature"] .ecrm-topbar .ecrm-gsearch > input:not(:focus) {
+		background: var(--sig-bar-press); color: var(--sig-island-ink);
+	}
+	.ecrm-app[data-ui="signature"] .ecrm-topbar .ecrm-gsearch > input:not(:focus)::placeholder { color: var(--sig-island-ink); opacity: .6; }
+	.ecrm-app[data-ui="signature"] .ecrm-topbar .ecrm-live { margin: 0 4px 0 10px; color: var(--sig-green-hi); }
+}
+/* Ο βοηθός στο κέντρο της μπάρας, και τα τρία δεξιά κουμπιά σε ίσες
+ * αποστάσεις από αυτόν ως την άκρη (ιδιοκτήτης 24/12). */
+@media (max-width: 767px) {
+	.ecrm-app[data-ui="signature"] .ecrm-topbar .ecrm-topai {
+		position: absolute; left: 50%; top: 50%; margin: -19px 0 0 -19px;
+	}
+	.ecrm-app[data-ui="signature"] .ecrm-topbar__right {
+		flex: 0 0 calc(50% - 19px); gap: 0; justify-content: space-between;
+	}
+	/* Μηδενικό στοιχείο δίπλα στον βοηθό: και το πρώτο κενό ίσο με τα άλλα. */
+	.ecrm-app[data-ui="signature"] .ecrm-topbar__right::before { content: ""; }
+	.ecrm-app[data-ui="signature"] .ecrm-topbar .ecrm-bell { width: 38px; height: 38px; }
+	.ecrm-app[data-ui="signature"] .ecrm-topbar .ecrm-mewrap > .ecrm-avatar { width: 38px; height: 38px; margin: 0; }
+}
+@media (max-width: 380px) {
+	.ecrm-app[data-ui="signature"] .ecrm-topbar__brand { font-size: var(--fs-15); }
+}
+@media (max-width: 350px) {
+	.ecrm-app[data-ui="signature"] .ecrm-topbar { gap: 0; }
+	.ecrm-app[data-ui="signature"] .ecrm-topbar__brand { font-size: var(--fs-13); }
+}
