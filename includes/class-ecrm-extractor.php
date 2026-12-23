@@ -22,6 +22,9 @@ class ECRM_Extractor {
 	const API_URL = 'https://api.anthropic.com/v1/messages';
 	const API_VER = '2023-06-01';
 
+	/** (528) Δευτερόλεπτα αναμονής για κάθε ανάγνωση εγγράφου. */
+	const TIMEOUT = 50;
+
 	/**
 	 * Default model — overridable via settings.
 	 *
@@ -118,13 +121,11 @@ class ECRM_Extractor {
 		];
 
 		$resp = wp_remote_post( self::API_URL, [
-			// Measured at ~7.5s for two scaled-down documents; ten would still
-			// leave room for the largest applications. Thirty is the ceiling
-			// for a call that has gone wrong, and it matters because a stuck
-			// call holds one of the extraction slots for its whole length —
-			// at sixty it held one for a minute over a request that was never
-			// going to answer.
-			'timeout' => 30,
+			// (528) Συνήθως ~7,5 δευτ. για δύο έγγραφα. Ήταν 30 και στο live
+			// (12/2026) κοβόταν σε κανονικές αιτήσεις· 50 μένει κάτω από τα 60
+			// όπου κόβει ο web server, ώστε ο χρήστης να παίρνει δικό μας μήνυμα.
+			// Όχι παραπάνω: μια κλήση που κόλλησε κρατά θέση του ExtractionGate.
+			'timeout' => self::TIMEOUT,
 			'headers' => [
 				'content-type'      => 'application/json',
 				'x-api-key'         => $api_key,
@@ -134,7 +135,7 @@ class ECRM_Extractor {
 		] );
 
 		if ( is_wp_error( $resp ) ) {
-			return [ 'ok' => false, 'error' => 'Σφάλμα σύνδεσης: ' . $resp->get_error_message() ];
+			return [ 'ok' => false, 'error' => self::connection_error( $resp->get_error_message() ) ];
 		}
 
 		$code = wp_remote_retrieve_response_code( $resp );
@@ -194,7 +195,7 @@ class ECRM_Extractor {
 		}
 
 		$resp = wp_remote_post( self::API_URL, [
-			'timeout' => 30,
+			'timeout' => self::TIMEOUT,
 			'headers' => [
 				'content-type'      => 'application/json',
 				'x-api-key'         => $api_key,
@@ -216,7 +217,7 @@ class ECRM_Extractor {
 		] );
 
 		if ( is_wp_error( $resp ) ) {
-			return [ 'ok' => false, 'error' => 'Σφάλμα σύνδεσης: ' . $resp->get_error_message() ];
+			return [ 'ok' => false, 'error' => self::connection_error( $resp->get_error_message() ) ];
 		}
 
 		$code = wp_remote_retrieve_response_code( $resp );
@@ -326,7 +327,7 @@ PROMPT;
 		}
 
 		$resp = wp_remote_post( self::API_URL, [
-			'timeout' => 30,
+			'timeout' => self::TIMEOUT,
 			'headers' => [
 				'content-type'      => 'application/json',
 				'x-api-key'         => $api_key,
@@ -340,7 +341,7 @@ PROMPT;
 		] );
 
 		if ( is_wp_error( $resp ) ) {
-			return [ 'ok' => false, 'error' => 'Σφάλμα σύνδεσης: ' . $resp->get_error_message() ];
+			return [ 'ok' => false, 'error' => self::connection_error( $resp->get_error_message() ) ];
 		}
 
 		$code = wp_remote_retrieve_response_code( $resp );
@@ -615,6 +616,13 @@ PROMPT;
 	public static function chat_model(): string {
 		$m = (string) get_option( ECRM_PREFIX . 'claude_chat_model', '' );
 		return $m !== '' ? $m : self::DEFAULT_CHAT_MODEL;
+	}
+
+	/** (528) «cURL error 28» δεν λέει στον πωλητή τι να κάνει· αυτό του το λέει. */
+	public static function connection_error( string $message ): string {
+		return stripos( $message, 'cURL error 28' ) !== false || stripos( $message, 'timed out' ) !== false
+			? sprintf( 'Το AI δεν απάντησε σε %d δευτερόλεπτα. Με λιγότερα έγγραφα μαζί πάει πιο γρήγορα.', self::TIMEOUT )
+			: 'Σφάλμα σύνδεσης: ' . $message;
 	}
 
 	public static function model(): string {

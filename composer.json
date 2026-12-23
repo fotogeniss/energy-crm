@@ -40,7 +40,7 @@
     "scripts": {
         "test": "php tools/check-suite.php",
         "test:integration": "php tools/check-suite.php -c phpunit-integration.xml.dist",
-        "analyse": "phpstan analyse --memory-limit=1G",
+        "analyse": "phpstan analyse --memory-limit=2G",
         "lint": "phpcs",
         "lint:fix": "phpcbf",
         "check": [

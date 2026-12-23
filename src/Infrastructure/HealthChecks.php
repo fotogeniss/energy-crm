@@ -315,6 +315,16 @@ final class HealthChecks
      */
     private function backups(): array
     {
+        $limit   = max(1, (int) apply_filters('ecrm_backup_max_age_days', 7));
+        $updraft = UpdraftBackups::current();
+        $own     = BackupState::daysSinceLast();
+
+        // (528) Στα live τα αντίγραφα τα παίρνει το UpdraftPlus. Το δικό μας
+        // εργαλείο κερδίζει μόνο αν έχει τρέξει πρόσφατα.
+        if ($updraft !== null && ($own === null || $own > $limit)) {
+            return self::updraftRows($updraft, $limit, time());
+        }
+
         $last = BackupState::last();
 
         if ($last === null) {
@@ -324,14 +334,14 @@ final class HealthChecks
                     'Τελευταίο αντίγραφο',
                     false,
                     'ΚΑΝΕΝΑ αντίγραφο δεν έχει καταγραφεί ακόμη. '
-                    . 'php tools/backup.php <φάκελος-dump> <φάκελος-μυστικών> -- βλ. docs/BACKUP.md.'
+                    . 'Πάρε ένα με το UpdraftPlus (βάση ΚΑΙ Uploads).'
                 ),
             ];
         }
 
         $days = BackupState::daysSinceLast();
 
-        $threshold = max(1, (int) apply_filters('ecrm_backup_max_age_days', 7));
+        $threshold = $limit;
 
         $keyMatches = $last['key_fingerprint'] === ''
             ? null
@@ -374,6 +384,55 @@ final class HealthChecks
         ];
 
         return $out;
+    }
+
+    /**
+     * (528) Τρεις ερωτήσεις: πρόσφατη βάση, πρόσφατα έγγραφα, εκτός server.
+     *
+     * @param array{db: int|null, uploads: int|null, remote: bool} $updraft
+     * @return list<array{group: string, label: string, ok: bool|null, detail: string}>
+     */
+    public static function updraftRows(array $updraft, int $limit, int $now): array
+    {
+        $age = static fn (?int $when): ?int => $when === null
+            ? null
+            : (int) max(0, floor(($now - $when) / 86400));
+        $say = static fn (int $days): string => match ($days) {
+            0       => 'Πριν λιγότερο από μία μέρα.',
+            1       => 'Πριν 1 μέρα.',
+            default => 'Πριν ' . $days . ' μέρες.',
+        };
+
+        $db      = $age($updraft['db']);
+        $uploads = $age($updraft['uploads']);
+
+        return [
+            self::row(
+                'Αντίγραφα',
+                'Βάση (UpdraftPlus)',
+                $db !== null && $db <= $limit,
+                $db === null
+                    ? 'ΚΑΝΕΝΑ αντίγραφο βάσης.'
+                    : $say($db) . ($db <= $limit ? '' : ' ΠΑΛΙΟ -- πάρε νέο.')
+            ),
+            self::row(
+                'Αντίγραφα',
+                'Έγγραφα πελατών (UpdraftPlus)',
+                $uploads !== null && $uploads <= $limit,
+                ($uploads === null ? 'ΔΕΝ υπάρχει αντίγραφο με έγγραφα.' : $say($uploads))
+                . ($uploads !== null && $uploads <= $limit ? '' : ' Ταυτότητες, λογαριασμοί και υπογεγραμμένες '
+                    . 'αιτήσεις μένουν έξω. UpdraftPlus → Settings → τσέκαρε «Uploads».')
+            ),
+            self::row(
+                'Αντίγραφα',
+                'Εκτός server (UpdraftPlus)',
+                $updraft['remote'] ? true : null,
+                $updraft['remote']
+                    ? 'Το τελευταίο στάλθηκε και σε εξωτερική αποθήκευση.'
+                    : 'Τα αντίγραφα μένουν στον ίδιο server: αν χαθεί, χάνονται κι αυτά. Σύνδεσε Google Drive '
+                      . 'ή άλλη αποθήκευση στο UpdraftPlus → Settings.'
+            ),
+        ];
     }
 
     /**
