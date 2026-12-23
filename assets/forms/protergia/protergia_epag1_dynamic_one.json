@@ -84,7 +84,7 @@
    "y": 132.2,
    "maxw": 96.7
   },
-  "adt_pelati": {
+  "adt_ekprosopou": {
    "page": 1,
    "x": 150.0,
    "y": 132.2,
@@ -462,7 +462,7 @@
   "tilefono_pelati": "Τηλέφωνο",
   "kinito_pelati": "Κινητό: Fax",
   "onomateponymo_ekprosopou": "Ονοματεπώνυμο",
-  "adt_pelati": "ΑΔΤ (ή ΑΡ. ΔΙΑΒ.)",
+  "adt_ekprosopou": "ΑΔΤ (ή ΑΡ. ΔΙΑΒ.)",
   "arithmos_paroxis": "ΑΡΙΘΜΟΣ ΠΑΡΟΧΗΣ",
   "arithmos_metriti": "ΑΡΙΘΜΟΣ ΜΕΤΡΗΤΗ",
   "tk_paroxis": "Τ.Κ.",

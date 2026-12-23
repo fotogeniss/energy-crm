@@ -34,7 +34,8 @@ final class ProtergiaBizSheetsTest extends TestCase
     public function testEveryBusinessPowerTariffAndPicassoPackageHasItsOwnSheet(): void
     {
         // (371) +1: Επαγγελματικό 1 Value Balance 2.0 12M (το παλιό μένει για τις αιτήσεις του).
-        self::assertCount(23, ProtergiaBizSheets::programs());
+        // (526) +1: Επαγγελματικό 1 Value Sure 24M.
+        self::assertCount(24, ProtergiaBizSheets::programs());
 
         foreach (ProtergiaBizSheets::programs() as $code) {
             self::assertSame($code, ProtergiaBizSheets::templateKey($code));
@@ -103,8 +104,8 @@ final class ProtergiaBizSheetsTest extends TestCase
         }
 
         // Οι ΓΟΣ κάθε άλλου προγράμματος έχουν δικό του άρθρο 2 (χρεώσεις).
-        // (371) +1: οι ΓΟΣ του Value Balance 2.0 12M (Ε1).
-        self::assertCount(14, array_unique($tails));
+        // (371) +1: οι ΓΟΣ του Value Balance 2.0 12M (Ε1). (526) +1: του Value Sure 24M.
+        self::assertCount(15, array_unique($tails));
     }
 
     /**

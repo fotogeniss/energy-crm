@@ -690,7 +690,11 @@ class ECRM_FormFill {
 			'fa_logariasmos_email'         => ( $xg( 'bill_delivery' ) === 'email' ? 'X' : '' ),
 			'fa_emporiko'                  => 'X',
 			'fa_oros_panta'                => 'X',
-			'adt_ekprosopou'               => $xg( 'rep_id' ),
+			// (526) Χωρίς ταυτότητα εκπροσώπου, ο ιδιώτης και η ατομική υπογράφουν
+			// οι ίδιοι: η δική τους. Η εταιρεία δεν έχει ταυτότητα.
+			'adt_ekprosopou'               => $xg( 'rep_id' ) !== '' || ( $c['customer_type'] ?? '' ) === 'company'
+				? $xg( 'rep_id' )
+				: (string) ( $c['adt'] ?? '' ),
 			'nomimos_ekprosopos_ypografi'  => \EnergyCRM\Domain\Forms\ProtergiaGasSheets::legalRepCaption(
 				(string) ( $c['customer_type'] ?? '' ),
 				$rep_name

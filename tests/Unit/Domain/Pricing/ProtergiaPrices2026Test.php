@@ -14,6 +14,7 @@ use EnergyCRM\Domain\Forms\ProtergiaBizCatalogue;
 use EnergyCRM\Domain\Forms\ProtergiaCatalogue;
 use EnergyCRM\Domain\Forms\ProtergiaPicassoPlans;
 use EnergyCRM\Domain\Pricing\ProgramPricing;
+use EnergyCRM\Domain\Forms\ProgramTerm;
 use EnergyCRM\Domain\Pricing\ProtergiaPrices2026;
 use PHPUnit\Framework\TestCase;
 
@@ -85,14 +86,31 @@ final class ProtergiaPrices2026Test extends TestCase
         self::assertSame($e1, $fees['protergia_epag1_balance2_12m']);
     }
 
-    public function testExitFeesAreTwelveMonthsEndingAtZeroForKnownPrograms(): void
+    /** (526) Σελ. 2 της αίτησης ΕΟ.1250-2_308_v1_11.2026, γραμμένα ξανά με το χέρι. */
+    public function testValueSure24mIsPricedAsPrinted(): void
+    {
+        $code = 'protergia_epag1_sure_24m';
+        $plan = ProtergiaPrices2026::all()[$code];
+        $fees = ProtergiaPrices2026::exitFees()[$code];
+
+        self::assertSame(0.179, $plan['price_kwh']);
+        self::assertSame(15.90, $plan['fixed_charge']);
+        self::assertStringContainsString('χωρίς: 0,279', $plan['pricing']['note']);
+        self::assertSame(24, ProgramTerm::months($code));
+        self::assertSame([380, 330, 280, 230, 180, 130, 80], [
+            $fees[0], $fees[3], $fees[6], $fees[9], $fees[12], $fees[15], $fees[18],
+        ]);
+        self::assertSame([80, 40, 20, 0], array_slice($fees, 20));
+    }
+
+    public function testExitFeesCoverTheWholeTermAndEndAtZeroForKnownPrograms(): void
     {
         $priced = ProtergiaPrices2026::all();
 
         foreach (ProtergiaPrices2026::exitFees() as $code => $fees) {
             self::assertArrayHasKey($code, $priced, $code);
-            self::assertCount(12, $fees, $code);
-            self::assertSame(0, $fees[11], $code);
+            self::assertCount(ProgramTerm::months($code) ?? 12, $fees, $code);
+            self::assertSame(0, end($fees), $code);
         }
     }
 }

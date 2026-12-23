@@ -142,7 +142,7 @@
 | ΔΕΗ GasBenefit (501) | αίτηση αερίου + Ειδικοί Όροι του προγράμματος, εγγύηση ολογράφως από τους Όρους· ο τύπος TTF δεν γίνεται τιμή €/kWh -- `DeiGasBenefitTest` |
 | Έντυπα ΗΡΩΝ (499), ρεύμα και αέριο | το πρόγραμμα διαλέγει το φύλλο, εκτός καταλόγου δεν τυπώνει· κάθε πεδίο του χάρτη είναι τιμή του `values()` -- `HeronPlansTest`, `HeronPrintTest` |
 | ΗΡΩΝ νυχτερινή ένδειξη (513) | κάθε φύλλο ρεύματος ΗΡΩΝ έχει και `endeixi_nyxterini` στη γραμμή της ημερήσιας· η φόρμα ζητά `night_indication` -- `HeronNightReadingTest` |
-| Protergia Xmas Energy Deal (515) | στα 3 τιμολόγια, όχι διαδοχή, υπογραφή 01-31.12.2026: αίτηση + `protergia_promo_xmas_2026` -- `ProtergiaPromoTest` |
+| Protergia Xmas Energy Deal (515) | στα 4 τιμολόγια (526: και Ε1 Value Sure 24M), όχι διαδοχή, υπογραφή 01-31.12.2026: αίτηση + `protergia_promo_xmas_2026` -- `ProtergiaPromoTest` |
 | ΗΡΩΝ Back office 18/12 (516) | BLUE MORE 24 μήνες στη φόρμα και στη λήξη· BASIC BUSINESS L μόνο Γ22/Γ23, τα BLUE επαγγελματικά Γ21/Γ23· κοινόχρηστο Γ21 τυπώνει το φύλλο BLUE ZONE MORE BUSINESS -- `HeronDecemberTest` |
 | Εγγυήσεις ΗΡΩΝ (516) | οικιακό 50 €, επαγγελματικό/κοινόχρηστο 100 € έως 25 kVA και πίνακας 300–1.500 € πάνω· πρόταση, ποτέ γέμισμα -- `HeronGuaranteeTest` |
 | Δικαιολογητικά ΗΡΩΝ (516) | ανά είδος αίτησης, μόνο υπενθύμιση, ρεύμα -- `HeronDocsTest` |

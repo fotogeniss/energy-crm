@@ -77,6 +77,13 @@ final class ProtergiaBizCatalogue
             'priceType' => 'fixed',
             'sort'      => 40,
         ],
+        // (526) Έντυπο ΕΟ.1250-2_308, 11/2026.
+        'protergia_epag1_sure_24m' => [
+            'label'     => 'Protergia Επαγγελματικό 1 — Value Sure 24M',
+            'energy'    => 'power',
+            'priceType' => 'fixed',
+            'sort'      => 40,
+        ],
         'protergia_epag1_standard2' => [
             'label'     => 'Protergia Επαγγελματικό 1 — Value Standard 2.0',
             'energy'    => 'power',

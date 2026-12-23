@@ -77,7 +77,7 @@ final class ProtergiaPrices2026
     }
 
     /**
-     * (331) Ρήτρα πρόωρης αποχώρησης, € ανά μήνα αποχώρησης (1ος…12ος).
+     * (331) Ρήτρα πρόωρης αποχώρησης, € ανά μήνα αποχώρησης (1ος…12ος, ή 24ος).
      *
      * Από το «Ρήτρα Πρόωρης Αποχώρησης» κάθε αίτησης. Κυμαινόμενα και
      * δυναμικά δεν έχουν· από το αέριο μόνο το σταθερό Gas Sure 2.0 (337).
@@ -105,6 +105,11 @@ final class ProtergiaPrices2026
             'protergia_value_sure5_12m'    => $home2,
             'protergia_value_balance2_12m' => $home2,
             'protergia_epag1_balance2_12m' => $e1v2,
+            // (526) Η μόνη ρήτρα 24 μηνών, σελ. 2 της αίτησης ΕΟ.1250-2_308.
+            'protergia_epag1_sure_24m' => [
+                380, 380, 380, 330, 330, 330, 280, 280, 280, 230, 230, 230,
+                180, 180, 180, 130, 130, 130, 80, 80, 80, 40, 20, 0,
+            ],
         ];
 
         foreach (array_keys(self::PACKAGES) as $size) {
@@ -133,6 +138,7 @@ final class ProtergiaPrices2026
             'protergia_value_sure5_12m' => self::flat(0.187, 16.90, 'με έκπτωση συνέπειας· χωρίς: 0,287 €/kWh'),
             'protergia_value_balance2_12m' => self::tiered(150, 0.154, 0.249, 14.90),
             'protergia_epag1_balance2_12m' => self::tiered(250, 0.174, 0.249, 15.90),
+            'protergia_epag1_sure_24m' => self::flat(0.179, 15.90, 'με έκπτωση συνέπειας· χωρίς: 0,279 €/kWh'),
         ];
 
         $home = self::family('h');

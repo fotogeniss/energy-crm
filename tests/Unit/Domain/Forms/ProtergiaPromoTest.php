@@ -26,8 +26,11 @@ final class ProtergiaPromoTest extends TestCase
         return dirname(__DIR__, 4) . '/assets/forms/protergia/';
     }
 
-    public function testTheThreeTariffsGetTheSheetInDecember(): void
+    public function testTheFourTariffsGetTheSheetInDecember(): void
     {
+        self::assertCount(4, ProtergiaPromo::XMAS_PROGRAMS);
+        self::assertContains('protergia_epag1_sure_24m', ProtergiaPromo::XMAS_PROGRAMS);
+
         foreach (ProtergiaPromo::XMAS_PROGRAMS as $program) {
             self::assertSame(
                 ProtergiaPromo::XMAS_2026,

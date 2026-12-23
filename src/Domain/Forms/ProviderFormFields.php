@@ -739,6 +739,12 @@ final class ProviderFormFields
             foreach (self::COLUMN_INPUTS[$fillKey] ?? [] as $input) {
                 $out[$input] = true;
             }
+
+            // (526) Ιδιώτης και ατομική υπογράφουν οι ίδιοι: στη θέση του
+            // εκπροσώπου τυπώνεται η δική τους ταυτότητα.
+            if ($fillKey === 'adt_ekprosopou') {
+                $out['adt'] = true;
+            }
         }
 
         return array_keys($out);

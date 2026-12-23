@@ -37,6 +37,7 @@ use EnergyCRM\Persistence\Schema\Migrations\AddPayoutAmountColumn;
 use EnergyCRM\Persistence\Schema\Migrations\AddProgramCodeColumn;
 use EnergyCRM\Persistence\Schema\Migrations\AddProgramExitFees;
 use EnergyCRM\Persistence\Schema\Migrations\AddProgramPricingColumns;
+use EnergyCRM\Persistence\Schema\Migrations\AddProtergiaE1Sure24m;
 use EnergyCRM\Persistence\Schema\Migrations\AddProviderRefColumn;
 use EnergyCRM\Persistence\Schema\Migrations\AddProviderStatusMapColumn;
 use EnergyCRM\Persistence\Schema\Migrations\AddSiteIntakeColumns;
@@ -177,6 +178,7 @@ final class MigrationList
             new AddDeiGasBenefit(),
             new AddDeiG22G23(),
             new UpdateHeronDecember2026(),
+            new AddProtergiaE1Sure24m(),
         ];
     }
 }
